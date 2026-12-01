@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+{% set titulo_pagina = titulo ~ " | Paróquia Santo Antônio do Limão" %}
+{% include "_head.html" %}
+  <meta name="robots" content="noindex">
+</head>
+<body class="simple-page">
+  <div class="bg" aria-hidden="true"><div class="snow"></div><div class="snow snow-2"></div></div>
+{% include "_topbar_simples.html" %}
+  <main class="simple-main">
+    <section class="card error-card">
+      <div class="error-art" aria-hidden="true">{{ "🧭" if codigo == 404 else "🛠️" }}</div>
+      <p class="eyebrow">Erro {{ codigo }}</p>
+      <h1>{{ titulo }}</h1>
+      <p class="lead">{{ mensagem }}</p>
+      <div class="card-actions">
+        <a class="btn" href="{{ url_for('index') }}">Voltar para o livro 📖</a>
+      </div>
+    </section>
+  </main>
+{% include "_rodape.html" %}
+</body>
+</html>

@@ -1,0 +1,35 @@
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ titulo_pagina|default(site_nome) }}</title>
+  <meta name="description" content="{{ descricao_pagina|default(site_descricao) }}">
+  <meta name="theme-color" content="#8e1f16">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="{{ request.base_url }}">
+
+  <!-- Prévia ao compartilhar (WhatsApp, Facebook, Instagram...) -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Paróquia Santo Antônio do Limão">
+  <meta property="og:title" content="{{ titulo_pagina|default('O que é o Natal? 🎄 Livro interativo') }}">
+  <meta property="og:description" content="{{ descricao_pagina|default(site_descricao) }}">
+  <meta property="og:url" content="{{ request.base_url }}">
+  <meta property="og:image" content="{{ url_for('static', filename='img/og-natal.jpg', _external=True) }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Capa do livro O que é o Natal? da Paróquia Santo Antônio do Limão">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Ícones e app instalável -->
+  <link rel="icon" href="{{ url_for('favicon') }}" sizes="any">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/icons/favicon-32.png') }}" sizes="32x32">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icons/apple-touch-icon.png') }}">
+  <link rel="manifest" href="{{ url_for('manifest') }}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Natal Limão">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">

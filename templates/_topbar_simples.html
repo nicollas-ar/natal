@@ -1,0 +1,10 @@
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="Voltar para o livro">
+      {% with classe="brand-logo", lazy=false %}{% include "_logo.html" %}{% endwith %}
+      <span class="brand-text"><small>Paróquia</small> Santo Antônio do Limão</span>
+    </a>
+    <nav class="simple-nav" aria-label="Navegação">
+      <a href="{{ url_for('index') }}">📖 <span>Livro</span></a>
+      <a href="{{ url_for('jogo') }}">🎮 <span>Jogar</span></a>
+    </nav>
+  </header>

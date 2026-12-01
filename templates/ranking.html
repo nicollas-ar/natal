@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+{% set titulo_pagina = "Ranking do Canhão de Natal 🏆 | Paróquia Santo Antônio do Limão" %}
+{% set descricao_pagina = "Veja quem são os melhores jogadores do Canhão de Natal e tente entrar no ranking!" %}
+{% include "_head.html" %}
+</head>
+<body class="simple-page">
+  <div class="bg" aria-hidden="true"><div class="snow"></div><div class="snow snow-2"></div></div>
+{% include "_topbar_simples.html" %}
+
+  <main class="simple-main">
+    <section class="card ranking-card">
+      <p class="eyebrow">Canhão de Natal</p>
+      <h1>🏆 Ranking dos campeões</h1>
+      <p class="lead">Os melhores defensores da Noite de Natal. Será que você consegue entrar aqui?</p>
+
+      {% if erro %}
+        <p class="empty">O ranking está indisponível agora. Tente de novo em instantes. 🙏</p>
+      {% elif not linhas %}
+        <p class="empty">Ninguém pontuou ainda. Seja o primeiro! ⭐</p>
+      {% else %}
+        <ol class="podium" aria-label="Três primeiros colocados">
+          {% for l in linhas[:3] %}
+          <li class="podium-{{ loop.index }}">
+            <span class="medal" aria-hidden="true">{{ ["🥇","🥈","🥉"][loop.index0] }}</span>
+            <span class="p-name">{{ l.nome }}</span>
+            <span class="p-pts">{{ "{:,}".format(l.pontos).replace(",", ".") }} pts</span>
+          </li>
+          {% endfor %}
+        </ol>
+        {% if linhas|length > 3 %}
+        <ol class="rank-list" start="4">
+          {% for l in linhas[3:] %}
+          <li><span class="r-pos">{{ loop.index + 3 }}º</span><span class="r-name">{{ l.nome }}</span><span class="r-pts">{{ "{:,}".format(l.pontos).replace(",", ".") }}</span></li>
+          {% endfor %}
+        </ol>
+        {% endif %}
+      {% endif %}
+
+      <div class="card-actions">
+        <a class="btn" href="{{ url_for('jogo') }}">Jogar agora 🎮</a>
+        <a class="btn btn-ghost" href="{{ url_for('index') }}#jogo">Voltar ao livro 📖</a>
+      </div>
+    </section>
+  </main>
+{% include "_rodape.html" %}
+</body>
+</html>
