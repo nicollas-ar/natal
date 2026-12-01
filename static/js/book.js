@@ -100,12 +100,34 @@
     dots.forEach((d, i) => d.classList.toggle('on', vis.includes(i)));
   }
 
-  function goTo(target) {
+  // Endereço de cada página (#pagina-3, #jogo...): dá para recarregar ou mandar o link de um capítulo
+  const ALIASES = { capa: 0, indice: 2, historia: 3, simbolos: 4, 'papai-noel': 5, curiosidades: 6, mundo: 7, jogo: 8, palavras: 9, mensagem: 10, fim: LAST };
+  function pageFromHash() {
+    const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+    if (h in ALIASES) return ALIASES[h];
+    const m = /^pagina-(\d+)$/.exec(h);
+    return m ? Number(m[1]) : null;
+  }
+  function writeHash() {
+    const url = page === 0 ? location.pathname + location.search : `#pagina-${page}`;
+    try { history.replaceState(null, '', url); } catch (e) { /* ignore */ }
+  }
+
+  function goTo(target, { instant = false } = {}) {
     target = normalize(Math.max(0, Math.min(LAST, target)));
     if (target === page && spreadOf(target) === spread) return;
     page = target;
-    setSpread(spreadOf(page));
+    if (instant) {
+      // abre direto na página pedida, sem animar todas as folhas
+      document.body.classList.add('no-anim');
+      spread = spreadOf(page);
+      leaves.forEach((leaf, i) => { leaf.classList.toggle('flipped', i < spread); leaf.style.zIndex = restingZ(i, i < spread); });
+      requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('no-anim')));
+    } else {
+      setSpread(spreadOf(page));
+    }
     updateUI();
+    writeHash();
     hideHint();
   }
 
@@ -181,7 +203,7 @@
   function hideHint() { swipeHint.classList.remove('show'); clearTimeout(hintTimer); }
   try {
     if (isSingle() && !localStorage.getItem('natalDicaVista')) {
-      setTimeout(() => swipeHint.classList.add('show'), 900);
+      setTimeout(() => { if (page === 0) swipeHint.classList.add('show'); }, 900);
       hintTimer = setTimeout(hideHint, 6500);
       localStorage.setItem('natalDicaVista', '1');
     }
@@ -195,5 +217,28 @@
     updateUI();
   });
 
+  // Compartilhar
+  const shareBtn = document.getElementById('shareBtn');
+  const shareFeedback = document.getElementById('shareFeedback');
+  if (shareBtn) shareBtn.addEventListener('click', async () => {
+    const data = {
+      title: 'O que é o Natal? 🎄',
+      text: 'Olha que legal este livro de Natal da Paróquia Santo Antônio do Limão, com um jogo no final!',
+      url: location.origin + '/',
+    };
+    try {
+      if (navigator.share) { await navigator.share(data); return; }
+      await navigator.clipboard.writeText(`${data.text} ${data.url}`);
+      shareFeedback.textContent = 'Link copiado! Agora é só colar no WhatsApp. 💚';
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      window.open(`https://wa.me/?text=${encodeURIComponent(`${data.text} ${data.url}`)}`, '_blank', 'noopener');
+    }
+  });
+
+  window.addEventListener('hashchange', () => { const p = pageFromHash(); if (p !== null) goTo(p); });
+
   updateUI();
+  const startPage = pageFromHash();
+  if (startPage) goTo(startPage, { instant: true });
 })();
