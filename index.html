@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>O que é o Natal? | Paróquia Santo Antônio do Limão</title>
+  <meta name="description" content="Um livro interativo para crianças descobrirem tudo sobre o Natal.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Fundo -->
+  <div class="bg" aria-hidden="true">
+    <span class="spark" style="--x:6%;  --y:22%; --s:22; --d:0s">✦</span>
+    <span class="spark" style="--x:13%; --y:68%; --s:14; --d:1.2s">✦</span>
+    <span class="spark" style="--x:4%;  --y:88%; --s:18; --d:2.4s">✦</span>
+    <span class="spark" style="--x:92%; --y:18%; --s:16; --d:0.6s">✦</span>
+    <span class="spark" style="--x:87%; --y:60%; --s:24; --d:1.8s">✦</span>
+    <span class="spark" style="--x:95%; --y:86%; --s:14; --d:3s">✦</span>
+  </div>
+
+  <!-- Menu fixo -->
+  <header class="topbar">
+    <button class="brand" data-goto="0" aria-label="Voltar para a capa">
+      <img class="brand-logo" src="img/logo-paroquia.png" alt="Logo da Paróquia Santo Antônio do Limão">
+      <span class="brand-text">Paróquia Santo Antônio do Limão</span>
+    </button>
+
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
+      <span></span><span></span><span></span>
+    </button>
+
+    <nav class="menu" id="menu" aria-label="Menu principal">
+      <button data-goto="0">Capa</button>
+      <button data-goto="1">Índice</button>
+      <button data-goto="2">A História</button>
+      <button data-goto="3">Papai Noel</button>
+      <button data-goto="4">Natal no Mundo</button>
+      <button data-goto="4">Jogo</button>
+      <button data-goto="5">Mensagem</button>
+    </nav>
+
+    <button class="music-btn" id="musicBtn" aria-pressed="false" aria-label="Ligar música" title="Música de Natal">🔕</button>
+  </header>
+
+  <!-- Livro -->
+  <main class="stage">
+    <div class="book-shift" id="bookShift" data-state="closed-front">
+      <div class="book-shadow"></div>
+      <div class="book-base"></div>
+
+      <div class="book" id="book">
+
+        <!-- Folha 1: capa (frente) + página 1 (verso) -->
+        <div class="leaf">
+          <section class="face front cover">
+            <div class="cover-frame">
+              <img class="cover-logo" src="img/logo-paroquia.png" alt="Logo da Paróquia Santo Antônio do Limão">
+              <div class="cover-parish">Paróquia Santo Antônio do Limão</div>
+              <h1>O que é o Natal?</h1>
+              <p class="cover-subtitle">Uma aventura cheia de histórias, descobertas e carinho!</p>
+              <div class="cover-art">🎄</div>
+              <small>Clique para abrir ➜</small>
+            </div>
+          </section>
+          <section class="face back page">
+            <h2>Olá, explorador! 👋</h2>
+            <p>Prepare a imaginação: vamos viajar por histórias, símbolos e tradições de Natal!</p>
+            <p>Vire as páginas clicando nelas, usando as <b>setas do teclado</b> ou os botões lá embaixo.</p>
+            <p class="note">Dica: o menu lá no alto leva você direto aos capítulos.</p>
+            <p class="challenge"><b>Sua missão:</b> descubra algo novo neste livro e conte para alguém!</p>
+          </section>
+        </div>
+
+        <!-- Folha 2: índice (frente) + história (verso) -->
+        <div class="leaf">
+          <section class="face front page">
+            <h2>Mapa da aventura 🗺️</h2>
+            <ol class="toc">
+              <li><button data-goto="2">A noite em que Jesus nasceu</button></li>
+              <li><button data-goto="2">Pistas e símbolos natalinos</button></li>
+              <li><button data-goto="3">Quem foi São Nicolau?</button></li>
+              <li><button data-goto="3">Curiosidades de Natal</button></li>
+              <li><button data-goto="4">Tradições pelo mundo</button></li>
+              <li><button data-goto="4">Jogo: Canhão de Natal</button></li>
+              <li><button data-goto="5">Palavras para guardar</button></li>
+              <li><button data-goto="5">Uma missão de carinho</button></li>
+            </ol>
+          </section>
+          <section class="face back page">
+            <h2>A noite em que Jesus nasceu ⭐</h2>
+            <p>Há mais de 2.000 anos, em Belém, nasceu Jesus. Sua família o deitou numa manjedoura, que servia de alimento para os animais.</p>
+            <p>Na história da Bíblia, uma estrela brilhante anunciou seu nascimento. Pastores e sábios foram ao encontro do menino.</p>
+            <p>Para os cristãos, o Natal celebra Jesus e inspira amor, paz e partilha.</p>
+            <p class="challenge"><b>Imagine:</b> como seria estar em Belém naquela noite?</p>
+            <div class="page-art">🌟</div>
+          </section>
+        </div>
+
+        <!-- Folha 3: símbolos (frente) + Papai Noel (verso) -->
+        <div class="leaf">
+          <section class="face front page">
+            <h2>Pistas do Natal 🎁</h2>
+            <ul class="icons">
+              <li><span>🎄</span> <b>Árvore:</b> suas folhas verdes lembram a vida e a esperança.</li>
+              <li><span>⭐</span> <b>Estrela:</b> recorda a estrela da história do nascimento de Jesus.</li>
+              <li><span>🕯️</span> <b>Luz:</b> lembra esperança e bons caminhos.</li>
+              <li><span>🔔</span> <b>Sinos:</b> espalham o anúncio de uma festa alegre.</li>
+            </ul>
+            <p class="challenge"><b>Olhos de detetive:</b> quais desses símbolos você consegue encontrar perto de você?</p>
+          </section>
+          <section class="face back page">
+            <h2>Quem foi São Nicolau? 🎅</h2>
+            <p>O Papai Noel foi inspirado em São Nicolau, um bispo que viveu há muitos séculos e gostava de ajudar quem precisava.</p>
+            <p>Com o passar do tempo, sua história viajou por muitos lugares. Assim nasceu a imagem do bom velhinho que conhecemos hoje.</p>
+            <p class="challenge"><b>Desafio secreto:</b> ajude alguém ou diga uma palavra gentil!</p>
+            <div class="page-art">🛷</div>
+          </section>
+        </div>
+
+        <!-- Folha 4: curiosidades (frente) + Natal no mundo (verso) -->
+        <div class="leaf">
+          <section class="face front page">
+            <h2>Curiosidades de Natal 🤔</h2>
+            <ul class="icons">
+              <li><span>🎶</span> “Jingle Bells” foi escrita há mais de 160 anos e ficou famosa no mundo todo.</li>
+              <li><span>🍪</span> Em alguns lugares, crianças deixam biscoitos para o Papai Noel.</li>
+              <li><span>☀️</span> No Brasil, o Natal acontece no verão. Em outros países, pode ser inverno!</li>
+            </ul>
+            <p class="challenge"><b>Solte a voz:</b> que música você escolheria para animar uma festa de Natal?</p>
+          </section>
+          <section class="face back page">
+            <h2>Natal pelo mundo 🌍</h2>
+            <p>Cada família tem seu jeito de comemorar. Veja algumas tradições:</p>
+            <ul class="icons">
+              <li><img class="country-flag" src="img/flags/br.svg" alt=""> <div><b>Brasil:</b> muitas famílias fazem ceia e montam presépios.</div></li>
+              <li><img class="country-flag" src="img/flags/mx.svg" alt=""> <div><b>México:</b> festas chamadas <i>posadas</i> e piñatas coloridas.</div></li>
+              <li><img class="country-flag" src="img/flags/ph.svg" alt=""> <div><b>Filipinas:</b> lanternas decorativas chamadas <i>parols</i>.</div></li>
+              <li><img class="country-flag" src="img/flags/de.svg" alt=""> <div><b>Alemanha:</b> feiras enfeitadas e árvores de Natal.</div></li>
+            </ul>
+            <p class="challenge"><b>Hora de escolher:</b> qual dessas tradições você gostaria de conhecer de perto?</p>
+          </section>
+        </div>
+
+        <!-- Folha 5: atividade (frente) + palavras (verso) -->
+        <div class="leaf">
+          <section class="face front page">
+            <h2>Jogo: Canhão de Natal 🎄</h2>
+            <p>Pronto para brincar? Mire, lance e divirta-se!</p>
+            <div class="game-slot"><iframe id="natalGame" title="Jogo Canhão de Natal" data-src="jogo.html" tabindex="0"></iframe></div>
+          </section>
+          <section class="face back page">
+            <h2>Palavras para guardar 🔤</h2>
+            <dl class="glossary">
+              <dt>Presépio</dt><dd>Pequena cena que mostra o nascimento de Jesus.</dd>
+              <dt>Ceia</dt><dd>Refeição especial compartilhada na noite de Natal.</dd>
+              <dt>Advento</dt><dd>Tempo de preparação para o Natal na tradição cristã.</dd>
+              <dt>Manjedoura</dt><dd>Recipiente onde os animais comiam; na história, foi o berço de Jesus.</dd>
+            </dl>
+          </section>
+        </div>
+
+        <!-- Folha 6: mensagem final (frente) + contracapa (verso) -->
+        <div class="leaf">
+          <section class="face front page">
+            <h2>Uma missão de carinho 💛</h2>
+            <p>O Natal também é feito de presentes que não vêm em caixas: carinho, amizade, ajuda e tempo junto de quem a gente ama.</p>
+            <p><b>Sua missão:</b> escolha alguém para alegrar hoje com um abraço, uma palavra gentil ou uma ajuda.</p>
+            <p>Pequenos gestos podem fazer um dia brilhar! ✨</p>
+            <div class="page-art">❤️</div>
+            <button class="btn" data-goto="0">Começar a aventura de novo ↺</button>
+          </section>
+          <section class="face back cover back-cover">
+            <div class="cover-frame">
+              <img class="cover-logo" src="img/logo-paroquia.png" alt="Logo da Paróquia Santo Antônio do Limão">
+              <div class="cover-parish">Paróquia Santo Antônio do Limão</div>
+              <p>Fim</p>
+              <div class="cover-art">🎁</div>
+              <small>Natal 2026</small>
+            </div>
+          </section>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Controles -->
+  <footer class="controls">
+    <button class="ctrl" id="prevBtn" aria-label="Página anterior">◀</button>
+    <button class="ctrl" id="nextBtn" aria-label="Próxima página">▶</button>
+  </footer>
+
+  <script src="js/music.js"></script>
+  <script src="js/book.js"></script>
+</body>
+</html>
