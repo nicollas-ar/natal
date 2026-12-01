@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
 
@@ -25,7 +25,7 @@
   <!-- Menu fixo -->
   <header class="topbar">
     <button class="brand" data-goto="0" aria-label="Voltar para a capa">
-      <img class="brand-logo" src="img/logo-paroquia.png" alt="Logo da Paróquia Santo Antônio do Limão">
+      <img class="brand-logo" src="{{ url_for('static', filename='img/logo-paroquia.png') }}" alt="Logo da Paróquia Santo Antônio do Limão">
       <span class="brand-text">Paróquia Santo Antônio do Limão</span>
     </button>
 
@@ -58,7 +58,7 @@
         <div class="leaf">
           <section class="face front cover">
             <div class="cover-frame">
-              <img class="cover-logo" src="img/logo-paroquia.png" alt="Logo da Paróquia Santo Antônio do Limão">
+              <img class="cover-logo" src="{{ url_for('static', filename='img/logo-paroquia.png') }}" alt="Logo da Paróquia Santo Antônio do Limão">
               <div class="cover-parish">Paróquia Santo Antônio do Limão</div>
               <h1>O que é o Natal?</h1>
               <p class="cover-subtitle">Uma aventura cheia de histórias, descobertas e carinho!</p>
@@ -136,10 +136,10 @@
             <h2>Natal pelo mundo 🌍</h2>
             <p>Cada família tem seu jeito de comemorar. Veja algumas tradições:</p>
             <ul class="icons">
-              <li><img class="country-flag" src="img/flags/br.svg" alt=""> <div><b>Brasil:</b> muitas famílias fazem ceia e montam presépios.</div></li>
-              <li><img class="country-flag" src="img/flags/mx.svg" alt=""> <div><b>México:</b> festas chamadas <i>posadas</i> e piñatas coloridas.</div></li>
-              <li><img class="country-flag" src="img/flags/ph.svg" alt=""> <div><b>Filipinas:</b> lanternas decorativas chamadas <i>parols</i>.</div></li>
-              <li><img class="country-flag" src="img/flags/de.svg" alt=""> <div><b>Alemanha:</b> feiras enfeitadas e árvores de Natal.</div></li>
+              <li><img class="country-flag" src="{{ url_for('static', filename='img/flags/br.svg') }}" alt=""> <div><b>Brasil:</b> muitas famílias fazem ceia e montam presépios.</div></li>
+              <li><img class="country-flag" src="{{ url_for('static', filename='img/flags/mx.svg') }}" alt=""> <div><b>México:</b> festas chamadas <i>posadas</i> e piñatas coloridas.</div></li>
+              <li><img class="country-flag" src="{{ url_for('static', filename='img/flags/ph.svg') }}" alt=""> <div><b>Filipinas:</b> lanternas decorativas chamadas <i>parols</i>.</div></li>
+              <li><img class="country-flag" src="{{ url_for('static', filename='img/flags/de.svg') }}" alt=""> <div><b>Alemanha:</b> feiras enfeitadas e árvores de Natal.</div></li>
             </ul>
             <p class="challenge"><b>Hora de escolher:</b> qual dessas tradições você gostaria de conhecer de perto?</p>
           </section>
@@ -150,7 +150,7 @@
           <section class="face front page">
             <h2>Jogo: Canhão de Natal 🎄</h2>
             <p>Pronto para brincar? Mire, lance e divirta-se!</p>
-            <div class="game-slot"><iframe id="natalGame" title="Jogo Canhão de Natal" data-src="jogo.html" tabindex="0"></iframe></div>
+            <div class="game-slot"><iframe id="natalGame" title="Jogo Canhão de Natal" data-src="{{ url_for('jogo') }}" tabindex="0"></iframe></div>
           </section>
           <section class="face back page">
             <h2>Palavras para guardar 🔤</h2>
@@ -175,7 +175,7 @@
           </section>
           <section class="face back cover back-cover">
             <div class="cover-frame">
-              <img class="cover-logo" src="img/logo-paroquia.png" alt="Logo da Paróquia Santo Antônio do Limão">
+              <img class="cover-logo" src="{{ url_for('static', filename='img/logo-paroquia.png') }}" alt="Logo da Paróquia Santo Antônio do Limão">
               <div class="cover-parish">Paróquia Santo Antônio do Limão</div>
               <p>Fim</p>
               <div class="cover-art">🎁</div>
@@ -194,7 +194,7 @@
     <button class="ctrl" id="nextBtn" aria-label="Próxima página">▶</button>
   </footer>
 
-  <script src="js/music.js"></script>
-  <script src="js/book.js"></script>
+  <script src="{{ url_for('static', filename='js/music.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/book.js') }}"></script>
 </body>
 </html>
