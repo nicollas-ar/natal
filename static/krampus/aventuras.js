@@ -3,7 +3,7 @@
 // enfeites escondidos, conquistas e conversas dos jovens.
 // O jogo principal (jogos/krampus.html) passa em `c` tudo o que este módulo precisa.
 
-import {criarRuan, criarHenrique, criarNicollas, criarThabata, criarBola} from './amigos.js?v=20261202b';
+import {criarRuan, criarHenrique, criarNicollas, criarThabata, criarMaria, criarManuela, criarBola} from './amigos.js?v=20261202c';
 
 export function criarAventuras(c) {
   const {T, scene, cam, mesh, shape, glow, glowTex, particles, sound, notice, earn, spot, V3, jogo,
@@ -931,6 +931,90 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     arvoreRosa.visible = casalJunto; if (casalJunto) matRosa.opacity = .55 + .45 * Math.sin(t * 3);
   }
 
+  // ------------------------------------------------------------------ Maria e Manuela
+  // Maria vende balas numa barraquinha (para as cestas de Natal); Manuela cuida do cantinho de oração de Nossa Senhora de Fátima.
+  const maria = criarMaria(), manuela = criarManuela(); scene.add(maria.root, manuela.root);
+  const BARRACA = spot(8.5, 8.5, 1.2), MARIA_P = {x: BARRACA.x - .9, z: BARRACA.z};
+  const CANTINHO = palcoMundo(4.7, 0, .15), MANU_P = palcoMundo(4.7, 0, .95);
+  const CORES_BALA = [0xff4d6d, 0xffd23f, 0x3ddc97, 0x5aa9ff, 0xff8c42, 0xc77dff];
+  const geoBala = new T.CylinderGeometry(.07, .08, .1, 8);
+  const matsBala = CORES_BALA.map(c => new T.MeshStandardMaterial({color: c, emissive: c, emissiveIntensity: .25, roughness: .3, transparent: true, opacity: .9}));
+  function bala(i) { const m = new T.Mesh(geoBala, matsBala[i % matsBala.length]); m.castShadow = true; return m; }
+  {
+    const g = new T.Group(); g.position.set(BARRACA.x, 0, BARRACA.z); g.rotation.y = -Math.PI / 2; scene.add(g);
+    mesh(shape(T.BoxGeometry, 1.6, .9, .7), 0xc23a4f, 0, .45, 0, g);
+    mesh(shape(T.BoxGeometry, 1.7, .06, .8), 0xf3e3c4, 0, .93, 0, g);
+    for (const x of [-.75, .75]) mesh(shape(T.BoxGeometry, .06, 1.5, .06), 0x7a5236, x, 1.65, -.3, g);
+    const toldo = mesh(shape(T.BoxGeometry, 1.8, .06, .9), 0xff7eb6, 0, 2.4, 0, g); toldo.rotation.x = .15;
+    for (let i = 0; i < 6; i++) mesh(shape(T.BoxGeometry, .3, .05, .92), i % 2 ? 0xffffff : 0xff7eb6, -.75 + i * .3, 2.43, 0, g).rotation.x = .15;
+    for (let i = 0; i < 4; i++) {   // potes de balas
+      const x = -.55 + i * .37, pote = new T.Mesh(shape(T.CylinderGeometry, .13, .13, .3, 12), new T.MeshStandardMaterial({color: 0xdff3ff, transparent: true, opacity: .35, roughness: .1}));
+      pote.position.set(x, 1.11, 0); g.add(pote);
+      for (let k = 0; k < 6; k++) { const b = bala(i + k); b.position.set(x + (k % 3 - 1) * .06, 1.0 + Math.floor(k / 3) * .08, (k % 2 - .5) * .08); b.scale.setScalar(.7); g.add(b); }
+    }
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+    const q = cv.getContext('2d'); q.fillStyle = '#fff4dd'; q.fillRect(0, 0, 256, 64); q.fillStyle = '#c23a4f'; q.font = 'bold 26px Georgia'; q.textAlign = 'center';
+    q.fillText('Balas · Cestas de Natal', 128, 42);
+    const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;
+    const placa = new T.Mesh(new T.PlaneGeometry(1.5, .38), new T.MeshBasicMaterial({map: tx, toneMapped: false})); placa.position.set(0, .55, .36); g.add(placa);
+  }
+  // cantinho de oração com a imagem de Nossa Senhora de Fátima
+  const rosasCantinho = new T.Group(), velas = new T.Group();
+  {
+    const g = new T.Group(); g.position.copy(CANTINHO); g.rotation.y = anguloPalco; scene.add(g);
+    mesh(shape(T.BoxGeometry, 1, .8, .55), 0x7a5236, 0, .4, 0, g);
+    mesh(shape(T.BoxGeometry, 1.06, .04, .6), 0xffffff, 0, .82, 0, g);
+    mesh(shape(T.BoxGeometry, .36, .14, .3), 0xf2efe6, 0, .91, -.05, g);
+    const im = new T.Group(); im.position.set(0, .98, -.05); g.add(im);
+    mesh(shape(T.ConeGeometry, .14, .55, 14), 0xf8f6f0, 0, .27, 0, im);
+    mesh(shape(T.ConeGeometry, .16, .5, 14), 0xffffff, 0, .3, -.02, im).scale.z = .8;
+    mesh(shape(T.TorusGeometry, .135, .008, 6, 22), 0xd9b25a, 0, .04, 0, im).rotation.x = Math.PI / 2;
+    mesh(shape(T.SphereGeometry, .05, 10, 8), 0xf1d2bc, 0, .6, .01, im);
+    mesh(shape(T.ConeGeometry, .07, .14, 12), 0xffffff, 0, .62, -.01, im);
+    mesh(shape(T.CylinderGeometry, .045, .04, .04, 10), 0xd9b25a, 0, .69, 0, im);
+    for (let i = 0; i < 5; i++) mesh(shape(T.ConeGeometry, .008, .03, 4), 0xd9b25a, Math.cos(i * 1.26) * .04, .72, Math.sin(i * 1.26) * .04, im);
+    mesh(shape(T.SphereGeometry, .025, 8, 6), 0xf1d2bc, 0, .42, .07, im);
+    for (let i = 0; i < 9; i++) mesh(shape(T.SphereGeometry, .008, 5, 4), 0xeaeaea, Math.sin(i / 8 * Math.PI) * .05 - .025, .4 - i * .022, .09, im);
+    glow(im, 0, .45, .05, 0xfff3cf, 1.6);
+    g.add(rosasCantinho, velas); rosasCantinho.visible = false; velas.visible = false;
+    for (const x of [-.38, .38]) {
+      mesh(shape(T.CylinderGeometry, .03, .03, .2, 8), 0xfffaf0, x, .94, .12, g);
+      glow(velas, x, 1.08, .12, 0xffc46b, .6);
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = -.3 + i * .15, z = .2;
+      mesh(shape(T.CylinderGeometry, .008, .008, .16, 4), 0x3f7a3a, x, .92, z, rosasCantinho);
+      mesh(shape(T.SphereGeometry, .04, 8, 6), 0xffffff, x, 1.01, z, rosasCantinho);
+    }
+  }
+  let trilha = [];
+  function posicionarMM() {
+    maria.root.position.set(MARIA_P.x, 0, MARIA_P.z); maria.root.rotation.y = Math.atan2(-MARIA_P.x, -MARIA_P.z);
+    manuela.root.position.copy(MANU_P); manuela.root.rotation.y = anguloPalco;
+  }
+  posicionarMM();
+  function animarMM(t) {
+    const passo = jogo.cena?.passo;
+    maria.animar(t, passo?.pm || 'normal');
+    manuela.animar(t, passo?.pu || 'normal');
+    for (const b of trilha) if (b.visible) { b.rotation.y = t * 2; b.position.y = .25 + Math.sin(t * 3 + b.position.x) * .05; }
+  }
+  // trilha de balas que o Krampus derrubou até a caixinha do dinheiro
+  function montarTrilha(ate) {
+    for (const b of trilha) b.removeFromParent(); trilha = [];
+    const n = 14;
+    for (let i = 1; i <= n; i++) {
+      const k = i / (n + 1), p = spot(MARIA_P.x + (ate.x - MARIA_P.x) * k, MARIA_P.z + (ate.z - MARIA_P.z) * k, .3);
+      const b = bala(i); b.position.set(p.x, .25, p.z); b.scale.setScalar(1.6); scene.add(b); trilha.push(b);
+    }
+  }
+  function tickTrilha() {
+    for (const b of trilha) {
+      if (!b.visible || distXZ(cam.position, b.position.x, b.position.z) > 1.2) continue;
+      b.visible = false; earn(10); sound(1200 + Math.random() * 600, .08);
+    }
+  }
+
   // ------------------------------------------------------------------ histórias dos personagens
   // Cada personagem tem uma história própria, em etapas, com escolhas que mudam o final.
   // O progresso fica salvo neste navegador (natal3d-personagens-v1).
@@ -953,6 +1037,8 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   QUEM.ruan = {nome: NOME_RUAN, pos: () => ruan.root.position, alt: 2.2, plano: perto => planoAmigo(ruan, perto, estadoRuan === 'banco' ? 1.3 : 1.65)};
   QUEM.henrique = {nome: 'Henrique', pos: () => henrique.root.position, alt: 2.2, plano: perto => planoAmigo(henrique, perto, 1.65)};
   QUEM.nicollas = {nome: 'Nicollas', pos: () => nicollas.root.position, alt: 2.2, plano: perto => planoAmigo(nicollas, perto, 1.65)};
+  QUEM.maria = {nome: 'Maria', pos: () => maria.root.position, alt: 2.0, plano: perto => planoAmigo(maria, perto, 1.48)};
+  QUEM.manuela = {nome: 'Manuela', pos: () => manuela.root.position, alt: 1.95, plano: perto => planoAmigo(manuela, perto, 1.4)};
   QUEM.thabata = {nome: 'Thabata', pos: () => thabata.root.position, alt: 2.0, plano: perto => planoAmigo(thabata, perto, 1.45)};
   function posH() { henrique.root.position.set(LADO_H.x, 0, LADO_H.z); henrique.root.rotation.y = -Math.PI / 2; }
   let onde0 = cam.position.clone();
@@ -1207,6 +1293,61 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
         ];
       }, fim: () => { casalJunto = true; posicionarCasal(); }},
     ]},
+    {id: 'manuela', titulo: 'As rosas de Fátima', libera: jovensJuntos, premio: 600, etapas: [
+      {com: 'manuela', obj: 'Converse com a Manuela, no cantinho de oração ao lado do palco', cena: () => [
+        L('manuela', 'Oi! Você conhece Nossa Senhora de Fátima? Ela apareceu para três crianças pastoras, em Portugal: Lúcia, Francisco e Jacinta. A Jacinta tinha sete anos!', {pu: 'comemora'}),
+        L('manuela', 'Eu montei esse cantinho de oração. Queria puxar uma Ave-Maria com todo mundo antes da peça... mas aqui todo mundo me chama de "Manu pequena". Acham que eu sou nova demais.', {perto: true}),
+        L('manuela', 'Pelo menos o cantinho tem que ficar bonito. A tempestade espalhou as rosas brancas que eu trouxe. Me ajuda a achar? São cinco.'),
+      ]},
+      {tipo: 'itens', nome: 'rosa branca', cor: 0xffffff, obj: 'Ache as 5 rosas brancas da Manuela',
+        onde: () => [spot(-12, 14, .4), spot(14, -14, .4), spot(-18, -8, .4), spot(22, 6, .4), spot(-6, 24, .4)]},
+      {com: 'manuela', obj: 'Leve as rosas para a Manuela', cena: () => [
+        L('manuela', 'As cinco! Uma para cada dezena do terço. Ficou lindo.', {pu: 'comemora', acao: () => { rosasCantinho.visible = true; }}),
+        L('manuela', 'Sabe por que eu gosto tanto de Fátima? Quando eu era pequena, minha mãe ficou muito doente. Eu e a minha vó rezamos o terço todo dia. Ela sarou. Desde então, Nossa Senhora é... minha amiga.', {perto: true}),
+        L('manuela', 'Você acha que eu devia pedir pro Danilo para puxar a oração?', {perto: true, escolhas: [
+          {texto: '“Pede. Nossa Senhora escolheu três crianças, lembra?”', acao: () => { E('manuela').escolha.fim = 'coragem'; },
+            passos: () => [L('manuela', '...É verdade. Ela não achou que eles eram pequenos demais.', {perto: true})]},
+          {texto: '“Eu vou com você falar com ele.”', acao: () => { E('manuela').escolha.fim = 'junto'; },
+            passos: () => [L('manuela', 'Sério? Com você do lado fica mais fácil. Fala com ele primeiro?', {perto: true})]},
+        ]}),
+      ]},
+      {com: 'danilo', obj: 'Fale com o Danilo sobre a oração da Manuela', cena: () => [
+        L('danilo', 'A Manuela quer puxar a Ave-Maria antes da peça? A Manu?', {pose: 'normal'}),
+        L('danilo', 'Eu sempre deixo ela de fora das coisas grandes, porque ela é a mais nova. Achava que tava protegendo... mas acho que só tava deixando ela pequena.', {perto: true, pose: 'preocupado'}),
+        L('danilo', 'Diz pra ela que o grupo inteiro vai rezar com ela. Encontra a gente no cantinho de oração.', {pose: 'acena'}),
+      ]},
+      {tipo: 'ir', obj: 'Vá ao cantinho de oração', onde: () => ({x: MANU_P.x + fS.x * 1.2, z: MANU_P.z + fS.z * 1.2}), raio: 2.2, cena: () => {
+        const perto = {cam: palcoMundo(4.2, 1.45, 2.4), olhar: palcoMundo(4.7, 1.15, .6)};
+        const grupo = {cam: palcoMundo(5.6, 2.1, -.4), olhar: V3(D.x, 1.1, D.z)};
+        const s = E('manuela').escolha;
+        return [
+          {...perto, quem: 'Manuela', fala: 'Ave Maria, cheia de graça, o Senhor é convosco. Bendita sois vós entre as mulheres, e bendito é o fruto do vosso ventre, Jesus.',
+            pu: 'normal', acao: () => { velas.visible = true; rosasCantinho.visible = true; sound(523, .6); }},
+          {...grupo, quem: 'Todos', fala: 'Santa Maria, Mãe de Deus, rogai por nós, pecadores, agora e na hora de nossa morte. Amém.', pose: 'normal'},
+          {...planoD(1.55, 1.62, .32, 1.58), quem: 'Danilo', fala: 'Manu... a partir de hoje, você puxa a oração de todo ensaio. Combinado?', pose: 'acena'},
+          {...perto, quem: 'Manuela', fala: s.fim === 'junto' ? 'Combinado! Obrigada por ter ido comigo. Sozinha eu não ia conseguir.' : 'Combinado! Viu? Nem tão pequena assim.', pu: 'comemora'},
+        ];
+      }},
+    ]},
+    {id: 'maria', titulo: 'A caixinha de balas', libera: jovensJuntos, premio: 600, etapas: [
+      {com: 'maria', obj: 'Converse com a Maria, na barraquinha de balas perto do campinho', cena: () => [
+        L('maria', 'Quer bala? É Fini. Dois reais o saquinho. ...Tá, pra você é de graça, mas não espalha.'),
+        L('maria', 'Todo mundo acha que eu passo o dia comendo bala. E passo mesmo. Mas essa barraquinha é pra juntar dinheiro pras cestas de Natal da paróquia.', {perto: true}),
+        L('maria', 'Só que um Krampus passou correndo e levou a caixinha com todo o dinheiro! Foi derrubando bala pelo caminho, olha ali. Segue a trilha pra mim?', {pm: 'preocupado'}),
+      ]},
+      {tipo: 'item', nome: 'a caixinha de dinheiro da Maria', obj: 'Siga a trilha de balas e recupere a caixinha da Maria', emboscada: 2,
+        onde: () => spot(BARRACA.x + 20, BARRACA.z + 14, .5), inicio: () => {}},
+      {com: 'maria', obj: 'Devolva a caixinha para a Maria', cena: () => [
+        L('maria', 'A caixinha! Tá tudo aqui, até as moedas!', {pm: 'comemora'}),
+        L('maria', 'Sabe por que eu ligo tanto pra essas cestas? No ano passado, foi a minha família que recebeu uma. Minha mãe chorou quando abriu. Nunca contei isso pra ninguém do grupo.', {perto: true, escolhas: [
+          {texto: '“Isso não é vergonha nenhuma. É motivo de orgulho do que você faz agora.”', acao: () => { E('maria').escolha.fim = 'orgulho'; },
+            passos: () => [L('maria', '...Orgulho. É. Acho que eu nunca tinha pensado assim. Quem recebeu sabe o quanto uma cesta vale.', {perto: true})]},
+          {texto: '“Quer que eu guarde segredo?”', acao: () => { E('maria').escolha.fim = 'segredo'; },
+            passos: () => [L('maria', 'Por enquanto, sim. Um dia eu conto. Hoje eu só quero bater a meta.', {perto: true})]},
+        ]}),
+        L('maria', 'Agora bora vender o resto! O Henrique e o Ruan já prometeram comprar uns saquinhos depois da pelada.', {pm: 'acena'}),
+      ]},
+    ]},
     {id: 'danilo', titulo: 'O peso de liderar', libera: depoisCap(3), premio: 600, etapas: [
       {com: 'danilo', obj: 'O Danilo quer conversar a sós', cena: () => [
         L('danilo', 'Posso te contar uma coisa que eu não contei pra ninguém?', {pose: 'normal'}),
@@ -1239,8 +1380,8 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   const HIST_ID = Object.fromEntries(HIST.map(h => [h.id, h]));
   const etapaAtual = h => { const s = E(h.id); return s.feito ? null : h.etapas[s.etapa]; };
   const disponivel = h => !E(h.id).feito && h.libera();
-  let seguida = null, alvoFala = null, itemObj = null, itemDe = null, alvoLado = null, itensDe = null;
-  const itensObjs = [];
+  let seguida = null, alvoFala = null, alvoLado = null;
+  const itensSoltos = new Map(), gruposItens = new Map();
   const resolver = passos => passos.map(p => typeof p === 'function' ? p() : p);
 
   // marcadores azuis sobre quem tem algo para contar
@@ -1306,22 +1447,28 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
         if (d < 2.6 && (!alvoFala || d < alvoFala.d)) alvoFala = {h, et, d};
       } else if (tipo === 'itens') {
         s.pegos = Array.isArray(s.pegos) ? s.pegos : [];
-        if (itensDe !== h.id) {
-          for (const o of itensObjs) o.removeFromParent(); itensObjs.length = 0;
-          et.onde().forEach((o, i) => { const g = objetoItem(et.nome, 0x7ee787); g.position.set(o.x, .9, o.z); g.userData.i = i; g.visible = !s.pegos.includes(i); scene.add(g); itensObjs.push(g); });
-          itensDe = h.id;
+        let grupo = gruposItens.get(h.id);
+        if (!grupo) {
+          grupo = et.onde().map((o, i) => { const g = objetoItem(et.nome, et.cor ?? 0x7ee787); g.position.set(o.x, .9, o.z); g.userData.i = i; g.visible = !s.pegos.includes(i); scene.add(g); return g; });
+          gruposItens.set(h.id, grupo);
         }
-        for (const g of itensObjs) {
+        for (const g of grupo) {
           if (!g.visible || jogo.feet > 1 || distXZ(cam.position, g.position.x, g.position.z) > 1.5) continue;
           g.visible = false; s.pegos.push(g.userData.i); salvarEst(); particles.ring(g.position.clone().setY(.4)); sound(1500 + s.pegos.length * 120, .3);
-          notice(`Você achou um ${et.nome}! (${s.pegos.length}/${itensObjs.length})`);
-          if (s.pegos.length >= itensObjs.length) { for (const o of itensObjs) o.removeFromParent(); itensObjs.length = 0; itensDe = null; avancar(h); }
+          notice(`Você achou: ${et.nome}! (${s.pegos.length}/${grupo.length})`);
+          if (s.pegos.length >= grupo.length) { for (const o of grupo) o.removeFromParent(); gruposItens.delete(h.id); avancar(h); }
         }
       } else if (tipo === 'item') {
-        if (itemDe !== h.id) { itemObj?.removeFromParent(); const o = et.onde(); itemObj = objetoItem(et.nome); itemObj.position.set(o.x, .9, o.z); scene.add(itemObj); itemDe = h.id; }
-        if (distXZ(cam.position, itemObj.position.x, itemObj.position.z) < 1.5 && jogo.feet < 1) {
-          particles.ring(itemObj.position.clone().setY(.4)); itemObj.removeFromParent(); itemObj = null; itemDe = null;
-          sound(1600, .4); notice(`Você achou ${et.nome}!`); avancar(h);
+        let it = itensSoltos.get(h.id);
+        if (!it) { const o = et.onde(); it = {obj: objetoItem(et.nome), emb: false}; it.obj.position.set(o.x, .9, o.z); scene.add(it.obj); itensSoltos.set(h.id, it); if (h.id === 'maria') montarTrilha(o); }
+        const io = it.obj;
+        if (et.emboscada && !it.emb && distXZ(cam.position, io.position.x, io.position.z) < 12) {
+          it.emb = true; notice('O Krampus ladrão está guardando a caixinha!');
+          for (let i = 0; i < et.emboscada; i++) for (let k = 0; k < 20; k++) { const a = Math.random() * 6.28, x = io.position.x + Math.cos(a) * 3.5, z = io.position.z + Math.sin(a) * 3.5; if (!blockedForEnemy(x, z, 1)) { novoKrampus(x, z, {fast: i === 0}); break; } }
+        }
+        if (distXZ(cam.position, io.position.x, io.position.z) < 1.5 && jogo.feet < 1) {
+          particles.ring(io.position.clone().setY(.4)); io.removeFromParent(); itensSoltos.delete(h.id);
+          sound(1600, .4); notice(`Você achou ${et.nome}!`); if (h.id === 'maria') { for (const b of trilha) b.removeFromParent(); trilha = []; } avancar(h);
         }
       } else if (tipo === 'ir') {
         const o = et.onde();
@@ -1334,7 +1481,8 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
       }
       if (!dica || h.id === seguida) dica = h;
     }
-    if (itemObj && !(itemDe && disponivel(HIST_ID[itemDe]) && etapaAtual(HIST_ID[itemDe])?.tipo === 'item')) { itemObj.removeFromParent(); itemObj = null; itemDe = null; }
+    for (const [id, grupo] of gruposItens) if (!(disponivel(HIST_ID[id]) && etapaAtual(HIST_ID[id])?.tipo === 'itens')) { for (const o of grupo) o.removeFromParent(); gruposItens.delete(id); }
+    for (const [id, it] of itensSoltos) if (!(disponivel(HIST_ID[id]) && etapaAtual(HIST_ID[id])?.tipo === 'item')) { it.obj.removeFromParent(); itensSoltos.delete(id); }
     for (const [id, m] of Object.entries(marcas)) {
       m.visible = !!vis[id];
       if (m.visible) { const p = QUEM[id].pos(); m.position.set(p.x, QUEM[id].alt + Math.sin(performance.now() / 300) * .05, p.z); m.rotation.y += dt * 2; }
@@ -1346,8 +1494,8 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
     const et = etapaAtual(dica), s = E(dica.id), tipo = et.tipo || 'falar';
     let txt = `📜 ${dica.titulo} — ${et.obj}`;
     if (s.etapa === 0 && tipo === 'falar' && dica.id !== seguida) txt = `💬 ${QUEM[et.com].nome} quer conversar com você`;
-    let alvo = tipo === 'falar' ? QUEM[et.com].pos() : tipo === 'item' && itemObj ? itemObj.position : tipo === 'ir' ? et.onde() : null;
-    if (tipo === 'itens') { let d = 1e9; for (const g of itensObjs) if (g.visible) { const k = distXZ(cam.position, g.position.x, g.position.z); if (k < d) { d = k; alvo = g.position; } } txt += ` (${(s.pegos || []).length}/3)`; }
+    let alvo = tipo === 'falar' ? QUEM[et.com].pos() : tipo === 'item' && itensSoltos.get(dica.id) ? itensSoltos.get(dica.id).obj.position : tipo === 'ir' ? et.onde() : null;
+    if (tipo === 'itens') { const grupo = gruposItens.get(dica.id) || []; let d = 1e9; for (const g of grupo) if (g.visible) { const k = distXZ(cam.position, g.position.x, g.position.z); if (k < d) { d = k; alvo = g.position; } } txt += ` (${(s.pegos || []).length}/${grupo.length || '?'})`; }
     if (alvo) { alvoLado = {x: alvo.x, z: alvo.z}; txt += ` • ${Math.round(distXZ(cam.position, alvo.x, alvo.z))} m`; }
     if (tipo === 'contar') txt += ` (${Math.min(et.meta, Math.max(0, et.progresso(s)))}/${et.meta})`;
     ladoHud.textContent = txt; ladoHud.hidden = false;
@@ -1368,6 +1516,9 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
       out.push(L('ruan', 'Primeiro gol da minha vida, e foi no Natal! ' + (cp.escolha.ruan === 'treino' ? 'Amanhã cedo tem treino com o Henrique.' : 'E ninguém mais me chama de panetone.'), {pj: 'comemora', festa: true}));
       out.push(L('henrique', 'Pelada de Natal depois da peça! Todo mundo joga, sem banco!', {ph: 'comemora', festa: true}));
     }
+    const mu = E('manuela'), ma = E('maria');
+    if (mu.feito) out.push(L('manuela', 'Nossa Senhora de Fátima, abençoa a nossa peça! ...Eu puxei a oração hoje, sabia?', {pu: 'comemora', festa: true}));
+    if (ma.feito) out.push(L('maria', 'Meta batida: as cestas de Natal estão garantidas! E ainda sobrou bala pra todo mundo.', {pm: 'comemora', festa: true}));
     const cs = E('casal');
     if (cs.feito) {
       out.push(L('thabata', 'A árvore da praça agora pisca em rosa. O Nicollas programou... e pendurou os enfeites comigo!', {pt: 'comemora', festa: true}));
@@ -1403,6 +1554,11 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
         E('campo').feito && (E('campo').escolha.ruan === 'treino' ? 'Fez o primeiro gol na pelada e agora corre em volta do campinho com o Henrique, no ritmo dele.' : 'Fez o primeiro gol na pelada. Entendeu que cuidar da saúde é por ele, não para ser aceito.')]],
       ['Henrique', ['Apaixonado por futebol. Diz que faz cem embaixadinhas (na verdade, oitenta e sete).', passou(E('campo'), 0) && 'Organiza a pelada de Natal e percebeu que o ' + NOME_RUAN + ' nunca jogava.',
         E('campo').feito && 'Virou parceiro de treino do ' + NOME_RUAN + '. Na pelada dele, ninguém fica no banco.']],
+      ['Maria', ['Vende balas Fini numa barraquinha e jura que come metade do estoque.', passou(E('maria'), 0) && 'Junta dinheiro para as cestas de Natal da paróquia.',
+        passou(E('maria'), 2) && 'No ano passado, a família dela recebeu uma cesta. Nunca tinha contado a ninguém.',
+        E('maria').feito && (E('maria').escolha.fim === 'orgulho' ? 'Hoje sente orgulho de ajudar quem precisa, como um dia foi ajudada.' : 'Você guardou o segredo dela. Um dia ela mesma vai contar.')]],
+      ['Manuela', ['A mais nova do grupo, chamada de "Manu pequena". Devota de Nossa Senhora de Fátima.', passou(E('manuela'), 2) && 'Rezou o terço com a avó todos os dias quando a mãe ficou doente.',
+        passou(E('manuela'), 3) && 'O Danilo percebeu que a deixava de fora por ser a mais nova.', E('manuela').feito && 'Puxou a Ave-Maria antes da peça. Agora puxa a oração de todo ensaio.']],
       ['Nicollas', ['Programador do grupo: cuida da mesa de luz da peça e só larga o notebook pra comer.', passou(E('casal'), 1) && 'Sumiu por dois dias preparando uma surpresa para a namorada. Diz que é melhor com código do que com palavras.',
         E('casal').feito && (E('casal').escolha.jeito === 'falar' ? 'Acendeu o palco de rosa para a Thabata e, pela primeira vez, disse com palavras o que sente.' : 'Acendeu o palco de rosa para a Thabata: o jeito dele de dizer "eu te amo".')]],
       ['Thabata', ['Namorada do Nicollas. Ama rosa e Hello Kitty.', passou(E('casal'), 0) && 'Achou que o Nicollas gostava mais de programar do que dela.',
@@ -1446,15 +1602,16 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
 
   estadoRuan = E('campo').feito ? 'corre' : 'banco';
   casalJunto = E('casal').feito; rosa.visible = casalJunto; posicionarCasal();
+  rosasCantinho.visible = E('manuela').feito || E('manuela').etapa > 2; velas.visible = E('manuela').feito;
   atualizarMenu();
   return {
     get extras() { return nevascoAmigo ? [nevasco] : []; },
     get ritmo() { return neve > .5 && evento?.id === 'nevasca' ? .55 : 1; },
     tick(dt, t, protegido) {
-      salvarCapitulo(); tickHistoria(dt); tickEnfeites(); tickCampo(dt); tickPersonagens(dt); tickEventos(dt, t, protegido); tickConversa(dt); verConquistas();
+      salvarCapitulo(); tickHistoria(dt); tickEnfeites(); tickCampo(dt); tickTrilha(); tickPersonagens(dt); tickEventos(dt, t, protegido); tickConversa(dt); verConquistas();
     },
     anima(dt, t) {
-      fisicaBola(Math.min(dt, .05)); animarAmigos(dt, t); animarCasal(t);
+      fisicaBola(Math.min(dt, .05)); animarAmigos(dt, t); animarCasal(t); animarMM(t);
       clima(dt); tickFogos(dt);
       if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) conqToast.classList.remove('on'); }
       for (const p of PECAS) if (p.estado === 'mundo') { p.obj.rotation.y = t * .8; p.obj.position.y = .15 + Math.sin(t * 2 + p.slot[0]) * .08; }
@@ -1477,8 +1634,9 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
       if (cap <= 4) mostrarCapitulo(cap);
       eventoHud.hidden = true; fimEl.hidden = true; cartaBox.hidden = true;
       nevascoAmigo = cap >= 5; if (nevascoAmigo) nevascoNoPalco(); lumiViva.visible = false;
-      itemObj?.removeFromParent(); itemObj = null; itemDe = null; seguida = null;
-      casalJunto = E('casal').feito; rosa.visible = casalJunto; posicionarCasal(); for (const o of itensObjs) o.removeFromParent(); itensObjs.length = 0; itensDe = null;
+      for (const it of itensSoltos.values()) it.obj.removeFromParent(); itensSoltos.clear(); seguida = null;
+      casalJunto = E('casal').feito; rosa.visible = casalJunto; posicionarCasal(); posicionarMM(); for (const b of trilha) b.removeFromParent(); trilha = []; for (const g of gruposItens.values()) for (const o of g) o.removeFromParent(); gruposItens.clear();
+      rosasCantinho.visible = E('manuela').feito || E('manuela').etapa > 2; velas.visible = E('manuela').feito;
       estadoRuan = E('campo').feito ? 'corre' : 'banco'; voltaRuan = 0; posicionarAmigos(); if (estadoRuan === 'corre') ruan.root.position.set(VOLTA[0].x, 0, VOLTA[0].z); bolaNoMeio();
     },
     derrotou(e) {

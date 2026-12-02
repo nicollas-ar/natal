@@ -72,6 +72,12 @@ Na história **Programando o Natal**, a Thabata acha que o namorado gosta mais d
 preparando uma surpresa: os 3 módulos de luz espalhados pela vila deixam o palco rosa, com "Feliz Natal, Thabata" no telão.
 Depois disso, a árvore da praça pisca em rosa. (A Thabata gosta da Hello Kitty: a personagem só é citada nas falas, não aparece desenhada.)
 
+### Maria e Manuela
+A **Maria** vende balas numa barraquinha perto do campinho para juntar dinheiro para as cestas de Natal da paróquia.
+Na história **A caixinha de balas**, um Krampus leva a caixinha do dinheiro e deixa uma trilha de balas pela vila (cada bala vale 10 pontos).
+A **Manuela**, devota de Nossa Senhora de Fátima, cuida do cantinho de oração ao lado do palco. Em **As rosas de Fátima**, você acha
+5 rosas brancas, convence o Danilo de que ela não é "pequena demais" e ela puxa a Ave-Maria com o grupo.
+
 ### Histórias dos personagens
 Personagens com algo para contar ganham um losango azul na cabeça; perto deles aparece o botão **Conversar com…** (tecla C no PC).
 As cenas têm **escolhas** que mudam falas, o diário e o final. O progresso fica salvo neste navegador e aparece no menu em **Personagens**.

@@ -106,6 +106,11 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
     mesh(new T.BoxGeometry(.2, .055, .025), 0x8a3b22, model, 0, 1.82, .31);
     ell(model, 0xb0a27a, 0, 1.82, .326, .028, .028, .008, LOW);
   }
+  // colar prateado (Manuela)
+  if (cfg.colar) {
+    tube(model, 0xd8dde3, [[-.15, 2.44, .1], [-.13, 2.36, .2], [0, 2.31, .235], [.13, 2.36, .2], [.15, 2.44, .1]], .006);
+    for (let i = -3; i <= 3; i++) ell(model, 0xe8edf2, i * .035, 2.3 - (3 - Math.abs(i)) * .006, .24, .01, .018, .008, LOW);
+  }
   // logo branco no peito do moletom (Thabata)
   if (cfg.logo) {
     const anel = mesh(new T.TorusGeometry(.11, .02, 6, 22), 0xe9eef2, model, 0, 1.85, .3 + G * .04); anel.scale.y = .85;
@@ -188,8 +193,12 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
   if (cfg.barba !== false) cavanhaque(head, ell, tube, BEARD, profile, cfg.barbaCheia);
   // óculos
   if (cfg.oculos) {
-    const {cor, fino} = cfg.oculos, r = fino ? .006 : .011;
-    for (const s of [-1, 1]) {
+    const {cor, fino, redondo} = cfg.oculos, r = fino ? .006 : .011;
+    if (redondo) for (const s of [-1, 1]) {
+      const aro = mesh(new T.TorusGeometry(.075, .013, 6, 24), cor, head, s * .12, .058, .285); aro.rotation.y = s * .12;
+      tube(head, cor, [[s * .195, .07, .26], [s * .28, .08, .12], [s * .3, .06, -.02]], .01);
+    }
+    else for (const s of [-1, 1]) {
       const cx = s * .12, y = .06, z = .29, w = .085, h = fino ? .055 : .06;
       const cantos = [[cx - w, y + h], [cx + w, y + h], [cx + w, y - h], [cx - w, y - h], [cx - w, y + h]];
       tube(head, cor, cantos.map(([x, yy]) => [x, yy, z - Math.abs(x) * .18]), r);
@@ -210,7 +219,26 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
     ell(head, HAIR, 0, .14, -.16, .29, .22, .16);
     ell(head, HAIR, 0, -.3, -.24, .3, .55, .1);
     ell(head, HAIR, 0, -.75, -.25, .27, .35, .08);
-    ell(head, 0xff7eb6, .2, .22, .12, .05, .03, .03, LOW);                        // presilha rosa
+    if (cfg.presilha) ell(head, cfg.presilha, .2, .22, .12, .05, .03, .03, LOW);   // presilha
+  } else if (cfg.cabelo === 'ondulado') {
+    // Manuela: castanho, comprido e ondulado, com mechas loiras, repartido no meio, caindo na frente dos ombros
+    for (const s of [-1, 1]) ell(head, HAIR, s * .13, .25, -.03, .19, .17, .26).rotation.z = s * -.35;
+    ell(head, HAIR, 0, .14, -.16, .3, .22, .17);
+    ell(head, HAIR, 0, -.35, -.25, .32, .6, .1);
+    ell(head, HAIR, 0, -.85, -.26, .29, .32, .08);
+    for (const s of [-1, 1]) {
+      ell(head, HAIR, s * .27, -.05, -.02, .075, .32, .17);
+      for (let k = 0; k < 9; k++) {                       // mechas onduladas que descem na frente dos ombros
+        const y = -.2 - k * .11, x = s * (.27 + .035 * Math.sin(k * 1.7)), z = .02 + .06 * Math.cos(k * 1.3);
+        const cor = k > 3 && k % 3 === 1 ? cfg.mechas : (k % 2 ? HAIR : HAIR2);
+        ell(head, cor, x, y, z, .085, .075, .08, LOW);
+        ell(head, k % 4 === 2 ? cfg.mechas : HAIR, x + s * .05, y - .04, z - .07, .07, .07, .07, LOW);
+      }
+    }
+    for (let i = 0; i < 40; i++) {                       // ondas nas costas
+      const y = -.1 - rand() * 1.0, x = (rand() - .5) * .55;
+      ell(head, (y < -.5 && i % 4 === 0) ? cfg.mechas : (i % 3 ? HAIR : HAIR2), x + Math.sin(y * 12) * .03, y, -.3 - rand() * .04, .07, .07, .045, LOW);
+    }
   } else if (cfg.cabelo === 'cacheadoLongo') {
     // Nicollas: cachos volumosos em cima e dos lados, sem degradê, cobrindo parte das orelhas
     ell(head, HAIR2, 0, .2, -.05, .3, .17, .26);
@@ -302,6 +330,22 @@ export function criarHenrique() {
   });
 }
 
+export function criarMaria() {
+  return criarRapaz({
+    mulher: true, escala: .53, camisa: 'camiseta', cabelo: 'longoLiso', barba: false, seed: 9, sobrancelha: .017,
+    cores: {SKIN: 0xdcae8f, WARM: 0xcf9a7c, LIP: 0xc77f78, HAIR: 0x0f0c0b, HAIR2: 0x1c1513, BEARD: 0x0f0c0b,
+      SHIRT: 0xc8202c, SHIRT2: 0xa81a24, PANTS: 0x9db8d6, SHOE: 0xf1f1f1, SOLE: 0xcfcfcf},
+  });
+}
+export function criarManuela() {
+  return criarRapaz({
+    mulher: true, escala: .5, camisa: 'camiseta', cabelo: 'ondulado', mechas: 0xd6b27a, barba: false, colar: true, seed: 21, sobrancelha: .016,
+    oculos: {cor: 0x6b3f25, redondo: true},
+    cores: {SKIN: 0xe9c3a6, WARM: 0xdcae92, LIP: 0xc98a86, HAIR: 0x4a2e1c, HAIR2: 0x352013, BEARD: 0x4a2e1c,
+      SHIRT: 0x5a2d91, SHIRT2: 0x4a237a, PANTS: 0x1c1d22, SHOE: 0x1c1d22, SOLE: 0x9a9a9a},
+  });
+}
+
 export function criarNicollas() {
   return criarRapaz({
     gordo: .35, camisa: 'camiseta', cabelo: 'cacheadoLongo', barba: true, cruz: true, seed: 12,
@@ -312,7 +356,7 @@ export function criarNicollas() {
 }
 export function criarThabata() {
   return criarRapaz({
-    mulher: true, escala: .52, camisa: 'moletom', punho: 0x9be22d, logo: true, cabelo: 'longoLiso', barba: false, sorriso: true, olhoFino: true, sobrancelha: .016, seed: 5,
+    mulher: true, escala: .52, camisa: 'moletom', punho: 0x9be22d, presilha: 0xff7eb6, logo: true, cabelo: 'longoLiso', barba: false, sorriso: true, olhoFino: true, sobrancelha: .016, seed: 5,
     oculos: {cor: 0xd8b77a, fino: true},
     cores: {SKIN: 0xe6bd98, WARM: 0xd9a888, LIP: 0xc9787a, HAIR: 0x141110, HAIR2: 0x221b18, BEARD: 0x141110,
       SHIRT: 0x1b2447, SHIRT2: 0x151c38, PANTS: 0x2a2f3a, SHOE: 0xf1f1f1, SOLE: 0xcfcfcf},
