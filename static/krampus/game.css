@@ -98,3 +98,19 @@ body:not(.playing) :is(#controls,#dot,#hud,#pause,#vignette,#flash,#toast,#quest
 @keyframes girar { 0%, 25% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .gate-icon.is-rotate .gate-phone { animation: none; transform: rotate(-90deg); } }
 @media (max-height: 420px) { #rotateGate .gate-card { gap: 6px; } .gate-icon { height: 64px; } }
+
+/* Celular em pé: o jogo inteiro fica bloqueado (menu incluído) até deitar o aparelho */
+#deiteGate { display: none; }
+@media (pointer: coarse) and (orientation: portrait) {
+  #deiteGate {
+    position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; text-align: center;
+    padding: max(18px, env(safe-area-inset-top)) 22px max(18px, env(safe-area-inset-bottom));
+    background: radial-gradient(ellipse at 50% 35%, #1d4462, #040c1c); touch-action: none;
+  }
+  #deiteGate .gate-card { width: min(380px, 100%); display: grid; justify-items: center; gap: 12px; }
+  #deiteGate h2 { margin: 6px 0 0; font: 700 clamp(28px, 8vw, 38px)/1.05 Georgia, 'Times New Roman', serif; color: #fff4d9; }
+  #deiteGate p { margin: 0; color: #d6e3ec; line-height: 1.45; font-size: 16px; }
+  #deiteGate small { color: #f4dfaa; font-size: 13px; line-height: 1.4; }
+  #deiteGate a { color: #c3d4df; font-size: 14px; margin-top: 8px; }
+  #deiteGate .gate-phone { animation: girar 2.2s ease-in-out infinite; }
+}

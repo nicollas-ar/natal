@@ -57,4 +57,17 @@ A história tem 4 capítulos e 14 missões. O progresso fica salvo por capítulo
 Durante a partida acontecem **eventos aleatórios** a cada 45–75 s: chuva de estrelas, trenó do Papai Noel soltando presentes,
 Krampus ladrão fugindo com um saco, cartinhas de crianças voando pela vila e nevasca.
 Há também **12 enfeites escondidos** (labirinto, torre, loja, pátio do castelo, cantos do mapa), **14 conquistas** no menu
-e conversas dos jovens perto do Danilo. No celular, o jogo só roda em tela cheia e com o aparelho deitado.
+e conversas dos jovens perto do Danilo. No celular, o jogo só roda em tela cheia e com o aparelho deitado
+(com o celular em pé, a página inteira, menu incluído, mostra "Deite o celular").
+
+### Histórias dos personagens
+Personagens com algo para contar ganham um losango azul na cabeça; perto deles aparece o botão **Conversar com…** (tecla C no PC).
+As cenas têm **escolhas** que mudam falas, o diário e o final. O progresso fica salvo neste navegador e aparece no menu em **Personagens**.
+- **O figurino do Pedro**: o piadista esconde que o pai perdeu o emprego; a Estela ajuda (e conta a própria história). Você decide se conta ao Danilo.
+- **A medalha da vó** (Bia): dúvidas de fé depois da morte da avó; achar a medalha perdida perto da gaiola dela.
+- **O novato** (Lucas): chegou de Belém do Pará e se sente de fora; ensaio no palco com a fala do pastor.
+- **A Maria da peça** (Júlia e Ana): ciúme, comparação com a irmã e o medo de palco da Ana; termina em pedido de desculpas.
+- **As cartas que voaram** (Clara e Bento): a mensageira perdeu as cartinhas; uma delas reconcilia o Bento com o filho.
+- **O peso de liderar** (Danilo): culpa e vontade de largar a liderança; o Lucas mostra o que ele significa para o grupo.
+- **Nevasco** (história principal): o Rei da Nevasca era um velho amigo da Lumi, excluído da festa. Depois da luta há uma cena de perdão
+  com escolha, e ele passa a ficar perto do palco.

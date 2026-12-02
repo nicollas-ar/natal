@@ -91,6 +91,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     {id: 'estrelas', nome: 'Pé de estrela', desc: 'Pegue todas as estrelas de uma chuva de estrelas.'},
     {id: 'cartas', nome: 'Carteiro do Polo Norte', desc: 'Leia 3 cartinhas perdidas.'},
     {id: 'enfeites', nome: 'Árvore completa', desc: 'Encontre os 12 enfeites escondidos.'},
+    {id: 'historias', nome: 'Bom de conversa', desc: 'Complete as histórias de todos os personagens.'},
   ];
   let toastTimer = 0;
   function conquistar(id) {
@@ -114,6 +115,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   $('recomecar').onclick = () => {
     if (Date.now() - confirmar > 4000) { confirmar = Date.now(); $('recomecar').textContent = 'Toque de novo para confirmar'; return; }
     prog.capitulo = 1; prog.zerado = false; gravar('natal3d-historia-v1', prog);
+    for (const k of Object.keys(est)) delete est[k]; salvarEst();
     $('recomecar').textContent = 'História recomeçada ✓'; atualizarMenu();
   };
 
@@ -131,6 +133,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     $('enfMenu').textContent = `Enfeites escondidos: ${enfeitesAchados.size}/${ENFEITES.length}`;
     $('recomecar').hidden = prog.capitulo === 1 && !prog.zerado;
     if (Date.now() - confirmar > 4000) $('recomecar').textContent = prog.zerado ? 'Jogar a história de novo' : 'Recomeçar a história';
+    if (typeof atualizarDiario === 'function' && $('diarioLista')) atualizarDiario();
     conqMenu.querySelector('summary').textContent = `Conquistas (${conq.ids.length}/${CONQUISTAS.length})`;
     const lista = $('conquistasLista'); lista.replaceChildren();
     for (const k of CONQUISTAS) {
@@ -205,7 +208,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   const luzEstrela = new T.Group(); palco.add(luzEstrela); glow(luzEstrela, 0, 3.05, -.7, 0xffe08a, 5.5);
   const acender = (palcoOn, estrelaOn) => { luzPalco.visible = palcoOn; luzEstrela.visible = estrelaOn; };
   acender(false, false);
-  const palcoMundo = (x, y, z) => { const v = V3(x, y, z); palco.localToWorld(v); return v; };
+  const palcoMundo = (x, y, z) => { palco.updateMatrixWorld(true); const v = V3(x, y, z); palco.localToWorld(v); return v; };
 
   // ------------------------------------------------------------------ peças do presépio
   const PELE = 0xe3b48f, MADEIRA = 0x8a5a36;
@@ -317,47 +320,70 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   }
   const planoD = (dist, alt, lado = 0, olhar = 1.2) => ({cam: V3(D.x, 0, D.z).addScaledVector(frenteD, dist).addScaledVector(ladoD, lado).setY(alt), olhar: V3(D.x, olhar, D.z)});
   const jovem = nome => jovens.find(j => j.nome === nome) || jovens[0];
-  const planoJovem = (j, dist = 2.3) => vistaDe(j.g.position.x, j.g.position.z, dist, 1.55, 1.25, D.x + frenteD.x * 5 - j.g.position.x, D.z + frenteD.z * 5 - j.g.position.z);
 
   function cenaPresepio() {
-    const ana = jovem('Ana');
     return [
       {...vistaPalco(9, 3.4, 3, 1.6), quem: 'Danilo', fala: 'Você voltou! Olha o nosso palco... a peça de Natal é hoje à noite e o presépio SUMIU!', pose: 'preocupado'},
-      {...planoD(1.55, 1.62, .32, 1.58), quem: 'Danilo', fala: 'Enquanto a gente comemorava, os Krampus voltaram escondidos e levaram as peças: a estrela, a manjedoura, Maria e José.', pose: 'preocupado'},
-      {...planoJovem(ana), quem: 'Ana', fala: 'Eu vi! Eles espalharam tudo pela vila e ficaram de guarda. Cuidado com as emboscadas!', pose: 'preocupado'},
+      {...planoD(1.55, 1.62, .32, 1.58), quem: 'Danilo', fala: 'Enquanto a gente comemorava, os Krampus voltaram escondidos e levaram as peças que a Estela emprestou, esculpidas pelo avô dela: a estrela, a manjedoura, Maria e José.', pose: 'preocupado'},
+      L('ana', 'Eu vi! Eles espalharam tudo pela vila e ficaram de guarda. Cuidado com as emboscadas!', {pose: 'preocupado'}),
       {...planoD(3.4, 1.9, -1.3, 1.35), quem: 'Danilo', fala: 'Sem presépio não tem peça. Siga as luzes douradas e traga as quatro peças de volta!', pose: 'aponta'},
     ];
   }
   function cenaMontagem() {
-    const bia = jovem('Bia');
     return [
       {...vistaPalco(8.5, 3, -2.5, 1.5), quem: 'Danilo', fala: 'Você achou todas! Pessoal, rápido: vamos montar o presépio!', pose: 'comemora', festa: true,
         acao: () => { luzPalco.visible = true; sound(990, .3); }},
       {...vistaPalco(3.2, 1.7, .8, 1.5), quem: 'Bia', fala: 'A estrela lá em cima, a manjedoura no meio, Maria e José do lado... ficou lindo!', pose: 'comemora', festa: true,
         acao: () => { luzEstrela.visible = true; particles.ring(palcoMundo(0, .4, -.45)); sound(1400, .5); }},
       {...planoD(1.55, 1.62, -.32, 1.58), quem: 'Danilo', fala: 'Agora sim parece Natal. Jesus nasceu pobre, numa manjedoura, e mesmo assim trouxe luz para o mundo inteiro.', pose: 'normal'},
-      {...planoJovem(bia, 2.6), quem: 'Bia', fala: 'Ué... por que o céu ficou escuro de repente?', pose: 'preocupado', acao: () => { escuroAlvo = 1; sound(220, .8); }},
+      {...L('bia', 'Ué... por que o céu ficou escuro de repente?', {pose: 'preocupado'}), acao: () => { aoCentro('Bia')(); escuroAlvo = 1; sound(220, .8); }},
       {cam: palcoMundo(0, 7, 6), olhar: V3(-30, 9, 0), quem: 'Danilo', fala: 'Isso vem lá do Castelo de Inverno! Tem alguma coisa muito grande lá... Vá ver, mas tome cuidado!', pose: 'aponta'},
     ];
   }
-  let rei = null, reforco = 0, furia = false;
+  let rei = null, reforco = 0, furia = false, reiPos = null, nevascoAmigo = false;
   const REI = {id: 'king', name: 'Rei da Nevasca', hp: 60, scale: 2.7, color: 0x4a2a5e, accent: 0xff8a6a, reward: 3000};
   const PORTAO = {x: -14, z: 0};
+  // Depois de vencido, o Rei vira o Nevasco: o mesmo Krampus, menor e sem a coroa de gelo.
+  const nevasco = new T.Object3D(); nevasco.userData = {kind: {id: 'king'}, scale: 1.3, stride: 0, phase: 0};
+  const NEV_PALCO = palcoMundo(4.4, 0, 2.6);
+  function nevascoNoPalco() { nevasco.position.set(NEV_PALCO.x, 0, NEV_PALCO.z); nevasco.rotation.y = Math.atan2(fS.x, fS.z) - .5; }
+  // Uma cópia da Lumi que pode andar pela vila nas cenas (a original fica parada na praça).
+  const lumiViva = new T.Group(); scene.add(lumiViva); lumiViva.visible = false;
+  {
+    const g = lumiViva, cor = 0x40b890;
+    mesh(shape(T.CylinderGeometry, .25, .4, .9, 10), cor, 0, .55, 0, g); mesh(shape(T.SphereGeometry, .23, 12, 8), 0xf1c7a0, 0, 1.15, 0, g);
+    mesh(shape(T.ConeGeometry, .31, .5, 10), cor, 0, 1.52, 0, g); mesh(shape(T.SphereGeometry, .06, 8, 6), 0xffe07a, 0, 1.8, 0, g);
+    for (const s of [-1, 1]) {
+      mesh(shape(T.SphereGeometry, .034, 7, 5), 0x312d38, s * .087, 1.17, .208, g);
+      const braco = mesh(shape(T.CapsuleGeometry, .076, .22, 2, 8), cor, s * .304, .71, .02, g); braco.rotation.z = s * .24;
+      mesh(shape(T.SphereGeometry, .086, 8, 6), 0xe5c397, s * .34, .54, .04, g);
+      mesh(shape(T.ConeGeometry, .05, .2, 6), 0xf1c7a0, s * .25, 1.2, 0, g).rotation.z = -s * 1.2;
+    }
+    mesh(shape(T.TorusGeometry, .21, .056, 6, 12), 0xe5cb98, 0, .945, 0, g).rotation.x = Math.PI / 2;
+  }
+  const LUMI_PALCO = palcoMundo(-4.3, 0, 2.6);
+  function lumiEm(x, z, olharX, olharZ) { lumiViva.position.set(x, 0, z); lumiViva.rotation.y = Math.atan2(olharX - x, olharZ - z); lumiViva.visible = true; }
+  const sem = () => [];
+
   function cenaRei() {
     const olharRei = () => V3(PORTAO.x, 3.6, PORTAO.z);
     const p = cam.position.clone(); let dx = p.x - PORTAO.x, dz = p.z - PORTAO.z;
     if (Math.hypot(dx, dz) < 1) { dx = 1; dz = 0; }
     const gira = (a) => [dx * Math.cos(a) - dz * Math.sin(a), dx * Math.sin(a) + dz * Math.cos(a)];
-    const [ax, az] = gira(.45), [bx, bz] = gira(-.3);
+    const [ax, az] = gira(.45), [bx, bz] = gira(-.3), l = Math.hypot(dx, dz);
+    const lumi = questNPCs[0].position, mostraRei = () => rei ? [rei] : [];
     return [
-      {...vistaDe(PORTAO.x, PORTAO.z, 12, 3.2, 3, ax, az), quem: '???', fala: 'HA! HA! HA! Achou mesmo que ia ter Natal nesta vila?', mostrar: () => rei ? [rei] : [],
+      {...vistaDe(PORTAO.x, PORTAO.z, 12, 3.2, 3, ax, az), quem: '???', fala: 'HA! HA! HA! Achou mesmo que ia ter Natal nesta vila?', mostrar: mostraRei,
         acao: () => {
           rei = novoKrampus(PORTAO.x, PORTAO.z, {kind: REI, hp: REI.hp, extra: {rei: true}});
           rei.rotation.y = Math.atan2(dx, dz); sound(140, 1); c.flash(.8);
         }},
-      {cam: V3(PORTAO.x + dx / Math.hypot(dx, dz) * 5.5, 1.3, PORTAO.z + dz / Math.hypot(dx, dz) * 5.5), olhar: olharRei(), quem: 'Rei da Nevasca',
-        fala: 'Eu sou o Rei da Nevasca! Vou cobrir esta vila de gelo para sempre... e acabar com a festa de vocês!', mostrar: () => [rei]},
-      {...vistaDe(PORTAO.x, PORTAO.z, 15, 2.2, 1.6, bx, bz), olhar: olharRei(), quem: 'Danilo (de longe)', fala: 'Não tenha medo! A luz do Natal é mais forte que qualquer nevasca. A gente está com você!', mostrar: () => [rei]},
+      {cam: V3(PORTAO.x + dx / l * 5.5, 1.3, PORTAO.z + dz / l * 5.5), olhar: olharRei(), quem: 'Rei da Nevasca',
+        fala: 'Eu sou o Rei da Nevasca! Todo ano vocês acendem luzes, cantam, fazem ceia... e eu fico lá no alto da montanha, sozinho no frio.', mostrar: mostraRei},
+      {...vistaDe(PORTAO.x, PORTAO.z, 8, 2, 3.2, bx, bz), quem: 'Rei da Nevasca', fala: 'Ninguém nunca lembrou de mim. Então este ano NINGUÉM vai ter festa!', mostrar: mostraRei},
+      {...vistaDe(lumi.x, lumi.z, 2.4, 1.5, 1.2, p.x - lumi.x, p.z - lumi.z), quem: 'Lumi (de longe)',
+        fala: 'Essa voz... Nevasco?! Papai Noel, eu conheço ele. Isso tudo... é culpa minha. Depois eu explico. Agora proteja a vila!', mostrar: sem},
+      {...vistaDe(PORTAO.x, PORTAO.z, 15, 2.2, 1.6, bx, bz), olhar: olharRei(), quem: 'Danilo (de longe)', fala: 'Não tenha medo! A luz do Natal é mais forte que qualquer nevasca. A gente está com você!', mostrar: mostraRei},
       {...vistaDe(PORTAO.x, PORTAO.z, 9, 5, 2.5, dx + dz * .6, dz - dx * .6), quem: 'Rei da Nevasca', fala: 'Venham, meus Krampus! Peguem esse Papai Noel!',
         mostrar: () => jogo.enemies, acao: () => { chamarReforcos(4); sound(180, .7); }},
     ];
@@ -371,16 +397,51 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
       }
     }
   }
-  function cenaFinal() {
-    const lumi = questNPCs[0].position, juntos = jovem('Pedro');
+  function cenaPerdao() {
+    const r = reiPos || V3(PORTAO.x, 0, PORTAO.z), p = cam.position.clone();
+    let dx = p.x - r.x, dz = p.z - r.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const lx = r.x + dx * 2.2 - dz * 1.4, lz = r.z + dz * 2.2 + dx * 1.4, so = () => [nevasco];
+    const ambos = {cam: V3(r.x + dx * 6 + dz * 2.5, 2.4, r.z + dz * 6 - dx * 2.5), olhar: V3((r.x + lx) / 2, 1.2, (r.z + lz) / 2)};
+    const closeNev = {cam: V3(r.x + dx * 2.6, 1.5, r.z + dz * 2.6), olhar: V3(r.x, 1.6, r.z)};
+    const closeLumi = vistaDe(lx, lz, 2.1, 1.4, 1.15, r.x - lx + dz * 2, r.z - lz - dx * 2);
+    const n = E('nevasco');
     return [
-      {...vistaPalco(10, 3.6, 3.5, 1.8), quem: 'Danilo', fala: 'Você venceu o Rei da Nevasca! Olha o céu!', pose: 'comemora', festa: true,
-        acao: () => { escuroAlvo = 0; fogos = 14; proxFogo = 0; }},
+      {...ambos, quem: '', fala: 'A coroa de gelo se parte. No lugar do Rei da Nevasca, sobra só um Krampus pequeno e cansado.', mostrar: so,
+        acao: () => {
+          for (const e of [...jogo.enemies]) { particles.burst(e.position.clone().setY(1)); e.removeFromParent(); }
+          jogo.enemies.length = 0;
+          nevasco.position.set(r.x, 0, r.z); nevasco.rotation.y = Math.atan2(dx, dz);
+          lumiEm(lx, lz, r.x, r.z); particles.ring(V3(r.x, .4, r.z)); sound(1500, .8);
+        }},
+      {...closeNev, quem: 'Nevasco', fala: 'Pode acabar comigo. É isso que todo mundo quer, não é? Que o monstro do inverno suma.', mostrar: so},
+      {...closeLumi, quem: 'Lumi', fala: 'Nevasco, espera. Há muitos invernos, a gente cuidava junto das luzes desta vila. Você lembra?', mostrar: so},
+      {...closeLumi, quem: 'Lumi', fala: 'Aí as crianças começaram a ter medo de você... e eu fiquei com vergonha. Parei de te chamar pra festa. Eu te deixei de fora. Me perdoa.', mostrar: so},
+      {...closeNev, quem: 'Nevasco', fala: 'Eu achei que, se eu não podia estar na festa, ninguém mais podia ter festa.', mostrar: so},
+      {...ambos, quem: 'O que você diz?', fala: 'O Nevasco está esperando uma resposta.', mostrar: so, escolhas: [
+        {texto: '“No Natal ninguém fica de fora. Vem com a gente.”', acao: () => { n.escolha.perdao = 'convite'; salvarEst(); },
+          passos: () => [{...closeNev, quem: 'Nevasco', fala: 'Com... vocês? Depois de tudo o que eu fiz? Ninguém nunca me chamou pra lugar nenhum.', mostrar: so}]},
+        {texto: '“O que você fez foi errado. Mas dá pra recomeçar.”', acao: () => { n.escolha.perdao = 'recomeco'; salvarEst(); },
+          passos: () => [{...closeNev, quem: 'Nevasco', fala: 'Errado... é. Eu assustei as crianças, prendi os jovens. Recomeçar... ninguém nunca me deu essa chance.', mostrar: so}]},
+      ]},
+      {...ambos, quem: 'Danilo (chegando, sem fôlego)', fala: 'Ei! A ceia depois da peça tem lugar pra mais um. Quem chega no Natal sempre cabe na mesa.', mostrar: so},
+      {...closeNev, quem: 'Nevasco', fala: '...Eu posso tirar a neve do palco antes da peça. Gelo é comigo mesmo.', mostrar: so,
+        acao: () => { n.etapa = 1; salvarEst(); }},
+    ];
+  }
+  function cenaFinal() {
+    const so = () => [nevasco];
+    return [
+      {...vistaPalco(10, 3.6, 3.5, 1.8), quem: 'Danilo', fala: 'Você conseguiu! A nevasca acabou! Olha o céu!', pose: 'comemora', festa: true, mostrar: so,
+        acao: () => { escuroAlvo = 0; fogos = 22; proxFogo = 0; nevascoNoPalco(); lumiEm(LUMI_PALCO.x, LUMI_PALCO.z, S.x + fS.x * 5, S.z + fS.z * 5); }},
       {cam: palcoMundo(0, 1.8, 13), olhar: palcoMundo(0, 9, -6), quem: 'Os jovens', fala: 'Uhuuuu! Feliz Natal!', pose: 'comemora', festa: true},
-      {...vistaDe(lumi.x, lumi.z, 2.6, 1.6, 1.2, -lumi.x, -lumi.z), quem: 'Lumi, o elfo', fala: 'As luzes da vila nunca brilharam tão forte. Obrigado, Papai Noel!', festa: true, pose: 'comemora'},
-      {...vistaPalco(3, 1.6, -.6, 1.2), quem: 'Danilo', fala: 'Sabe o que é o Natal? É Deus que vem morar no meio da gente, pequenininho, numa manjedoura.', pose: 'normal', festa: true},
-      {...planoJovem(juntos, 3), quem: 'Pedro', fala: 'E o grupo de jovens continua junto. Graças a você!', pose: 'comemora', festa: true},
-      {...planoD(1.55, 1.62, .32, 1.58), quem: 'Danilo', fala: 'Agora é a sua vez: venha assistir à nossa Peça de Natal de verdade. A gente te espera!', pose: 'acena', festa: true},
+      {...vistaDe(LUMI_PALCO.x, LUMI_PALCO.z, 2.5, 1.5, 1.2, fS.x * 3 - lS.x, fS.z * 3 - lS.z), quem: 'Lumi', fala: 'As luzes nunca brilharam tão forte. E desta vez ninguém ficou de fora.', festa: true, pose: 'comemora', mostrar: so},
+      {...vistaDe(NEV_PALCO.x, NEV_PALCO.z, 4.5, 1.8, 2, fS.x * 3 + lS.x, fS.z * 3 + lS.z), quem: 'Nevasco',
+        fala: E('nevasco').escolha.perdao === 'recomeco' ? 'Primeiro Natal em cem anos que eu não passo sozinho. Prometo: neve só pra fazer boneco.' : 'Primeiro Natal em cem anos que eu não passo sozinho. Alguém me ensina a cantar Noite Feliz?',
+        festa: true, mostrar: so},
+      ...epilogos(),
+      {...vistaPalco(3, 1.6, -.6, 1.2), quem: 'Danilo', fala: 'Sabe o que é o Natal? É Deus que vem morar no meio da gente, pequenininho, numa manjedoura. E perto Dele ninguém fica de fora.', pose: 'normal', festa: true, acao: aoCentro()},
+      {...L('pedro', 'E o grupo de jovens continua junto. Graças a você!', {pose: 'comemora', festa: true})},
+      {...planoD(1.55, 1.62, .32, 1.58), quem: 'Danilo', fala: 'Agora é a sua vez: venha assistir à nossa Peça de Natal de verdade. A gente te espera!', pose: 'acena', festa: true, acao: aoCentro()},
     ];
   }
 
@@ -407,7 +468,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     concluirMissao(3000, 'História concluída! +3.000 pontos');
     conquistar('rei');
     prog.zerado = true; prog.capitulo = 4; gravar('natal3d-historia-v1', prog); atualizarMenu();
-    pausaLeve();
+    pausaLeve(); lumiViva.visible = false;
     $('fimPontos').textContent = `Pontuação até agora: ${jogo.score.toLocaleString('pt-BR')} pontos · Onda ${jogo.wave}`;
     fimEl.hidden = false; fimEl.querySelector('.seguir').focus();
   }
@@ -456,9 +517,13 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
         rei = novoKrampus(PORTAO.x, PORTAO.z, {kind: REI, hp: REI.hp, extra: {rei: true}});
       }
       if (rei && !jogo.enemies.includes(rei)) {
-        rei = null; neveAlvo = 0; escuroAlvo = .3;
-        concluirMissao(1000, 'A nevasca acabou! Volte ao palco');
+        reiPos = rei.position.clone(); rei = null; neveAlvo = 0; escuroAlvo = .3;
+        c.iniciarCena(cenaPerdao(), () => {
+          nevascoAmigo = true; nevascoNoPalco(); lumiViva.visible = false;
+          concluirMissao(1000, 'A nevasca acabou! Volte ao palco para a festa');
+        });
       } else if (rei) {
+        reiPos = rei.position.clone();
         reforco -= dt;
         if (reforco <= 0 && jogo.enemies.length < 16) { reforco = furia ? 9 : 13; chamarReforcos(furia ? 3 : 2); notice('O Rei da Nevasca chamou reforços!'); }
         if (!furia && rei.userData.hp <= rei.userData.maxHp / 2) {
@@ -653,7 +718,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   cartaBox.querySelector('button').onclick = () => { cartaBox.hidden = true; retomaLeve(); notice('Cartinha guardada! +200 pontos'); };
   function encerrarEvento() {
     if (!evento) return; const def = EVENTOS[evento.id]; def.fim(evento); evento = null;
-    eventoHud.hidden = true; proxEvento = rnd(45, 75);
+    eventoHud.hidden = true; proxEvento = claraContando() ? rnd(20, 32) : rnd(45, 75);
   }
   function tickEventos(dt, t, protegido) {
     if (evento) {
@@ -667,7 +732,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     proxEvento -= dt;
     if (proxEvento > 0) return;
     const ids = Object.keys(EVENTOS).filter(id => id !== ultimoEvento);
-    const id = pick(ids); ultimoEvento = id;
+    const id = claraContando() && Math.random() < .65 ? 'cartinha' : pick(ids); ultimoEvento = id;
     evento = {id, t: EVENTOS[id].dur}; EVENTOS[id].inicio(evento);
   }
 
@@ -684,6 +749,356 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     if (!jovens.every(j => j.estado === 'salvo')) return;
     if (distXZ(cam.position, D.x, D.z) > 5) { falaTimer = Math.min(falaTimer, 1.5); return; }
     falaTimer -= dt; if (falaTimer <= 0) { notice(pick(FALAS)); falaTimer = 6; sound(760, .06); }
+  }
+
+  // ------------------------------------------------------------------ histórias dos personagens
+  // Cada personagem tem uma história própria, em etapas, com escolhas que mudam o final.
+  // O progresso fica salvo neste navegador (natal3d-personagens-v1).
+  const est = ler('natal3d-personagens-v1', {});
+  for (const k of Object.keys(est)) if (typeof est[k] !== 'object' || est[k] === null) delete est[k];
+  function salvarEst() { gravar('natal3d-personagens-v1', est); }
+  function E(id) {
+    const s = est[id] ??= {etapa: 0, feito: false, escolha: {}};
+    if (!Number.isInteger(s.etapa)) s.etapa = 0; if (typeof s.escolha !== 'object' || !s.escolha) s.escolha = {};
+    return s;
+  }
+  const npc = i => questNPCs[i].position;
+  const QUEM = {
+    danilo: {nome: 'Danilo', pos: () => D, alt: 2.75},
+    estela: {nome: 'Estela', pos: () => npc(1), alt: 2.5}, bento: {nome: 'Bento', pos: () => npc(2), alt: 2.5}, clara: {nome: 'Clara', pos: () => npc(3), alt: 2.5},
+    ana: {nome: 'Ana', jovem: 'Ana', alt: 2.05}, pedro: {nome: 'Pedro', jovem: 'Pedro', alt: 2.05}, bia: {nome: 'Bia', jovem: 'Bia', alt: 2.05},
+    lucas: {nome: 'Lucas', jovem: 'Lucas', alt: 2.05}, julia: {nome: 'Júlia', jovem: 'Júlia', alt: 2.05},
+  };
+  for (const q of Object.values(QUEM)) if (q.jovem) q.pos = () => jovem(q.jovem).g.position;
+  let onde0 = cam.position.clone();
+  // Nas conversas, o jovem dá um passo à frente do grupo (assim a câmera não fica atrás de ninguém).
+  const CONV = {x: D.x + frenteD.x * 1.7, z: D.z + frenteD.z * 1.7};
+  function aoCentro(...nomes) {
+    return () => {
+      for (const j of jovens) if (j.estado === 'salvo') { j.g.position.set(j.vaga.x, 0, j.vaga.z); j.g.rotation.y = Math.atan2(frenteD.x, frenteD.z); }
+      nomes.forEach((n, i) => {
+        const j = jovem(n), off = nomes.length > 1 ? (i ? -.48 : .48) : 0;
+        j.g.position.set(CONV.x + ladoD.x * off, 0, CONV.z + ladoD.z * off);
+        j.g.rotation.y = Math.atan2(frenteD.x, frenteD.z) + (nomes.length > 1 ? (i ? .55 : -.55) : 0);
+      });
+    };
+  }
+  const planoConv = (dist, lado = .45) => ({cam: V3(CONV.x + frenteD.x * dist + ladoD.x * lado, 1.45, CONV.z + frenteD.z * dist + ladoD.z * lado), olhar: V3(CONV.x, 1.2, CONV.z)});
+  function planoDe(id, perto = false) {
+    if (id === 'danilo') return perto ? planoD(1.55, 1.62, .32, 1.58) : planoD(3.2, 1.8, 1.1, 1.35);
+    const q = QUEM[id];
+    if (q.jovem) return planoConv(perto ? 1.5 : 2.3);
+    // os moradores olham para o centro da vila: a câmera fica na frente deles
+    const p = q.pos(), l = Math.hypot(p.x, p.z) || 1;
+    return vistaDe(p.x, p.z, perto ? 1.8 : 2.6, 1.5, 1.15, -p.x / l + p.z / l * .35, -p.z / l - p.x / l * .35);
+  }
+  const L = (id, fala, extra = {}) => {
+    const q = QUEM[id], passo = {...planoDe(id, extra.perto), quem: q.nome, fala, ...extra};
+    if (q.jovem && !extra.acao) passo.acao = aoCentro(q.jovem);
+    return passo;
+  };
+  const jovensJuntos = () => jovens.every(j => j.estado === 'salvo');
+  const depoisCap = n => () => jogo.questIndex >= CAPS[n - 1].inicio;
+
+  const HIST = [
+    {id: 'pedro', titulo: 'O figurino do Pedro', libera: jovensJuntos, premio: 500, etapas: [
+      {com: 'pedro', obj: 'Converse com o Pedro, perto do Danilo', cena: () => [
+        L('pedro', 'E aí, herói! Sabe por que o Krampus não usa celular? Porque ele só manda mensagem GELADA! Hahaha...', {pose: 'normal'}),
+        L('pedro', '...Tá, foi ruim. Olha, eu não vou fazer a peça. Falei pro Danilo que achei chato.', {perto: true}),
+        L('pedro', 'Mentira. Meu pai perdeu o emprego em setembro. Não deu pra comprar o figurino de pastor. E eu não quero ninguém com pena de mim.', {perto: true, escolhas: [
+          {texto: '“Deixa comigo. Eu dou um jeito no figurino.”', acao: () => { E('pedro').escolha.inicio = 'ajuda'; },
+            passos: () => [L('pedro', 'Sério? ...A Estela, do mercado, mexe com tecido. Mas eu tenho vergonha de pedir. Pede você? Sem falar o meu nome.')]},
+          {texto: '“Por que você não conta pro Danilo?”', acao: () => { E('pedro').escolha.inicio = 'danilo'; },
+            passos: () => [L('pedro', 'Nem pensar! Todo mundo ia me olhar diferente. Se quiser ajudar, fala com a Estela, do mercado. Sem falar o meu nome, tá?')]},
+        ]}),
+      ]},
+      {com: 'estela', obj: 'Peça ajuda à Estela, no mercado a leste', cena: () => [
+        L('estela', 'Um figurino de pastor? Para um menino que não quer dizer o nome? Hum... eu sei bem como é ter orgulho.'),
+        L('estela', 'Quando o meu marido morreu, eu fechei a loja por um ano inteiro. Não aceitava ajuda de ninguém. Foi o grupo de jovens que veio pintar a minha fachada, sem eu pedir.', {perto: true}),
+        L('estela', 'Leve este tecido marrom e este cordão. E diga a esse menino misterioso que aceitar ajuda também é coragem.'),
+      ]},
+      {com: 'pedro', obj: 'Leve o tecido para o Pedro', cena: () => [
+        L('pedro', 'Você conseguiu?! Esse tecido é perfeito... dá até pra fazer capuz! A Estela falou alguma coisa?', {pose: 'comemora'}),
+        L('pedro', '“Aceitar ajuda também é coragem”... Ela é esperta, hein. E agora? Você vai contar pro Danilo?', {perto: true, escolhas: [
+          {texto: '“Vou contar. Ele é seu amigo, não vai ter pena: vai querer ajudar.”', acao: () => { E('pedro').escolha.fim = 'contou'; },
+            passos: () => [L('pedro', '...Tá bom. Mas fica do meu lado quando ele começar aquele discurso emocionado, combinado?', {perto: true})]},
+          {texto: '“Fica entre a gente. Quando você quiser, você conta.”', acao: () => { E('pedro').escolha.fim = 'segredo'; },
+            passos: () => [L('pedro', 'Valeu. De verdade. Um dia eu conto. Hoje eu só quero ser o pastor mais estiloso de Belém.', {perto: true})]},
+        ]}),
+      ]},
+    ]},
+    {id: 'bia', titulo: 'A medalha da vó', libera: jovensJuntos, premio: 500, etapas: [
+      {com: 'bia', obj: 'Converse com a Bia, perto do Danilo', cena: () => [
+        L('bia', 'Posso te fazer uma pergunta estranha? Você acredita mesmo nisso tudo? Estrela guiando reis, anjo cantando no céu...'),
+        L('bia', 'Eu só entrei no grupo porque a minha vó me trazia. Ela morreu em março. Desde então eu continuo vindo... mas não sei mais por quê.', {perto: true}),
+        L('bia', 'E quando o Krampus me prendeu, eu perdi a medalhinha dela, perto de onde era a minha gaiola. Você procura pra mim?', {perto: true}),
+      ]},
+      {tipo: 'item', nome: 'a medalha da vó da Bia', obj: 'Ache a medalha da vó da Bia, perto de onde ficava a gaiola dela',
+        onde: () => { const j = jovem('Bia'); return spot(j.casa.x + 2.2, j.casa.z + 1.2, .5); }},
+      {com: 'bia', obj: 'Devolva a medalha para a Bia', cena: () => [
+        L('bia', 'A medalha! Ela usava desde a primeira comunhão... Obrigada.', {perto: true}),
+        L('bia', 'Sabe o que mais me irrita? Às vezes eu rezo e não sinto nada. Aí eu acho que sou uma fraude aqui no grupo.', {perto: true, escolhas: [
+          {texto: '“Eu também tenho dúvidas às vezes.”', acao: () => { E('bia').escolha.fim = 'duvida'; },
+            passos: () => [L('bia', 'Sério? Achei que só eu... Talvez fé não seja nunca duvidar. Talvez seja continuar vindo, mesmo com dúvida.', {perto: true})]},
+          {texto: '“Acho que a sua vó ia adorar te ver na peça.”', acao: () => { E('bia').escolha.fim = 'vo'; },
+            passos: () => [L('bia', 'Ela ia chorar na primeira fila, com certeza. ...Tá. Eu faço a peça. Por ela. E talvez um pouquinho por mim.', {perto: true})]},
+        ]}),
+      ]},
+    ]},
+    {id: 'lucas', titulo: 'O novato', libera: jovensJuntos, premio: 400, etapas: [
+      {com: 'lucas', obj: 'Converse com o Lucas, perto do Danilo', cena: () => [
+        L('lucas', 'Oi... é, eu sou o Lucas. O novato. Cheguei de Belém do Pará em agosto. Engraçado, né? Saí de Belém pra fazer o pastor que vai pra Belém.'),
+        L('lucas', 'Todo mundo aqui se conhece desde criança. Eu fico quieto pra não falar besteira. E agora vou ter que falar no palco, na frente de todo mundo.', {perto: true}),
+        L('lucas', 'Você me ajuda a ensaiar? Lá no palco, atrás do Danilo. Te encontro lá.', {perto: true}),
+      ]},
+      {tipo: 'ir', obj: 'Encontre o Lucas no palco para o ensaio', onde: () => ({x: S.x + fS.x * 2.4, z: S.z + fS.z * 2.4}), raio: 2.4, cena: () => {
+        const j = jovem('Lucas'), noPalco = palcoMundo(.3, .32, .9), vista = vistaPalco(3.6, 1.7, 1.3, 1.3);
+        return [
+          {...vista, quem: 'Lucas', fala: 'Tá. Eu sou o pastor, o anjo acabou de aparecer no céu... Qual é a minha fala mesmo?',
+            acao: () => { j.g.position.copy(noPalco); j.g.rotation.y = Math.atan2(fS.x, fS.z); }, escolhas: [
+              {texto: '“Vamos até Belém ver o que aconteceu!”', acao: () => { E('lucas').escolha.fim = 'certo'; },
+                passos: () => [{...vista, quem: 'Lucas', fala: 'ISSO! “Vamos até Belém ver o que aconteceu!” Ufa. Você é melhor ponto que o Danilo.'}]},
+              {texto: '“Não temais! Eis que vos anuncio uma grande alegria!”', acao: () => { E('lucas').escolha.fim = 'errado'; },
+                passos: () => [{...vista, quem: 'Lucas', fala: 'Hahaha! Essa é a fala do ANJO! Se eu falar isso, a Júlia me mata. Mas agora eu nunca mais esqueço a minha.'}]},
+            ]},
+          {...vistaPalco(2.4, 1.5, .5, 1.3), quem: 'Lucas', fala: 'Sabe, na minha cidade antiga eu não tinha grupo nenhum. Aqui ainda me sinto meio de fora... mas hoje foi a primeira vez que eu ri de verdade.'},
+        ];
+      }, fim: () => { const j = jovem('Lucas'); j.g.position.set(j.vaga.x, 0, j.vaga.z); j.g.rotation.y = Math.atan2(frenteD.x, frenteD.z); }},
+    ]},
+    {id: 'julia', titulo: 'A Maria da peça', libera: jovensJuntos, premio: 500, etapas: [
+      {com: 'julia', obj: 'Converse com a Júlia, perto do Danilo', cena: () => [
+        L('julia', 'Se veio me dar parabéns pela peça, pode voltar. Eu nem sou a Maria.'),
+        L('julia', 'A Ana ficou com o papel. E eu disse na frente de todo mundo que ela só ganhou porque o Danilo gosta mais dela. Ela chorou.', {perto: true}),
+        L('julia', 'Em casa é sempre assim: minha irmã é a inteligente, a que faz tudo certo. Achei que aqui, pelo menos, eu ia ser a escolhida. ...Vai, fala com a Ana. Ela deve me odiar.', {perto: true}),
+      ]},
+      {com: 'ana', obj: 'Converse com a Ana', cena: () => [
+        L('ana', 'A Júlia te mandou? ...Não, eu não odeio ela. Fiquei chateada, só isso.'),
+        L('ana', 'Quer saber um segredo? Eu morro de medo de ser a Maria. Eu travo quando todo mundo olha pra mim. Se a Júlia quisesse, eu trocava agora.', {perto: true}),
+        L('ana', 'Mas não vou falar isso pra ela. Ela ia achar que é pena. Todo mundo acha que eu sou corajosa... até eu cansar de fingir.', {perto: true}),
+      ]},
+      {com: 'julia', obj: 'Volte a falar com a Júlia', cena: () => {
+        const duas = {...planoConv(2.6, 0), acao: aoCentro('Júlia', 'Ana')};
+        return [
+          L('julia', 'E aí? Ela falou de mim?', {escolhas: [
+            {texto: '“A Ana está com tanto medo quanto você. Vocês deviam conversar.”', acao: () => { E('julia').escolha.fim = 'conversa'; },
+              passos: () => [L('julia', 'Medo? A Ana? ...Eu nunca imaginei. Eu achava que pra ela tudo era fácil.', {perto: true})]},
+            {texto: '“Você podia ser o anjo. O anjo abre a peça!”', acao: () => { E('julia').escolha.fim = 'anjo'; },
+              passos: () => [L('julia', 'O anjo... é a primeira fala da peça inteira. Hum. Mas antes eu preciso fazer uma coisa.', {perto: true})]},
+          ]}),
+          {...duas, quem: 'Júlia', fala: 'Ana... desculpa. O que eu falei foi horrível. Você vai ser uma Maria linda.'},
+          {...duas, quem: 'Ana', fala: 'Só se você ficar do meu lado no palco. Se eu travar, você me cutuca. Combinado?', festa: true},
+        ];
+      }},
+    ]},
+    {id: 'clara', titulo: 'As cartas que voaram', libera: depoisCap(3), premio: 800, etapas: [
+      {com: 'clara', obj: 'Converse com a Clara, perto do castelo', cena: () => [
+        L('clara', 'Trinta e dois anos entregando cartas nesta vila, e eu nunca perdi uma. Nunquinha.'),
+        L('clara', 'Aí veio a tempestade e arrancou a minha bolsa. As cartinhas das crianças para o Papai Noel estão voando por aí.', {perto: true}),
+        L('clara', 'Todo mundo diz que eu já estou velha demais pra isso. Talvez tenham razão... Se encontrar as cartinhas, me traz? Pelo menos três.', {perto: true}),
+      ]},
+      {tipo: 'contar', meta: 3, obj: 'Ache cartinhas voando pela vila', inicio: s => { s.base = conq.cartas; }, progresso: s => conq.cartas - (s.base ?? conq.cartas)},
+      {com: 'clara', obj: 'Leve as cartinhas para a Clara', cena: () => [
+        L('clara', 'Você achou! E olha só... esta aqui não é de criança. É do Rafael, o filho do Bento, lá da cidade.', {perto: true}),
+        L('clara', 'O Bento e o Rafael brigaram feio há seis anos. O menino foi embora e nunca mais voltou no Natal. O Bento finge que não liga.', {perto: true}),
+        L('clara', 'Eu sou só a mensageira... mas essa carta precisa chegar hoje. Leva pra ele, na entrada do labirinto? Eu tenho mais cartinhas pra entregar. Acho que ainda não estou velha demais.'),
+      ]},
+      {com: 'bento', obj: 'Entregue a carta ao Bento, na entrada do labirinto', cena: () => [
+        L('bento', 'Uma carta? Pra mim? Ninguém me escreve faz anos.'),
+        L('bento', 'É a letra do Rafael... Eu construí esse labirinto pra ele, sabia? Quando ele tinha sete anos. Ele dizia que eu era o guardião, e ele, o explorador.', {perto: true}),
+        L('bento', 'Minha vista não anda boa. E as minhas mãos estão tremendo.', {perto: true, escolhas: [
+          {texto: '“Quer que eu leia pra você?”', acao: () => { E('clara').escolha.fim = 'leu'; },
+            passos: () => [
+              L('bento', '“Pai, eu sei que falei coisas que não devia. Tô com saudade do senhor e do labirinto. Posso passar o Natal aí? Vou levar a sua neta. Ela quer conhecer o guardião.”', {quem: 'Carta do Rafael'}),
+              L('bento', 'Neta... eu tenho uma neta. Lê de novo a parte do guardião?', {perto: true}),
+            ]},
+          {texto: '“Leia com calma. Eu espero aqui.”', acao: () => { E('clara').escolha.fim = 'esperou'; },
+            passos: () => [L('bento', '...Ele vem. Ele vem pro Natal. E vai trazer a minha neta. Eu nem sabia que tinha uma neta.', {perto: true})]},
+        ]}),
+        L('bento', 'Diga à Clara que ela não pode parar de entregar cartas nunca. Esta aqui salvou o meu Natal. ...E não espalha que eu chorei.'),
+      ]},
+    ]},
+    {id: 'danilo', titulo: 'O peso de liderar', libera: depoisCap(3), premio: 600, etapas: [
+      {com: 'danilo', obj: 'O Danilo quer conversar a sós', cena: () => [
+        L('danilo', 'Posso te contar uma coisa que eu não contei pra ninguém?', {pose: 'normal'}),
+        L('danilo', 'Quando os jovens foram presos, eu estava distraído no celular. Se eu estivesse prestando atenção... Que líder deixa isso acontecer?', {perto: true, pose: 'preocupado'}),
+        L('danilo', 'Eu estava pensando em entregar a liderança depois do Natal. Talvez alguém faça melhor do que eu.', {perto: true, pose: 'preocupado', escolhas: [
+          {texto: '“O grupo precisa de você.”', acao: () => { E('danilo').escolha.inicio = 'fica'; },
+            passos: () => [L('danilo', 'Você fala isso porque é gentil. Mas será que eles pensam assim?', {perto: true, pose: 'normal'})]},
+          {texto: '“Você não precisa carregar tudo sozinho.”', acao: () => { E('danilo').escolha.inicio = 'divide'; },
+            passos: () => [L('danilo', 'Sozinho... É, eu nunca peço ajuda. Mas será que eles iam querer dividir isso comigo?', {perto: true, pose: 'normal'})]},
+        ]}),
+        L('danilo', 'Faz um favor? Pergunta pro Lucas o que ele acha de mim. Ele é novo aqui, vai ser sincero.', {pose: 'aponta'}),
+      ]},
+      {com: 'lucas', obj: 'Pergunte ao Lucas o que ele acha do Danilo', cena: () => [
+        L('lucas', 'O que eu acho do Danilo? Ele foi a primeira pessoa que falou comigo quando eu cheguei. Sentou do meu lado na missa, mesmo eu não falando nada.', {perto: true}),
+        L('lucas', 'Se ele sair, eu saio também. Mas não conta pra ele que eu disse isso. Que vergonha.'),
+      ]},
+      {com: 'danilo', obj: 'Volte a falar com o Danilo', cena: () => [
+        L('danilo', 'E aí? O Lucas falou alguma coisa?', {pose: 'normal', escolhas: [
+          {texto: '“Ele disse que você foi o primeiro amigo dele aqui.”', acao: () => { E('danilo').escolha.lucas = 'contou'; },
+            passos: () => [L('danilo', '...Ele disse isso? Caramba. E eu achando que ele nem gostava de vir.', {perto: true, pose: 'normal'})]},
+          {texto: '“Ele pediu pra eu não contar. Mas ele precisa de você.”', acao: () => { E('danilo').escolha.lucas = 'segredo'; },
+            passos: () => [L('danilo', 'Hahaha, típico do Lucas. Entendi o recado.', {perto: true, pose: 'comemora'})]},
+        ]}),
+        () => L('danilo', E('danilo').escolha.inicio === 'divide'
+          ? 'Tá decidido: eu continuo. Mas vou chamar a Ana e o Pedro pra liderarem comigo. Líder bom não é o que faz tudo sozinho.'
+          : 'Tá decidido: eu continuo. Errar não me faz um líder pior. Desistir é que faria.', {perto: true, pose: 'acena'}),
+      ]},
+    ]},
+  ];
+  const HIST_ID = Object.fromEntries(HIST.map(h => [h.id, h]));
+  const etapaAtual = h => { const s = E(h.id); return s.feito ? null : h.etapas[s.etapa]; };
+  const disponivel = h => !E(h.id).feito && h.libera();
+  let seguida = null, alvoFala = null, itemObj = null, itemDe = null, alvoLado = null;
+  const resolver = passos => passos.map(p => typeof p === 'function' ? p() : p);
+
+  // marcadores azuis sobre quem tem algo para contar
+  const marcas = {};
+  for (const id of Object.keys(QUEM)) {
+    const m = mesh(shape(T.OctahedronGeometry, .14), 0x7fd3ff, 0, -10, 0); m.material = c.bossGlow(0x6fc8ff); m.castShadow = false; m.visible = false; marcas[id] = m;
+  }
+  const falarBtn = document.createElement('button'); falarBtn.id = 'falarBtn'; falarBtn.type = 'button'; falarBtn.hidden = true; document.body.appendChild(falarBtn);
+  const ladoHud = document.createElement('div'); ladoHud.id = 'ladoHud'; ladoHud.hidden = true; document.body.appendChild(ladoHud);
+  const css2 = document.createElement('style');
+  css2.textContent = `
+#falarBtn{position:absolute;z-index:5;left:50%;bottom:110px;transform:translateX(-50%);font:700 14px system-ui;padding:11px 16px;border-radius:12px;background:#2a5b8c;border:1px solid #a9dcff88;color:#fff;box-shadow:0 5px 18px #0008}
+#falarBtn[hidden],#ladoHud[hidden]{display:none}
+#ladoHud{position:absolute;z-index:3;left:12px;top:180px;max-width:270px;padding:7px 10px;border-radius:10px;background:#122a44e0;border:1px solid #8fc8ff55;color:#d9efff;font:600 12px/1.35 system-ui;pointer-events:none}
+body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){visibility:hidden}
+@media(pointer:coarse){#falarBtn{bottom:max(62px,env(safe-area-inset-bottom));font-size:13px;padding:10px 14px}#ladoHud{left:max(6px,env(safe-area-inset-left));top:108px;max-width:34vw;font-size:10px;padding:5px 8px}}
+#menu #diarioMenu{margin:7px 0;color:#ccdae2;font-size:13px}
+#diarioLista{list-style:none;padding:0;margin:6px 0;display:grid;gap:5px}
+#diarioLista li{padding:7px 9px;border-radius:8px;background:#ffffff0b}
+#diarioLista li b{color:#f4dfaa}#diarioLista li small{display:block;color:#b9d4e5;margin-top:2px;line-height:1.4}
+`;
+  document.head.appendChild(css2);
+
+  function avancar(h) {
+    const s = E(h.id); s.etapa++; seguida = h.id;
+    if (s.etapa >= h.etapas.length) {
+      s.feito = true; earn(h.premio); notice(`📜 ${h.titulo}: história concluída! +${h.premio}`);
+      [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => sound(f, .22), i * 120));
+      if (HIST.every(x => E(x.id).feito)) conquistar('historias');
+    } else {
+      const et = h.etapas[s.etapa]; et.inicio?.(s); notice(`📜 ${h.titulo}: ${et.obj}`);
+    }
+    salvarEst(); atualizarMenu();
+  }
+  function conversar() {
+    if (!alvoFala || !jogo.active) return;
+    const {h, et} = alvoFala; onde0 = cam.position.clone();
+    c.iniciarCena(resolver(et.cena()), () => { et.fim?.(); avancar(h); });
+  }
+  falarBtn.onclick = conversar;
+  addEventListener('keydown', e => { if (e.code === 'KeyC' && !e.repeat && !falarBtn.hidden && !jogo.cena) conversar(); });
+
+  function objetoItem(nome) {
+    const g = new T.Group();
+    const m = mesh(shape(T.TorusGeometry, .16, .045, 8, 18), 0xffd36e, 0, 0, 0, g);
+    m.material = new T.MeshStandardMaterial({color: 0xffd36e, emissive: 0xffb43a, emissiveIntensity: .8, metalness: .6, roughness: .3});
+    mesh(shape(T.SphereGeometry, .07, 8, 6), 0x9fd8ff, 0, 0, 0, g); glow(g, 0, 0, 0, 0xffe7a0, 1.3);
+    const f = new T.Mesh(feixeGeo, feixeMat); f.scale.set(.45, .55, .45); f.position.y = 4.9; g.add(f); g.userData.nome = nome;
+    return g;
+  }
+  function tickPersonagens(dt) {
+    if (!jogo.cena) for (const j of jovens) if (j.estado === 'salvo' && distXZ(j.g.position, j.vaga.x, j.vaga.z) > .05) {
+      j.g.position.set(j.vaga.x, 0, j.vaga.z); j.g.rotation.y = Math.atan2(frenteD.x, frenteD.z);
+    }
+    alvoFala = null; let dica = null;
+    const vis = {};
+    for (const h of HIST) {
+      if (!disponivel(h)) continue;
+      const et = etapaAtual(h), s = E(h.id), tipo = et.tipo || 'falar';
+      if (tipo === 'falar') {
+        vis[et.com] = true;
+        const p = QUEM[et.com].pos(), d = distXZ(cam.position, p.x, p.z);
+        if (d < 2.6 && (!alvoFala || d < alvoFala.d)) alvoFala = {h, et, d};
+      } else if (tipo === 'item') {
+        if (itemDe !== h.id) { itemObj?.removeFromParent(); const o = et.onde(); itemObj = objetoItem(et.nome); itemObj.position.set(o.x, .9, o.z); scene.add(itemObj); itemDe = h.id; }
+        if (distXZ(cam.position, itemObj.position.x, itemObj.position.z) < 1.5 && jogo.feet < 1) {
+          particles.ring(itemObj.position.clone().setY(.4)); itemObj.removeFromParent(); itemObj = null; itemDe = null;
+          sound(1600, .4); notice(`Você achou ${et.nome}!`); avancar(h);
+        }
+      } else if (tipo === 'ir') {
+        const o = et.onde();
+        if (jogo.active && !jogo.cena && distXZ(cam.position, o.x, o.z) < et.raio) {
+          onde0 = cam.position.clone(); c.iniciarCena(resolver(et.cena()), () => { et.fim?.(); avancar(h); });
+        }
+      } else if (tipo === 'contar') {
+        if (s.base === undefined) { et.inicio?.(s); salvarEst(); }
+        if (et.progresso(s) >= et.meta) avancar(h);
+      }
+      if (!dica || h.id === seguida) dica = h;
+    }
+    if (itemObj && !(itemDe && disponivel(HIST_ID[itemDe]) && etapaAtual(HIST_ID[itemDe])?.tipo === 'item')) { itemObj.removeFromParent(); itemObj = null; itemDe = null; }
+    for (const [id, m] of Object.entries(marcas)) {
+      m.visible = !!vis[id];
+      if (m.visible) { const p = QUEM[id].pos(); m.position.set(p.x, QUEM[id].alt + Math.sin(performance.now() / 300) * .05, p.z); m.rotation.y += dt * 2; }
+    }
+    falarBtn.hidden = !alvoFala || !jogo.active;
+    if (alvoFala) falarBtn.textContent = `💬 Conversar com ${QUEM[alvoFala.et.com].nome}` + (c.mobile ? '' : ' (C)');
+    alvoLado = null;
+    if (!dica) { ladoHud.hidden = true; return; }
+    const et = etapaAtual(dica), s = E(dica.id), tipo = et.tipo || 'falar';
+    let txt = `📜 ${dica.titulo} — ${et.obj}`;
+    if (s.etapa === 0 && tipo === 'falar' && dica.id !== seguida) txt = `💬 ${QUEM[et.com].nome} quer conversar com você`;
+    let alvo = tipo === 'falar' ? QUEM[et.com].pos() : tipo === 'item' && itemObj ? itemObj.position : tipo === 'ir' ? et.onde() : null;
+    if (alvo) { alvoLado = {x: alvo.x, z: alvo.z}; txt += ` • ${Math.round(distXZ(cam.position, alvo.x, alvo.z))} m`; }
+    if (tipo === 'contar') txt += ` (${Math.min(et.meta, Math.max(0, et.progresso(s)))}/${et.meta})`;
+    ladoHud.textContent = txt; ladoHud.hidden = false;
+  }
+  const claraContando = () => { const h = HIST_ID.clara; return disponivel(h) && etapaAtual(h)?.tipo === 'contar'; };
+
+  // falas finais de cada personagem, conforme as histórias que você viveu com eles
+  function epilogos() {
+    const out = [], fala = (id, txt) => out.push(L(id, txt, {festa: true, pose: 'comemora'}));
+    const p = E('pedro'), b = E('bia'), l = E('lucas'), j = E('julia'), k = E('clara'), d = E('danilo');
+    if (p.feito) fala('pedro', p.escolha.fim === 'contou' ? 'Meu pai vem assistir à peça! O Danilo arrumou um trabalho pra ele na quermesse. ...Valeu por ter contado.' : 'Olha o meu figurino! Ninguém sabe a história dele. Só você e eu.');
+    if (b.feito) fala('bia', b.escolha.fim === 'vo' ? 'Vó, essa peça é pra você.' : 'Ainda tenho mil dúvidas. Mas hoje eu senti alguma coisa. E tá tudo bem não ter todas as respostas.');
+    if (l.feito) fala('lucas', 'Vamos até Belém ver o que aconteceu! ...Acertei! Viu? Agora eu sou do grupo.');
+    if (j.feito) fala('julia', j.escolha.fim === 'anjo' ? 'Eu vou ser o anjo, e a Ana vai ser a melhor Maria do mundo. A gente ensaiou junto!' : 'A Ana e eu combinamos: se uma travar, a outra cutuca. Dupla imbatível!');
+    if (k.feito) out.push(L('clara', k.escolha.fim === 'leu' ? 'O Bento me contou que você leu a carta pra ele. O Rafael e a netinha chegam amanhã!' : 'O Bento me abraçou! O Bento! O Rafael e a netinha chegam amanhã.', {festa: true}));
+    if (d.feito) out.push(L('danilo', d.escolha.inicio === 'divide' ? 'Ano que vem o grupo tem três líderes: eu, a Ana e o Pedro. Ninguém carrega tudo sozinho.' : 'E eu continuo líder. Errei, mas aprendi: o grupo é maior do que os meus erros.', {pose: 'acena', festa: true, perto: true}));
+    onde0 = cam.position.clone();
+    return out;
+  }
+
+  // diário dos personagens (menu)
+  const diario = document.createElement('details'); diario.id = 'diarioMenu';
+  diario.innerHTML = '<summary></summary><ul id="diarioLista"></ul>';
+  conqMenu.before(diario);
+  function fichas() {
+    const p = E('pedro'), b = E('bia'), l = E('lucas'), j = E('julia'), k = E('clara'), d = E('danilo'), n = E('nevasco');
+    const passou = (s, i) => s.feito || s.etapa > i;
+    return [
+      ['Danilo', ['Líder do grupo de jovens da paróquia.', passou(d, 0) && 'Se culpa por ter se distraído quando os jovens foram presos. Pensou em largar a liderança.',
+        passou(d, 1) && 'Foi o primeiro a acolher o Lucas quando ele chegou.',
+        d.feito && (d.escolha.inicio === 'divide' ? 'Decidiu continuar, dividindo a liderança com a Ana e o Pedro.' : 'Decidiu continuar: errar não é motivo para desistir.')]],
+      ['Ana', ['Parece a mais corajosa do grupo. Vai ser a Maria da peça.', passou(j, 1) && 'Tem pavor de palco: trocaria o papel com a Júlia se pudesse.', j.feito && 'Fez as pazes com a Júlia: agora são dupla.']],
+      ['Pedro', ['O piadista do grupo.', passou(p, 0) && 'Disse que não faria a peça. Na verdade, o pai perdeu o emprego e não havia dinheiro para o figurino.',
+        p.feito && (p.escolha.fim === 'contou' ? 'Você contou ao Danilo, e o grupo se juntou para ajudar a família dele.' : 'Você guardou o segredo. Um dia ele mesmo vai contar.')]],
+      ['Bia', ['A mais desconfiada do grupo.', passou(b, 0) && 'Entrou no grupo pela avó, que morreu em março. Perdeu a medalha dela na gaiola de gelo.',
+        b.feito && (b.escolha.fim === 'vo' ? 'Vai fazer a peça pela avó, e um pouco por ela mesma.' : 'Descobriu que dá para ter fé e dúvida ao mesmo tempo.')]],
+      ['Lucas', ['O mais calado do grupo.', passou(l, 0) && 'Chegou de Belém do Pará em agosto e ainda se sente de fora. Tem medo de esquecer a fala do pastor.',
+        l.feito && 'Ensaiou com você no palco e riu de verdade pela primeira vez.']],
+      ['Júlia', ['Sonha em brilhar no palco.', passou(j, 0) && 'Ficou com ciúme quando a Ana ganhou o papel de Maria. Em casa, vive sendo comparada com a irmã.',
+        j.feito && (j.escolha.fim === 'anjo' ? 'Pediu desculpas à Ana e vai ser o anjo que abre a peça.' : 'Pediu desculpas e descobriu que a Ana também tinha medo.')]],
+      ['Estela', ['Artesã do mercado. Emprestou o presépio esculpido pelo avô dela.', passou(p, 1) && 'Fechou a loja por um ano quando ficou viúva. O grupo de jovens a ajudou a reabrir.']],
+      ['Clara', ['A mensageira da vila.', passou(k, 0) && 'Perdeu a bolsa de cartinhas na tempestade e pensou em parar de trabalhar.', passou(k, 2) && 'Achou uma carta do filho do Bento no meio das cartinhas.']],
+      ['Bento', ['O guardião rabugento do labirinto.', passou(k, 2) && 'Brigou com o filho, Rafael, há seis anos.', k.feito && 'Construiu o labirinto para o filho. Vai passar o Natal com ele e conhecer a neta.']],
+      ['Lumi', ['Elfo que cuida das luzes da vila.', n.etapa > 0 && 'Excluiu o velho amigo Nevasco da festa, por vergonha. Pediu perdão.']],
+      [n.etapa > 0 ? 'Nevasco' : '???', [n.etapa > 0 ? 'Era o Rei da Nevasca. Passou anos sozinho porque ninguém o convidava para a festa.' : 'Alguém observa a vila do alto da montanha...',
+        n.etapa > 0 && (n.escolha.perdao === 'recomeco' ? 'Você disse que dava para recomeçar. Ele vai ajudar a tirar a neve do palco.' : 'Você o convidou para a festa. Vai passar o Natal com a vila.')]],
+    ];
+  }
+  function atualizarDiario() {
+    const feitas = HIST.filter(h => E(h.id).feito).length;
+    diario.querySelector('summary').textContent = `Personagens (${feitas}/${HIST.length} histórias)`;
+    const lista = $('diarioLista'); lista.replaceChildren();
+    for (const [nome, linhas] of fichas()) {
+      const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small');
+      b.textContent = nome; s.textContent = linhas.filter(Boolean).join(' '); li.append(b, s); lista.append(li);
+    }
   }
 
   // ------------------------------------------------------------------ ciclo
@@ -707,9 +1122,10 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
 
   atualizarMenu();
   return {
+    get extras() { return nevascoAmigo ? [nevasco] : []; },
     get ritmo() { return neve > .5 && evento?.id === 'nevasca' ? .55 : 1; },
     tick(dt, t, protegido) {
-      salvarCapitulo(); tickHistoria(dt); tickEnfeites(); tickEventos(dt, t, protegido); tickConversa(dt); verConquistas();
+      salvarCapitulo(); tickHistoria(dt); tickEnfeites(); tickPersonagens(dt); tickEventos(dt, t, protegido); tickConversa(dt); verConquistas();
     },
     anima(dt, t) {
       clima(dt); tickFogos(dt);
@@ -733,6 +1149,8 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
       if (cap === 4) jogo.poseDanilo = 'preocupado';
       if (cap <= 4) mostrarCapitulo(cap);
       eventoHud.hidden = true; fimEl.hidden = true; cartaBox.hidden = true;
+      nevascoAmigo = cap >= 5; if (nevascoAmigo) nevascoNoPalco(); lumiViva.visible = false;
+      itemObj?.removeFromParent(); itemObj = null; itemDe = null; seguida = null;
     },
     derrotou(e) {
       const u = e.userData;
@@ -750,6 +1168,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
       if (q === qNevasca) out.push({x: PORTAO.x, z: PORTAO.z, cor: '#ffd36e'});
       if (q && q.resgate) for (const j of jovens) if (j.estado === 'preso') out.push({x: j.casa.x, z: j.casa.z, cor: '#9fe3ff'});
       if (q && q.x !== undefined && !q.tick) out.push({x: q.x, z: q.z, cor: '#ffd36e'});
+      if (alvoLado) out.push({x: alvoLado.x, z: alvoLado.z, cor: '#7fd3ff'});
       if (evento?.id === 'ladrao' && evento.k) out.push({x: evento.k.position.x, z: evento.k.position.z, cor: '#ff6b9d'});
       if (evento?.id === 'cartinha' && evento.g) out.push({x: evento.x, z: evento.z, cor: '#fff1c9'});
       return out;

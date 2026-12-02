@@ -12,14 +12,14 @@ body>canvas:not(#map){position:fixed;inset:0;width:100%!important;height:100%!im
 #menu{padding-top:max(50px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
 #shopPanel{max-height:85dvh}#toast{font-size:16px}
 }
-</style><div id="hud"><a href="/#convite">← Livro</a><div id="bar"><div id="fill"></div></div><div id="stats"></div><small id="power"></small><small id="location"></small><small id="wallet"></small><small id="equipped"></small></div><div id="bossHUD" hidden><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div><div id="bossPhase"></div></div><canvas id="map" width="144" height="144" hidden></canvas><div id="vignette"></div><div id="dot">✦</div><div id="toast"></div><div id="flash"></div><div id="rotateGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden><div class="gate-card"><div class="gate-icon"><span class="gate-phone"></span></div><h2 id="gateTitle"></h2><p></p><button id="gateFull" type="button">⛶ Tela cheia e jogar</button><small id="gateTip" hidden>No iPhone, para a tela cheia de verdade: toque em Compartilhar → Adicionar à Tela de Início e abra o jogo por lá.</small><button id="gateBack" type="button">Voltar ao menu</button></div></div><button id="pause">Ⅱ</button><div id="controls"><div id="stick"><div id="knob"></div></div><div><button id="aurora">✦ Aurora</button><button id="frost">❆ Cristal</button><button id="cast">❄</button></div></div><button id="shopToggle" hidden>✦ Entrar na loja (F)</button><div id="worldShop" hidden><div id="shopPanel"><div id="shopHeader"><strong>Mercado encantado</strong><button id="closeShop">Voltar à partida</button></div><div id="shopMount"></div></div></div><div id="menu"><div class="menu-card"><p class="edition">Aurora Invernal</p><h1>Papai Noel <i>vs.</i> Krampus</h1><p class="intro">Proteja a vila, encontre os cristais e reacenda as luzes de Natal.</p><p id="record"></p><button id="start" disabled>Carregando…</button><small id="mobileNote">No celular, o jogo abre em tela cheia e com o celular deitado.</small><section id="store" hidden><h2>Loja de magia</h2><p id="storeBalance"></p><div id="storeList"></div><small>Equipamentos permanentes neste navegador. Gastar pontos não reduz a pontuação do ranking.</small></section><section id="results" hidden><h2>Ranking do Natal 3D</h2><p id="finalScore"></p><form id="rankForm"><label for="rankName">Seu apelido (não use o nome completo)</label><input id="rankName" maxlength="24" required autocomplete="off" placeholder="Ex.: Noel do Gelo"><button id="saveRank" type="submit">Salvar minha partida</button></form><small id="rankStatus" role="status"></small><ol id="rankRows"></ol><button id="rankRefresh" type="button">Atualizar ranking</button></section><button id="quality">Gráficos: automático</button><small id="qualityInfo"></small><details><summary>Como jogar</summary><p>PC · WASD ou setas para andar, mouse para olhar e clique ou espaço para lançar magia. Q ativa a aurora, E usa o cristal, F abre a loja e T conversa.</p><p>Celular · Mova o joystick, arraste a cena para mirar e toque nos botões de magia. A loja fica a leste, o castelo a oeste e o labirinto ao norte.</p></details><a class="back" href="/#convite">Voltar ao livro</a><p id="error" role="status"></p></div></div><style>#questHud{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:8px;width:min(320px,36vw);background:#10243deb;border:1px solid #ffd77b66;border-radius:10px;padding:7px;color:#ffe4a0;font:12px system-ui;pointer-events:none}#questButton{position:absolute;z-index:5;left:50%;bottom:165px;transform:translateX(-50%);font-size:14px;background:#356b59}#questDialog{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#071527dd;padding:20px}#questDialog section{max-width:420px;background:#17344c;padding:20px;border-radius:16px}#questDialog[hidden],#questButton[hidden],#questHud[hidden]{display:none}@media(pointer:coarse){#questHud{top:auto;bottom:8px;width:35vw;font-size:10px}#questButton{bottom:145px;padding:10px}} </style><link rel="stylesheet" href="/static/krampus/game.css?v=20261202"><script type="module">
+</style><div id="hud"><a href="/#convite">← Livro</a><div id="bar"><div id="fill"></div></div><div id="stats"></div><small id="power"></small><small id="location"></small><small id="wallet"></small><small id="equipped"></small></div><div id="bossHUD" hidden><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div><div id="bossPhase"></div></div><canvas id="map" width="144" height="144" hidden></canvas><div id="vignette"></div><div id="dot">✦</div><div id="toast"></div><div id="flash"></div><div id="deiteGate"><div class="gate-card"><div class="gate-icon is-rotate"><span class="gate-phone"></span></div><h2>Deite o celular</h2><p>Papai Noel vs. Krampus só pode ser jogado com o celular deitado. Gire o aparelho para a horizontal.</p><small>A tela não girou? Desative o bloqueio de rotação do celular e tente de novo.</small><a href="/#convite">← Voltar ao livro</a></div></div><div id="rotateGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden><div class="gate-card"><div class="gate-icon"><span class="gate-phone"></span></div><h2 id="gateTitle"></h2><p></p><button id="gateFull" type="button">⛶ Tela cheia e jogar</button><small id="gateTip" hidden>No iPhone, para a tela cheia de verdade: toque em Compartilhar → Adicionar à Tela de Início e abra o jogo por lá.</small><button id="gateBack" type="button">Voltar ao menu</button></div></div><button id="pause">Ⅱ</button><div id="controls"><div id="stick"><div id="knob"></div></div><div><button id="aurora">✦ Aurora</button><button id="frost">❆ Cristal</button><button id="cast">❄</button></div></div><button id="shopToggle" hidden>✦ Entrar na loja (F)</button><div id="worldShop" hidden><div id="shopPanel"><div id="shopHeader"><strong>Mercado encantado</strong><button id="closeShop">Voltar à partida</button></div><div id="shopMount"></div></div></div><div id="menu"><div class="menu-card"><p class="edition">Aurora Invernal</p><h1>Papai Noel <i>vs.</i> Krampus</h1><p class="intro">Proteja a vila, encontre os cristais e reacenda as luzes de Natal.</p><p id="record"></p><button id="start" disabled>Carregando…</button><small id="mobileNote">No celular, o jogo abre em tela cheia e com o celular deitado.</small><section id="store" hidden><h2>Loja de magia</h2><p id="storeBalance"></p><div id="storeList"></div><small>Equipamentos permanentes neste navegador. Gastar pontos não reduz a pontuação do ranking.</small></section><section id="results" hidden><h2>Ranking do Natal 3D</h2><p id="finalScore"></p><form id="rankForm"><label for="rankName">Seu apelido (não use o nome completo)</label><input id="rankName" maxlength="24" required autocomplete="off" placeholder="Ex.: Noel do Gelo"><button id="saveRank" type="submit">Salvar minha partida</button></form><small id="rankStatus" role="status"></small><ol id="rankRows"></ol><button id="rankRefresh" type="button">Atualizar ranking</button></section><button id="quality">Gráficos: automático</button><small id="qualityInfo"></small><details><summary>Como jogar</summary><p>PC · WASD ou setas para andar, mouse para olhar e clique ou espaço para lançar magia. Q ativa a aurora, E usa o cristal, F abre a loja e T conversa.</p><p>Celular · Mova o joystick, arraste a cena para mirar e toque nos botões de magia. A loja fica a leste, o castelo a oeste e o labirinto ao norte.</p></details><a class="back" href="/#convite">Voltar ao livro</a><p id="error" role="status"></p></div></div><style>#questHud{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:8px;width:min(320px,36vw);background:#10243deb;border:1px solid #ffd77b66;border-radius:10px;padding:7px;color:#ffe4a0;font:12px system-ui;pointer-events:none}#questButton{position:absolute;z-index:5;left:50%;bottom:165px;transform:translateX(-50%);font-size:14px;background:#356b59}#questDialog{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#071527dd;padding:20px}#questDialog section{max-width:420px;background:#17344c;padding:20px;border-radius:16px}#questDialog[hidden],#questButton[hidden],#questHud[hidden]{display:none}@media(pointer:coarse){#questHud{top:auto;bottom:8px;width:35vw;font-size:10px}#questButton{bottom:145px;padding:10px}} </style><link rel="stylesheet" href="/static/krampus/game.css?v=20261202c"><script type="module">
 import * as T from '/static/krampus/vendor/three-0.160.0.min.js';
 import {batchVillage} from '/static/krampus/geometry.js';
 import {winterSky,villageGround,pine,treeStar,dressBuildings,randomStream} from '/static/krampus/winter-world.js';
 import {krampusRenderer,winterWand} from '/static/krampus/krampus-models.js';
 import {renderSettings,magicParticles,collisionGrid} from '/static/krampus/render-settings.js';
 import {criarDanilo,criarJovem,criarGaiola} from '/static/krampus/danilo.js';
-import {criarAventuras} from '/static/krampus/aventuras.js?v=20261202';
+import {criarAventuras} from '/static/krampus/aventuras.js?v=20261202c';
 const $=id=>document.getElementById(id), scene=new T.Scene();
 scene.background=new T.Color(0x8195ab);scene.fog=new T.FogExp2(0x879eaf,.017);
 const cam=new T.PerspectiveCamera(72,innerWidth/innerHeight,.085,280);
@@ -287,7 +287,7 @@ function animarDanilo(dt,t){
 
 // ===================== cenas (cutscenes) =====================
 const cine=document.createElement('div');cine.id='cine';cine.hidden=true;
-cine.innerHTML='<div class="barra topo"></div><div class="barra base"></div><div class="legenda"><b></b><p></p><small>Toque para continuar</small></div><button class="pular" type="button">Pular cena ▸▸</button>';
+cine.innerHTML='<div class="barra topo"></div><div class="barra base"></div><div class="legenda"><b></b><p></p><div class="escolhas"></div><small>Toque para continuar</small></div><button class="pular" type="button">Pular cena ▸▸</button>';
 document.body.appendChild(cine);
 const cineStyle=document.createElement('style');cineStyle.textContent=`
 #cine{position:fixed;inset:0;z-index:20;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -301,6 +301,11 @@ const cineStyle=document.createElement('style');cineStyle.textContent=`
 #cine .legenda small{display:block;text-align:right;color:#9fc2e0;font:600 11px system-ui;margin-top:6px;animation:piscar 1.4s infinite}
 #cine .pular{position:absolute;top:calc(11vh + 10px);right:12px;background:#ffffff22;border:1px solid #ffffff44;color:#fff;font:700 13px system-ui;padding:8px 12px;border-radius:999px}
 @keyframes piscar{50%{opacity:.35}}
+#cine .escolhas{display:grid;gap:7px;margin-top:10px}#cine .escolhas:empty{display:none}
+#cine .escolhas button{font:700 14px/1.3 system-ui;text-align:left;padding:11px 14px;border-radius:11px;background:#1d4466;border:1px solid #9fd0ff66;color:#fff;cursor:pointer}
+#cine .escolhas button:hover,#cine .escolhas button:focus-visible{background:#2b628f;outline:none}
+#cine .legenda small[hidden]{display:none}
+@media(max-height:480px){#cine .escolhas{gap:5px;margin-top:6px}#cine .escolhas button{font-size:13px;padding:8px 11px}}
 @media(max-height:480px){#cine .barra{height:7vh}#cine .legenda{bottom:calc(7vh + 8px);padding:9px 14px 7px}#cine .legenda p{font-size:15px;min-height:2.6em}#cine .legenda small{margin-top:2px}#cine .pular{top:calc(7vh + 6px)}}
 body.cinema #hud,body.cinema #controls,body.cinema #pause,body.cinema #map,body.cinema #dot,body.cinema #questHud,body.cinema #questButton,body.cinema #fullscreenToggle,body.cinema #shopToggle,body.cinema #bossHUD{visibility:hidden}
 `;document.head.appendChild(cineStyle);
@@ -341,6 +346,7 @@ function proximoPasso(){
  cena.i++;
  if(cena.i>=cena.passos.length)return encerrarCena();
  const p=cena.passo=cena.passos[cena.i];cena.t=0;p.acao?.();
+ cine.querySelector('.escolhas').replaceChildren();cine.querySelector('.legenda small').hidden=false;
  cine.querySelector('b').textContent=p.quem;cine.querySelector('p').textContent='';
  sound(p.quem==='Danilo'?520:760,.08);
 }
@@ -354,19 +360,23 @@ function encerrarCena(){
 }
 function tocarCena(){
  if(!cena)return;const p=cena.passo,txt=cine.querySelector('p');
- if(txt.textContent.length<p.fala.length){txt.textContent=p.fala;cena.t=Math.max(cena.t,1.4);return}
+ if(txt.textContent.length<p.fala.length){txt.textContent=p.fala;cena.t=Math.max(cena.t,1.4);if(p.escolhas)mostrarEscolhas(p);return}
+ if(p.escolhas)return;
  proximoPasso();
 }
+function mostrarEscolhas(p){const box=cine.querySelector('.escolhas');if(box.childElementCount||!p.escolhas)return;cine.querySelector('.legenda small').hidden=true;p.escolhas.forEach((e,k)=>{const b=document.createElement('button');b.type='button';b.textContent=e.texto;b.onclick=ev=>{ev.stopPropagation();escolher(k)};box.append(b)});sound(900,.06)}
+function escolher(k){if(!cena)return;const p=cena.passo,e=p?.escolhas?.[k];if(!e||!cine.querySelector('.escolhas').childElementCount)return;e.acao?.();const extra=e.passos?.()||[];cena.passos.splice(cena.i+1,0,...extra);proximoPasso()}
 cine.addEventListener('click',e=>{if(e.target.closest('.pular'))return;tocarCena()});
-cine.querySelector('.pular').addEventListener('click',e=>{e.stopPropagation();if(!cena)return;cena.passos.slice(cena.i+1).forEach(p=>p.acao?.());encerrarCena()});
-addEventListener('keydown',e=>{if(!cena)return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();tocarCena()}else if(e.code==='Escape')cine.querySelector('.pular').click()});
+cine.querySelector('.pular').addEventListener('click',e=>{e.stopPropagation();if(!cena)return;const j=cena.passos.findIndex((q,i)=>i>=cena.i&&q.escolhas);if(j===cena.i){tocarCena();return}if(j>cena.i){cena.passos.slice(cena.i+1,j).forEach(p=>p.acao?.());cena.i=j-1;proximoPasso();return}cena.passos.slice(cena.i+1).forEach(p=>p.acao?.());encerrarCena()});
+addEventListener('keydown',e=>{if(!cena)return;if(/^Digit[1-4]$/.test(e.code)){escolher(+e.code.slice(5)-1);return}if(e.code==='Space'||e.code==='Enter'){if(e.target.closest?.('.escolhas'))return;e.preventDefault();tocarCena()}else if(e.code==='Escape')cine.querySelector('.pular').click()});
 function tickCena(dt){
  const p=cena.passo;if(!p)return;cena.t+=dt;
  const k=Math.min(1,cena.t/1.4),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
  cam.position.lerpVectors(cena.de.cam,p.cam,e);olharTmp.lerpVectors(cena.de.olhar,p.olhar,e);cam.lookAt(olharTmp);
  const txt=cine.querySelector('p'),n=Math.min(p.fala.length,Math.floor(Math.max(0,cena.t-.25)*48));
  if(txt.textContent.length<n)txt.textContent=p.fala.slice(0,n);
- if(p.duracao&&cena.t>=p.duracao+p.fala.length/48)proximoPasso();
+ if(p.escolhas&&txt.textContent.length>=p.fala.length)mostrarEscolhas(p);
+ if(p.duracao&&!p.escolhas&&cena.t>=p.duracao+p.fala.length/48)proximoPasso();
 }
 
 // ===================== missões =====================
@@ -424,7 +434,7 @@ const jogo=Object.defineProperties({},{
   questIndex:{get:()=>questIndex,set:v=>{questIndex=v;lastQuest=-1}},mazeClaimed:{get:()=>mazeClaimed},feet:{get:()=>feet},poseDanilo:{set:v=>{poseDanilo=v}}
 });
 const aventura=criarAventuras({T,scene,cam,mesh,shape,glow,glowTex,bossGlow,particles,sound,notice,earn,spot,V3,jogo,D,frenteD,ladoD,jovens,quests,questHud,questButton,questNPCs,
-  concluirMissao,novoKrampus,presente,blockedForEnemy,safe,sun,pausaLeve,retomaLeve,iniciarCena,flash:v=>{flash=v}});
+  concluirMissao,novoKrampus,presente,blockedForEnemy,safe,sun,pausaLeve,retomaLeve,iniciarCena,mobile,flash:v=>{flash=v}});
 function frameTitle(){
   cam.position.set(4,cam.aspect<.85?2.25:2.9,15.5);
   if(cam.aspect<.85)cam.lookAt(5.92,1.25,8.3);
@@ -464,7 +474,7 @@ $('wallet').textContent='Saldo: '+fmt(wallet)+' pontos';$('location').textConten
       if(daniloMarker.visible){daniloMarker.rotation.y=time*2;daniloMarker.position.y=2.3+Math.sin(time*2.7)*.045}
       particles.update(dt,graphics.height);
     }
-    drawEnemies(title?titleCast:cena?(cena.passo?.mostrar?.()||[]):enemies,cam,time,graphics.detail);
+    drawEnemies(title?titleCast:cena?(cena.passo?.mostrar?.()||[]):aventura.extras.length?enemies.concat(aventura.extras):enemies,cam,time,graphics.detail);
     weather.update(time+5,cam.position);
     graphics.shadows(t/1000,cam.position);r.render(scene,cam);graphics.painted();
   }
