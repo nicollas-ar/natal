@@ -114,3 +114,25 @@ body:not(.playing) :is(#controls,#dot,#hud,#pause,#vignette,#flash,#toast,#quest
   #deiteGate a { color: #c3d4df; font-size: 14px; margin-top: 8px; }
   #deiteGate .gate-phone { animation: girar 2.2s ease-in-out infinite; }
 }
+
+/* iPhone: como ter tela cheia (abrir pela Tela de Início) */
+#iphoneGate {
+  position: fixed; inset: 0; z-index: 31; display: grid; place-items: center; overflow: auto;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 35%, #1d4462f5, #040c1cfc); text-align: center;
+}
+#iphoneGate[hidden] { display: none !important; }
+#iphoneGate .gate-card { width: min(520px, 100%); display: grid; justify-items: center; gap: 8px; }
+#iphoneGate h2 { margin: 0; font: 700 clamp(24px, 5vw, 34px)/1.05 Georgia, 'Times New Roman', serif; color: #fff4d9; }
+#iphoneGate p { margin: 0; color: #d6e3ec; line-height: 1.4; font-size: 14px; }
+#iphoneGate ol { margin: 2px 0; padding-left: 22px; text-align: left; color: #eef6fb; font-size: 14px; line-height: 1.45; display: grid; gap: 3px; }
+#iphoneGate ol li[hidden] { display: none; }
+#iphoneGate b { color: #f4dfaa; }
+#iphoneGate .ico { width: 17px; height: 17px; vertical-align: -3px; color: #8fd0ff; }
+#iphoneSem { width: 100%; min-height: 46px; margin-top: 4px; background: linear-gradient(120deg,#f4d99e,#deae69); color: #211b24; border: 1px solid #ffeac1; border-radius: 10px; font-size: 15px; }
+#iphoneVoltar { background: transparent; border: 0; color: #c3d4df; font-size: 13px; text-decoration: underline; padding: 6px; }
+@media (max-height: 430px) {
+  #iphoneGate .gate-icon { display: none; }
+  #iphoneGate ol { font-size: 13px; }
+  #iphoneGate .gate-card { gap: 5px; }
+}
