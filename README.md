@@ -40,3 +40,9 @@ uma de 10 cartinhas de São Nicolau (`static/js/cartinha.js`).
 Trazido do repositório `nicollas-ar/pe-a`. Fica em `/krampus` (HTML em `jogos/krampus.html`, arquivos em `static/krampus/`,
 three.js 0.160 com licença MIT em `static/krampus/vendor/`). O ranking dele usa a tabela `natal3d_ranking` neste mesmo banco.
 O botão "Caçar o Krampus" fica na última página do livro.
+
+### Danilo e o grupo de jovens
+O personagem Danilo vem do repositório `nicollas-ar/danilo` (avatar 3D), adaptado em `static/krampus/danilo.js`
+(mesma forma, menos polígonos). No jogo, ele é o líder do grupo de jovens: os Krampus prenderam 5 jovens em gaiolas
+de gelo e, se ninguém libertar, o grupo vai acabar. São 3 missões novas antes da história da Lumi, com cenas
+(câmera de cinema, faixas pretas e legendas; dá para pular).

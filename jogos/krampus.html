@@ -18,6 +18,7 @@ import {batchVillage} from '/static/krampus/geometry.js';
 import {winterSky,villageGround,pine,treeStar,dressBuildings,randomStream} from '/static/krampus/winter-world.js';
 import {krampusRenderer,winterWand} from '/static/krampus/krampus-models.js';
 import {renderSettings,magicParticles,collisionGrid} from '/static/krampus/render-settings.js';
+import {criarDanilo,criarJovem,criarGaiola} from '/static/krampus/danilo.js';
 const $=id=>document.getElementById(id), scene=new T.Scene();
 scene.background=new T.Color(0x8195ab);scene.fog=new T.FogExp2(0x879eaf,.017);
 const cam=new T.PerspectiveCamera(72,innerWidth/innerHeight,.085,280);
@@ -220,7 +221,7 @@ function magic(){
 function aurora(){if(!active||power>0||insideShop(cam.position))return;power=16;notice('Aurora mágica!');sound(1100,.5);burst(cam.position);for(let e of [...enemies])if(e.position.distanceTo(cam.position)<10){e.userData.stun=2;e.userData.hp-=3;if(e.userData.hp<=0)drop(e)}}
 function iceCrystal(){if(!active||frost>0||insideShop(cam.position))return;frost=9;notice('Cristal de gelo!');sound(1350,.35);const p=cam.position.clone();p.y=.35;for(let e of enemies){if(e.position.distanceTo(cam.position)<7)e.userData.stun=Math.max(e.userData.stun,4)}particles.ring(p)}
 function reset(){keys={};held=false;drag=null;if(sid!==null&&$('stick').hasPointerCapture(sid)){try{$('stick').releasePointerCapture(sid)}catch(e){}}sid=null;stick={x:0,y:0};$('knob').style.transform=''}
-function start(){hudTimer=0;last=performance.now();graphics.resetSamples();graphics.invalidate();requestPaint();shopOpen=false;$('worldShop').hidden=true;$('error').textContent='';$('results').hidden=true;$('store').hidden=true;++rankRequest;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch(e){}if(!paused){questIndex=0;questTalking=false;questDialog.hidden=true;partida=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2);lastRun=null;rankBusy=false;for(const e of enemies)e.removeFromParent();for(const g of gifts)g.g.removeFromParent();for(const o of orbs)recycleOrb(o);enemies=[];orbs=[];gifts=[];particles.clear();life=100;score=wave=combo=comboTime=power=frost=cool=next=0;mazeClaimed=false;castleClaimed=false;beacon.visible=true;feet=viewFeet=0;wasInside=false;discovered.clear();$('map').hidden=true;treasure.visible=true;yaw=pitch=0;cam.position.set(0,1.65,0);spawn()}paused=false;active=true;reset();$('menu').style.display='none';lockCamera()}
+function start(){hudTimer=0;last=performance.now();graphics.resetSamples();graphics.invalidate();requestPaint();shopOpen=false;$('worldShop').hidden=true;$('error').textContent='';$('results').hidden=true;$('store').hidden=true;++rankRequest;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch(e){}if(!paused){questIndex=0;lastQuest=-1;questTalking=false;questDialog.hidden=true;resetDanilo();partida=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2);lastRun=null;rankBusy=false;for(const e of enemies)e.removeFromParent();for(const g of gifts)g.g.removeFromParent();for(const o of orbs)recycleOrb(o);enemies=[];orbs=[];gifts=[];particles.clear();life=100;score=wave=combo=comboTime=power=frost=cool=next=0;mazeClaimed=false;castleClaimed=false;beacon.visible=true;feet=viewFeet=0;wasInside=false;discovered.clear();$('map').hidden=true;treasure.visible=true;yaw=pitch=0;cam.position.set(0,1.65,0);spawn()}paused=false;active=true;reset();$('menu').style.display='none';lockCamera()}
 function pause(){if(!active)return;$('bossHUD').hidden=true;$('shopToggle').hidden=true;$('results').hidden=true;$('map').hidden=true;active=false;paused=true;reset();document.exitPointerLock?.();$('menu').style.display='flex';$('start').textContent='Continuar';$('error').textContent='Jogo pausado'}
 $('record').textContent='Recorde: '+record+' pontos';$('start').disabled=false;$('start').textContent='Começar aventura';$('start').onclick=start;$('pause').onclick=pause;$('aurora').onclick=aurora;$('frost').onclick=iceCrystal;$('cast').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);held=true;magic()};$('cast').onpointerup=$('cast').onpointercancel=$('cast').onlostpointercapture=()=>held=false;onkeydown=e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&active){e.preventDefault();magic()}if(e.code==='KeyQ')aurora();if(e.code==='KeyE'&&!e.repeat)iceCrystal();if(e.code==='KeyF'&&!e.repeat)openShop();if(e.code==='Escape'&&!e.repeat){if(shopOpen)closeShop();else pause()}};onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=pause;document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});let wasLocked=false;document.addEventListener('pointerlockchange',()=>{let locked=document.pointerLockElement===r.domElement;if(wasLocked&&!locked&&active&&!mobile)pause();wasLocked=locked});
 let sid=null;function joystick(e){let b=$('stick').getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,r=b.width*.35,l=Math.hypot(x,y);if(l>r){x*=r/l;y*=r/l}stick={x:x/r,y:y/r};$('knob').style.transform='translate('+x+'px,'+y+'px)'}$('stick').onpointerdown=e=>{sid=e.pointerId;e.currentTarget.setPointerCapture(sid);joystick(e)};$('stick').onpointermove=e=>{if(e.pointerId===sid)joystick(e)};$('stick').onpointerup=$('stick').onpointercancel=$('stick').onlostpointercapture=()=>{sid=null;stick={x:0,y:0};$('knob').style.transform=''};
@@ -248,23 +249,165 @@ for(const s of [-1,1]){
 mesh(shape(T.TorusGeometry,.21,.056,6,12),0xe5cb98,0,.945,0,g).rotation.x=Math.PI/2;
 return g;});
 questDefs[4].x=questDefs[0].x;questDefs[4].z=questDefs[0].z;
-function questReady(){return questIndex!==2&&questIndex!==3||questIndex===2&&mazeClaimed||questIndex===3&&castleClaimed}
-let lastQuest=-1;
+
+// ===================== Danilo e o grupo de jovens =====================
+function spot(x0,z0,rad=.7){let x=x0,z=z0;for(let i=0;i<40&&!(safe(x,z,rad)&&!insideMaze(new T.Vector3(x,0,z))&&!insideCastle(new T.Vector3(x,0,z))&&!insideShop(new T.Vector3(x,0,z)));i++){x=x0+Math.cos(i*2.4)*(1+i*.25);z=z0+Math.sin(i*2.4)*(1+i*.25)}return {x,z}}
+const D=spot(-3.5,-6);
+const danilo=criarDanilo();danilo.root.position.set(D.x,0,D.z);danilo.root.rotation.y=Math.atan2(-D.x,-D.z);scene.add(danilo.root);
+const daniloMarker=mesh(shape(T.OctahedronGeometry,.16),0xffdf75,D.x,2.3,D.z);daniloMarker.material=bossGlow(0xffd272);
+const frenteD=new T.Vector3(-D.x,0,-D.z).normalize(),ladoD=new T.Vector3(frenteD.z,0,-frenteD.x);
+let poseDanilo='preocupado';
+const JOVENS_DEF=[
+ {nome:'Ana',cor:0xd94f5c,pele:0xe0ad8a,cabelo:0x3b2416,longo:true,x:19,z:-13,fala:'Ufa, que frio aí dentro! Obrigada! Vou correr até o Danilo!'},
+ {nome:'Pedro',cor:0x3e7cc9,pele:0xb57d62,cabelo:0x1b1512,x:-20,z:17,fala:'Valeu demais! Eu já estava virando picolé!'},
+ {nome:'Bia',cor:0xe2b735,pele:0x8d5a3f,cabelo:0x22160f,longo:true,x:24,z:21,fala:'Você é demais! O Danilo deve estar preocupado, vou lá agora!'},
+ {nome:'Lucas',cor:0x3aa76d,pele:0xf0c8a5,cabelo:0x7a4a22,x:-27,z:-24,fala:'Livre! Agora ninguém segura o nosso grupo de jovens!'},
+ {nome:'Júlia',cor:0x9b59b6,pele:0xc99273,cabelo:0x2a1a12,longo:true,x:7,z:29,fala:'Obrigada! Vou avisar o Danilo que você está a caminho!'}
+];
+const vagas=[-2.1,-1.4,1.4,2.1,Math.PI];
+const jovens=JOVENS_DEF.map((d,i)=>{const p=spot(d.x,d.z,1);const g=criarJovem(d);const gaiola=criarGaiola();gaiola.position.set(p.x,0,p.z);g.position.set(p.x,0,p.z);g.rotation.y=Math.atan2(D.x-p.x,D.z-p.z);scene.add(g,gaiola);
+ const a=vagas[i],dir=frenteD.clone().applyAxisAngle(new T.Vector3(0,1,0),a);
+ return {...d,g,gaiola,casa:{x:p.x,z:p.z},vaga:{x:D.x+dir.x*1.9,z:D.z+dir.z*1.9},estado:'preso',fase:i*1.3}});
+function resetDanilo(){poseDanilo='preocupado';jovens.forEach(j=>{j.estado='preso';j.gaiola.visible=true;j.g.position.set(j.casa.x,0,j.casa.z);j.g.rotation.y=Math.atan2(D.x-j.casa.x,D.z-j.casa.z)})}
+const livres=()=>jovens.filter(j=>j.estado!=='preso').length;
+const chegaram=()=>jovens.every(j=>j.estado==='salvo');
+function animarDanilo(dt,t){
+ danilo.animar(t,cena?.passo?.pose||poseDanilo);
+ const festa=!!cena?.passo?.festa;
+ for(const j of jovens){
+  if(j.estado==='preso'){j.g.position.y=Math.abs(Math.sin(t*2+j.fase))*.03;j.gaiola.userData.feixe.material.opacity=.2+Math.sin(t*2.5+j.fase)*.08;continue}
+  if(j.estado==='indo'){const dx=j.vaga.x-j.g.position.x,dz=j.vaga.z-j.g.position.z,l=Math.hypot(dx,dz);if(l<.15){j.estado='salvo';j.g.rotation.y=danilo.root.rotation.y}else{const v=Math.min(l,dt*5);j.g.position.x+=dx/l*v;j.g.position.z+=dz/l*v;j.g.rotation.y=Math.atan2(dx,dz);j.g.position.y=Math.abs(Math.sin(t*12+j.fase))*.12}continue}
+  j.g.position.y=festa?Math.abs(Math.sin(t*7+j.fase))*.35:Math.abs(Math.sin(t*2+j.fase))*.02;
+  if(festa)j.g.rotation.y=danilo.root.rotation.y+Math.sin(t*3+j.fase)*.4;
+ }
+}
+
+// ===================== cenas (cutscenes) =====================
+const cine=document.createElement('div');cine.id='cine';cine.hidden=true;
+cine.innerHTML='<div class="barra topo"></div><div class="barra base"></div><div class="legenda"><b></b><p></p><small>Toque para continuar</small></div><button class="pular" type="button">Pular cena ▸▸</button>';
+document.body.appendChild(cine);
+const cineStyle=document.createElement('style');cineStyle.textContent=`
+#cine{position:fixed;inset:0;z-index:20;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cine .barra{position:absolute;left:0;right:0;height:11vh;background:#000;transition:transform .5s}
+#cine .topo{top:0;transform:translateY(-100%)}#cine .base{bottom:0;transform:translateY(100%)}
+#cine.on .topo,#cine.on .base{transform:none}
+#cine .legenda{position:absolute;left:50%;bottom:calc(11vh + 14px);transform:translateX(-50%);width:min(92vw,640px);background:#071527e6;border:1px solid #ffffff2a;border-radius:16px;padding:14px 18px 10px;color:#fff;box-shadow:0 10px 30px #0008;opacity:0;transition:opacity .35s}
+#cine.on .legenda{opacity:1}
+#cine .legenda b{display:inline-block;font:900 13px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#ffd77b;margin-bottom:4px}
+#cine .legenda p{margin:0;font:600 clamp(16px,2.3vw,20px)/1.4 system-ui;min-height:2.8em}
+#cine .legenda small{display:block;text-align:right;color:#9fc2e0;font:600 11px system-ui;margin-top:6px;animation:piscar 1.4s infinite}
+#cine .pular{position:absolute;top:calc(11vh + 10px);right:12px;background:#ffffff22;border:1px solid #ffffff44;color:#fff;font:700 13px system-ui;padding:8px 12px;border-radius:999px}
+@keyframes piscar{50%{opacity:.35}}
+@media(max-height:480px){#cine .barra{height:7vh}#cine .legenda{bottom:calc(7vh + 8px);padding:9px 14px 7px}#cine .legenda p{font-size:15px;min-height:2.6em}#cine .legenda small{margin-top:2px}#cine .pular{top:calc(7vh + 6px)}}
+body.cinema #hud,body.cinema #controls,body.cinema #pause,body.cinema #map,body.cinema #dot,body.cinema #questHud,body.cinema #questButton,body.cinema #fullscreenToggle,body.cinema #shopToggle,body.cinema #bossHUD{visibility:hidden}
+`;document.head.appendChild(cineStyle);
+let cena=null;
+const V3=(x,y,z)=>new T.Vector3(x,y,z),olharTmp=new T.Vector3();
+function plano(dist,alt,lado=0,olhar=1.2){return {cam:V3(D.x,0,D.z).addScaledVector(frenteD,dist).addScaledVector(ladoD,lado).setY(alt),olhar:V3(D.x,olhar,D.z)}}
+function planoEm(x,z,dist,alt,olhar=1.1){const d=V3(D.x-x,0,D.z-z).normalize();return {cam:V3(x,0,z).addScaledVector(d,dist).addScaledVector(V3(d.z,0,-d.x),dist*.45).setY(alt),olhar:V3(x,olhar,z)}}
+const CENAS={
+ intro:()=>[
+  {...plano(7.5,3.2,2.6,1.1),quem:'Danilo',fala:'Ei, aqui! Que bom que você chegou! Eu sou o Danilo, líder do grupo de jovens da paróquia.',pose:'acena'},
+  {...plano(1.55,1.62,.32,1.58),quem:'Danilo',fala:'A gente estava ensaiando para a noite de Natal quando a tempestade chegou... e os Krampus prenderam os meus jovens em gaiolas de gelo!',pose:'preocupado'},
+  {...planoEm(jovens[0].casa.x,jovens[0].casa.z,4.2,2.4),quem:'Danilo',fala:'São cinco, espalhados pela vila. Se eles não voltarem, o grupo de jovens vai acabar. Logo agora, no Natal...',pose:'preocupado'},
+  {...plano(3.4,1.9,-1.3,1.35),quem:'Danilo',fala:'Você me ajuda? Siga os feixes de luz, chegue perto de cada gaiola e liberte os jovens. Eu espero por eles aqui!',pose:'aponta'}
+ ],
+ resgate:(j)=>[
+  {...planoEm(j.casa.x,j.casa.z,3,1.8,1.2),quem:j.nome,fala:'Socorro! Os Krampus me prenderam aqui!',pose:'preocupado',duracao:1.1},
+  {...planoEm(j.casa.x,j.casa.z,2.4,1.5,1.25),quem:j.nome,fala:j.fala,acao:()=>{j.gaiola.visible=false;const p=V3(j.casa.x,1.1,j.casa.z);burst(p);particles.ring(V3(j.casa.x,.35,j.casa.z));sound(1500,.4);j.estado='indo'}}
+ ],
+ final:()=>[
+  {...plano(7.8,3.6,-2.6,1.0),quem:'Danilo',fala:'Você conseguiu! Os cinco estão aqui, sãos e salvos!',pose:'comemora',festa:true},
+  {...plano(1.55,1.62,-.32,1.58),quem:'Danilo',fala:'Eu achei que o grupo ia acabar... Mas grupo de jovens é isso: um cuidando do outro, como você cuidou da gente.',pose:'normal'},
+  {...plano(4.6,1.45,1.6,1.0),quem:'Os jovens',fala:'Obrigado! Agora é a nossa vez de ajudar a reacender as luzes do Natal!',pose:'comemora',festa:true},
+  {...plano(3.2,1.9,1.1,1.35),quem:'Danilo',fala:'A Lumi, o elfo, está perto do ponto inicial e precisa de você. Vai lá, a gente torce daqui!',pose:'acena',festa:true}
+ ]
+};
+const salvoCam={pos:new T.Vector3(),yaw:0,pitch:0};
+function iniciarCena(passos,fim){
+ salvoCam.pos.copy(cam.position);salvoCam.yaw=yaw;salvoCam.pitch=pitch;
+ active=false;reset();document.exitPointerLock?.();questButton.hidden=true;
+ const frente=new T.Vector3();cam.getWorldDirection(frente);
+ cena={passos,i:-1,fim,t:0,passo:null,de:{cam:cam.position.clone(),olhar:cam.position.clone().addScaledVector(frente,5)}};
+ document.body.classList.add('cinema');cine.hidden=false;requestAnimationFrame(()=>cine.classList.add('on'));
+ proximoPasso();last=performance.now();requestPaint();
+}
+function proximoPasso(){
+ if(!cena)return;
+ if(cena.passo){cena.de={cam:cam.position.clone(),olhar:olharTmp.clone()}}
+ cena.i++;
+ if(cena.i>=cena.passos.length)return encerrarCena();
+ const p=cena.passo=cena.passos[cena.i];cena.t=0;p.acao?.();
+ cine.querySelector('b').textContent=p.quem;cine.querySelector('p').textContent='';
+ sound(p.quem==='Danilo'?520:760,.08);
+}
+function encerrarCena(){
+ if(!cena)return;const fim=cena.fim;cena=null;
+ cine.classList.remove('on');setTimeout(()=>{if(!cena)cine.hidden=true},350);document.body.classList.remove('cinema');
+ cam.position.copy(salvoCam.pos);yaw=salvoCam.yaw;pitch=salvoCam.pitch;cam.rotation.set(pitch,yaw,0);
+ for(const e of enemies){const dx=e.position.x-cam.position.x,dz=e.position.z-cam.position.z,l=Math.hypot(dx,dz)||1;if(l<7){const nx=cam.position.x+dx/l*8,nz=cam.position.z+dz/l*8;if(safe(nx,nz,.5)){e.position.x=nx;e.position.z=nz}e.userData.stun=Math.max(e.userData.stun,2.5)}}
+ active=true;reset();last=performance.now();graphics.resetSamples();lockCamera();requestPaint();
+ fim?.();questTick();
+}
+function tocarCena(){
+ if(!cena)return;const p=cena.passo,txt=cine.querySelector('p');
+ if(txt.textContent.length<p.fala.length){txt.textContent=p.fala;cena.t=Math.max(cena.t,1.4);return}
+ proximoPasso();
+}
+cine.addEventListener('click',e=>{if(e.target.closest('.pular'))return;tocarCena()});
+cine.querySelector('.pular').addEventListener('click',e=>{e.stopPropagation();if(!cena)return;cena.passos.slice(cena.i+1).forEach(p=>p.acao?.());encerrarCena()});
+addEventListener('keydown',e=>{if(!cena)return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();tocarCena()}else if(e.code==='Escape')cine.querySelector('.pular').click()});
+function tickCena(dt){
+ const p=cena.passo;if(!p)return;cena.t+=dt;
+ const k=Math.min(1,cena.t/1.4),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+ cam.position.lerpVectors(cena.de.cam,p.cam,e);olharTmp.lerpVectors(cena.de.olhar,p.olhar,e);cam.lookAt(olharTmp);
+ const txt=cine.querySelector('p'),n=Math.min(p.fala.length,Math.floor(Math.max(0,cena.t-.25)*48));
+ if(txt.textContent.length<n)txt.textContent=p.fala.slice(0,n);
+ if(p.duracao&&cena.t>=p.duracao+p.fala.length/48)proximoPasso();
+}
+
+// ===================== missões =====================
+const quests=[
+ {titulo:'O grupo de jovens',objetivo:'Converse com Danilo, o líder dos jovens, perto do ponto inicial.',x:D.x,z:D.z,cena:'intro',danilo:true},
+ {titulo:'Os jovens presos',resgate:true},
+ {titulo:'O grupo reunido',objetivo:'Volte ao Danilo: os jovens estão esperando com ele!',x:D.x,z:D.z,cena:'final',danilo:true,pronto:chegaram},
+ ...questDefs.map((q,i)=>({titulo:q.title,objetivo:q.goal,x:q.x,z:q.z,nome:q.name,fala:q.dialog,lumi:i,pronto:i===2?()=>mazeClaimed:i===3?()=>castleClaimed:null}))
+];
+function questReady(){const q=quests[questIndex];return !q||!q.pronto||q.pronto()}
+let lastQuest=-1,alvoJovem=null;
 function questTick(){
-  const q=questDefs[questIndex];
+  const q=quests[questIndex];
   questHud.hidden=!active;
   if(lastQuest!==questIndex){
-    questHud.textContent=q?'Missão '+(questIndex+1)+'/5 · '+q.title+' — '+q.goal:'✓ História concluída';
-    questNPCs.forEach((npc,i)=>npc.userData.marker.visible=!!q&&i===(questIndex===4?0:questIndex));
+    daniloMarker.visible=!!q&&!!q.danilo;
+    questNPCs.forEach((npc,i)=>npc.userData.marker.visible=!!q&&q.lumi!==undefined&&i===(q.lumi===4?0:q.lumi));
     lastQuest=questIndex;
   }
-  questButton.hidden=!active||!q||!questReady()||Math.hypot(cam.position.x-q.x,cam.position.z-q.z)>3;
+  if(!q){questHud.textContent='✓ História concluída';questButton.hidden=true;return}
+  const titulo='Missão '+(questIndex+1)+'/'+quests.length+' · '+q.titulo+' — ';
+  if(q.resgate){
+    let perto=null,dist=1e9;for(const j of jovens){if(j.estado!=='preso')continue;const d=Math.hypot(cam.position.x-j.casa.x,cam.position.z-j.casa.z);if(d<dist){dist=d;perto=j}}
+    questHud.textContent=titulo+'Liberte os jovens das gaiolas de gelo ('+livres()+'/5)'+(perto?' • '+perto.nome+' a '+Math.round(dist)+' m':'');
+    alvoJovem=perto&&dist<2.6?perto:null;
+    questButton.textContent=alvoJovem?'Libertar '+alvoJovem.nome:'Conversar';
+    questButton.hidden=!active||!alvoJovem;
+    return;
+  }
+  questHud.textContent=titulo+(q.pronto&&!q.pronto()&&q.danilo?'Os jovens estão chegando...':q.objetivo);
+  questButton.textContent='Conversar';
+  questButton.hidden=!active||!questReady()||Math.hypot(cam.position.x-q.x,cam.position.z-q.z)>3;
 }
-questButton.onclick=()=>{if(!active||questButton.hidden)return;let q=questDefs[questIndex];questTalking=true;active=false;reset();document.exitPointerLock?.();questDialog.querySelector('h2').textContent=q.name;questDialog.querySelector('p').textContent=q.dialog;questDialog.hidden=false;questButton.hidden=true;};
-questDialog.querySelector('button').onclick=()=>{if(!questTalking)return;questTalking=false;questDialog.hidden=true;questIndex++;earn(questIndex===5?1000:150);active=true;reset();last=performance.now();graphics.resetSamples();requestPaint();lockCamera();questTick();notice(questIndex===5?'História concluída! +1000 pontos':'Missão concluída! +150 pontos');};
-addEventListener('keydown',e=>{if(e.key.toLowerCase()==='t'&&!e.repeat&&!questButton.hidden)questButton.click()});
+function concluirMissao(pts,msg){questIndex++;earn(pts);notice(msg);lastQuest=-1;questTick()}
+questButton.onclick=()=>{
+ if(!active||questButton.hidden)return;const q=quests[questIndex];
+ if(q.resgate){const j=alvoJovem;if(!j)return;iniciarCena(CENAS.resgate(j),()=>{earn(250);notice(j.nome+' está livre! +250 pontos');if(livres()===5)concluirMissao(500,'Todos os jovens livres! +500 pontos')});return}
+ if(q.cena){iniciarCena(CENAS[q.cena](),()=>{if(q.cena==='intro'){poseDanilo='normal';concluirMissao(200,'Missão aceita! Siga os feixes de luz')}else{poseDanilo='acena';concluirMissao(800,'Grupo de jovens salvo! +800 pontos')}});return}
+ questTalking=true;active=false;reset();document.exitPointerLock?.();questDialog.querySelector('h2').textContent=q.nome;questDialog.querySelector('p').textContent=q.fala;questDialog.hidden=false;questButton.hidden=true;
+};
+questDialog.querySelector('button').onclick=()=>{if(!questTalking)return;questTalking=false;questDialog.hidden=true;questIndex++;const fimHistoria=questIndex===quests.length;earn(fimHistoria?1000:150);active=true;reset();last=performance.now();graphics.resetSamples();requestPaint();lockCamera();lastQuest=-1;questTick();notice(fimHistoria?'História concluída! +1000 pontos':'Missão concluída! +150 pontos');};
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='t'&&!e.repeat&&!questButton.hidden&&!cena)questButton.click()});
 
-const villageDetail=batchVillage(scene,new Set([cam,ground.mesh,treasure,beacon,...weather.objects,...questNPCs.map(g=>g.userData.marker)]));
+const villageDetail=batchVillage(scene,new Set([cam,ground.mesh,treasure,beacon,...weather.objects,...questNPCs.map(g=>g.userData.marker),danilo.root,daniloMarker,...jovens.flatMap(j=>[j.g,j.gaiola])]));
 const titleKrampus=new T.Group();
 titleKrampus.position.set(6.0,.025,8.3);titleKrampus.rotation.y=Math.atan2(-2,7.2);
 titleKrampus.userData={scale:1.46,phase:1,stride:.46};
@@ -297,24 +440,22 @@ for(let i=gifts.length-1;i>=0;i--){let g=gifts[i];g.t-=dt;g.g.rotation.y+=dt*2;g
 if(!protectedArea&&!enemies.length){if(next===0)next=3;else{next-=dt;if(next<=0)spawn()}}if(hudTimer<=0){hudTimer=mobile?.16:.10;questTick();$('fill').style.width=Math.max(0,life)+'%';$('stats').textContent='Energia '+Math.max(0,Math.ceil(life))+' | Onda '+wave+' | '+score+' pts';$('power').textContent=(next>0?'Próxima onda: '+Math.ceil(next)+'s':enemies.length+' Krampus • '+enemies.filter(e=>e.userData.flying).length+' voadores')+' • '+(power>0?'Aurora '+Math.ceil(power)+'s':'Aurora pronta')+(comboTime>0&&combo>1?' • ×'+Math.min(5,combo):'');$('aurora').disabled=power>0;$('frost').disabled=frost>0;$('frost').textContent=frost>0?'❆ '+Math.ceil(frost)+'s':'❆ Cristal';$('power').textContent+=' • Cristal '+(frost>0?Math.ceil(frost)+'s':'pronto');
 $('wallet').textContent='Saldo: '+fmt(wallet)+' pontos';$('location').textContent=inside?(mazeClaimed?'Labirinto • tesouro encontrado':'Labirinto • explore os corredores'):inShop?(nearShop()?'Loja • F para comprar ou equipar':'Loja de magia • aproxime-se do balcão'):inCastle?'Castelo • altitude '+feet.toFixed(1)+' m'+(castleClaimed?' • cristal encontrado':''):'Norte: labirinto • Leste: loja • Oeste: castelo';mapDraw();updateBossHUD()}if(life<=0){$('bossHUD').hidden=true;$('shopToggle').hidden=true;$('map').hidden=true;active=false;paused=false;reset();document.exitPointerLock?.();record=Math.max(record,score);try{localStorage.setItem('natal3d-best',record)}catch(e){}$('record').textContent='Recorde: '+record+' pontos';$('menu').style.display='flex';$('start').textContent='Jogar novamente';$('error').textContent='Onda '+wave+' • Pontuação: '+score;finishRank()}}
   if(!active){questHud.hidden=true;questButton.hidden=true;document.body.classList.remove('playing');}
-  if(active||graphics.dirty){
+  if(active||cena){if(!active)time+=dt;animarDanilo(dt,time);if(cena)tickCena(dt)}
+  if(active||cena||graphics.dirty){
     if(graphics.dirty){ground.setDetailed(r.shadowMap.enabled);villageDetail(r.shadowMap.enabled);}
     const title=wave===0;
-    wand.visible=!title;
+    wand.visible=!title&&!cena;
     if(title)frameTitle();
-    if(active){
-      const markerIndex=questIndex===4?0:questIndex;
-      if(markerIndex<questNPCs.length){
-        const marker=questNPCs[markerIndex].userData.marker;
-        marker.rotation.y=time*2;marker.position.y=2.05+Math.sin(time*2.7)*.045;
-      }
+    if(active||cena){
+      for(const npc of questNPCs){const marker=npc.userData.marker;if(marker.visible){marker.rotation.y=time*2;marker.position.y=2.05+Math.sin(time*2.7)*.045}}
+      if(daniloMarker.visible){daniloMarker.rotation.y=time*2;daniloMarker.position.y=2.3+Math.sin(time*2.7)*.045}
       particles.update(dt,graphics.height);
     }
-    drawEnemies(title?titleCast:enemies,cam,time,graphics.detail);
+    drawEnemies(title?titleCast:cena?[]:enemies,cam,time,graphics.detail);
     weather.update(time+5,cam.position);
     graphics.shadows(t/1000,cam.position);r.render(scene,cam);graphics.painted();
   }
-  if(active)requestPaint();
+  if(active||cena)requestPaint();
 }
 requestPaint();
 r.domElement.addEventListener('webglcontextlost',e=>{
