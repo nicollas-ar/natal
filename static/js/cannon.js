@@ -80,7 +80,9 @@
     ticket = null;
   const keys = new Set(),
     letterKey = 'natal-canhao-carta-1';
-  const goal = () => 3 + Math.floor(wave / 2);
+  const goal = () => 5 + wave;
+  const MAX_TIROS = 2; // luzes no ar ao mesmo tempo
+  const MAX_VIDAS = 4;
   const tone = (hz) => bookPage.dispatchEvent(new CustomEvent('chime', { detail: hz }));
 
   // A vila e o céu são uma única gravura, reaproveitada a cada quadro.
@@ -176,7 +178,9 @@
     const palette = {
       cloud: ['#859697', '#495d60'],
       gold: ['#edc876', '#8a6631'],
-      green: ['#98b99a', '#486b55']
+      green: ['#98b99a', '#486b55'],
+      storm: ['#5f6b7a', '#2c3540'],
+      cracked: ['#7d8996', '#3a4652']
     };
     const [fill, outline] = palette[o.kind];
     ctx.save();
@@ -198,6 +202,19 @@
       ctx.fillRect(-6, -6, 12, 4);
     }
     if (o.kind === 'gold') star(ctx, 0, -4, 8, '#fff6cb');
+    if (o.kind === 'storm' || o.kind === 'cracked') {
+      // raio desenhado na nuvem de tempestade
+      ctx.beginPath();
+      ctx.moveTo(2, -14);
+      ctx.lineTo(-5, -1);
+      ctx.lineTo(1, -1);
+      ctx.lineTo(-4, 10);
+      ctx.lineTo(6, -4);
+      ctx.lineTo(0, -4);
+      ctx.closePath();
+      ctx.fillStyle = o.kind === 'storm' ? '#f4c542' : '#f7e2a0';
+      ctx.fill();
+    }
     ctx.restore();
   }
   function paint() {
@@ -279,20 +296,29 @@
     cancelAnimationFrame(frameId);
   }
   function shoot() {
-    if (cooldown > 0) return;
+    if (cooldown > 0 || shots.length >= MAX_TIROS) return;
     const dx = Math.sin(angle),
       dy = -Math.cos(angle);
-    shots.push({ x: base.x + dx * 33, y: base.y + dy * 33, vx: dx * 635, vy: dy * 635 });
-    cooldown = 0.16;
+    shots.push({ x: base.x + dx * 33, y: base.y + dy * 33, vx: dx * 540, vy: dy * 540 });
+    cooldown = 0.3;
   }
   function newCloud(first = false) {
     const r = Math.random();
+    let kind = 'cloud';
+    if (!first) {
+      if (r < 0.06 && lives < MAX_VIDAS) kind = 'green';
+      else if (r < 0.2) kind = 'gold';
+      else if (wave >= 2 && r < 0.2 + Math.min(0.3, wave * 0.05)) kind = 'storm';
+    }
+    const speed = 38 + wave * 7.5 + Math.random() * 14;
     targets.push({
       x: first ? W / 2 : 32 + Math.random() * (W - 64),
       y: first ? 63 : -17,
-      speed: 30 + wave * 4 + Math.random() * 8,
-      kind: first ? 'cloud' : r < 0.09 ? 'green' : r < 0.25 ? 'gold' : 'cloud',
-      drift: Math.random() * 6.28
+      speed: kind === 'gold' ? speed * 1.35 : kind === 'storm' ? speed * 0.85 : speed,
+      kind,
+      hp: kind === 'storm' ? 2 : 1,
+      drift: Math.random() * 6.28,
+      sway: 0.6 + Math.random() * 0.9
     });
   }
   function burst(o, color) {
@@ -321,25 +347,34 @@
     spawn -= dt;
     if (spawn <= 0) {
       newCloud();
-      spawn = Math.max(0.83, 1.55 - wave * 0.09);
+      spawn = Math.max(0.62, 1.3 - wave * 0.1) * (0.8 + Math.random() * 0.4);
     }
     for (const o of targets) {
       o.y += o.speed * dt;
-      o.x = clamp(o.x + Math.sin(clock * 1.7 + o.drift) * dt * (7 + wave * 2), 28, W - 28);
+      o.x = clamp(o.x + Math.sin(clock * 1.7 * o.sway + o.drift) * dt * (14 + wave * 6), 28, W - 28);
     }
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       const index = targets.findIndex(
-        (o) => ((s.x - o.x) / 31) ** 2 + ((s.y - o.y + 4) / 23) ** 2 <= 1
+        (o) => ((s.x - o.x) / 25) ** 2 + ((s.y - o.y + 4) / 18) ** 2 <= 1
       );
-      if (index >= 0) {
+      if (index >= 0 && targets[index].hp > 1) {
+        // primeira luz só racha a nuvem de tempestade
+        const o = targets[index];
+        o.hp--;
+        o.kind = 'cracked';
+        o.speed *= 1.15;
+        shots.splice(i, 1);
+        burst(o, '#7d8996');
+        tone(420);
+      } else if (index >= 0) {
         const [o] = targets.splice(index, 1);
         shots.splice(i, 1);
         hits++;
-        score += o.kind === 'gold' ? 30 : 10;
-        if (o.kind === 'green') lives = Math.min(5, lives + 1);
+        score += o.kind === 'gold' ? 30 : o.kind === 'cracked' ? 25 : 10;
+        if (o.kind === 'green') lives = Math.min(MAX_VIDAS, lives + 1);
         burst(o, '#aa7428');
         tone(580 + hits * 46);
         hud();
@@ -401,7 +436,7 @@
     shots = [];
     sparks = [];
     hits = 0;
-    spawn = 1.4;
+    spawn = 1.1;
     cooldown = 0;
     angle = aim = 0;
     newCloud(true);
@@ -430,6 +465,7 @@
         const right = index === correct;
         answers.push(right);
         if (right) score += 50;
+        else lives = Math.max(1, lives - 1);
         tone(right ? 880 : 330);
         hud();
         for (const [i, b] of [...$('#answers').children].entries()) {
@@ -439,7 +475,7 @@
         }
         $('#answerFeedback').textContent = right
           ? 'Acertou! +50 pontos.'
-          : 'A resposta é ' + opts[correct] + '.';
+          : 'A resposta é ' + opts[correct] + '. Você perdeu uma vida.';
         $('#continueWave').hidden = false;
         $('#continueWave').textContent =
           wave === questions.length - 1 ? 'Abrir minha mensagem de Natal →' : 'Próxima etapa →';

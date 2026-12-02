@@ -22,7 +22,7 @@
     <span class="eyebrow">CAPÍTULO VIII · AVENTURA</span>
     <h2>O canhão<br>de Belém</h2>
     <p class="drop">Esta noite, as nuvens esconderam a estrela dos magos. Da colina, seu canhão lança pequenas luzes para abrir o céu sobre Belém.</p>
-    <p>Acerte as nuvens antes que cheguem aos telhados. Cada trecho do caminho revela uma pergunta do livro. As nuvens douradas valem pontos extras, e as verdes devolvem um coração.</p>
+    <p>Acerte as nuvens antes que cheguem aos telhados. Cada trecho do caminho revela uma pergunta do livro, e errar custa uma vida. As douradas são rápidas e valem mais, as verdes devolvem um coração e as de tempestade precisam de duas luzes.</p>
     <aside>No celular, toque onde quer mirar e segure para disparar. No computador, use o mouse ou mire com ← e → e dispare com a barra de espaço.</aside>
     <a href="{{ url_for('ranking') }}">Ver ranking geral →</a>
   </section>
@@ -37,8 +37,8 @@
         <button id="continueWave" class="ink" hidden>Continuar</button>
       </div>
     </div>
-    <progress id="waveProgress" max="3" value="0" aria-label="Nuvens iluminadas nesta etapa"></progress>
-    <p id="gameStatus" class="annotation" role="status">Ilumine três nuvens para descobrir a primeira pergunta.</p>
+    <progress id="waveProgress" max="5" value="0" aria-label="Nuvens iluminadas nesta etapa"></progress>
+    <p id="gameStatus" class="annotation" role="status">Ilumine cinco nuvens para descobrir a primeira pergunta.</p>
     <button id="begin" class="ink">Começar aventura</button>
     <button id="readLetter" class="gold" data-goto="9" hidden>Ler minha mensagem de Natal →</button>
     <form id="saveform" hidden><label>Apelido <input id="playername" maxlength="30" minlength="2" required autocomplete="off"></label><button class="ink">Salvar pontuação</button></form>
