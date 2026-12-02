@@ -8,7 +8,7 @@ pip install -r requirements.txt
 python app.py
 ```
 Render: build `pip install -r requirements.txt`, start `gunicorn app:app`. Configure DATABASE_URL, SECRET_KEY e ADMIN_SENHA (senha do painel /admin; sem ela o painel fica fechado). A tabela de ranking existente é preservada; pontuações antigas continuam visíveis, embora o novo jogo use outra escala.
-
+  
 ## Estrutura
 - templates/index.html: livro, história e atividades.
 - templates/ilustracoes/: desenhos do livro em SVG (traço de tinta e textura de papel definidos em _defs.svg).
