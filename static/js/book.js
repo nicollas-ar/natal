@@ -39,13 +39,13 @@
     } catch {}
   }
   $('#jogo').addEventListener('chime', (e) => tone(e.detail));
-  $('#sound').onclick = () => {
+  if ($('#sound')) $('#sound').onclick = () => {
     sound = !sound;
     $('#sound').setAttribute('aria-pressed', String(sound));
     $('#sound').textContent = sound ? '♫ Som ligado' : '♫ Som';
     tone();
   };
-  pages.forEach((p, i) => {
+  if (select) pages.forEach((p, i) => {
     const o = document.createElement('option');
     o.value = i;
     o.textContent = (i ? i + ' · ' : '') + p.dataset.title;
@@ -294,7 +294,7 @@
     const next = pages[page];
     if (next.id === 'mensagem' && !$('#letterScore').hidden)
       $('#letterTitle').focus({ preventScroll: true });
-    select.value = page;
+    if (select) select.value = page;
     $('#prev').disabled = view === 0;
     $('#next').disabled = view === views.length - 1;
     volume.classList.toggle('at-end', view === views.length - 1);
@@ -337,7 +337,7 @@
     reajustar();
   });
   document.fonts?.ready.then(reajustar);
-  select.onchange = () => goSpread(select.value);
+  if (select) select.onchange = () => goSpread(select.value);
   $('#prev').onclick = () => goView(view - 1);
   $('#next').onclick = () => goView(view + 1);
   $$('[data-next]').forEach((b) => (b.onclick = () => goView(view + 1)));

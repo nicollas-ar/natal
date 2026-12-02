@@ -287,3 +287,6 @@ body.com-dialogo{overflow:hidden}
 .chronicle.js-ready .prose h2{margin:clamp(8px,calc(var(--altura-livro) * .02),19px) 0 clamp(10px,calc(var(--altura-livro) * .03),24px)}
 .chronicle.js-ready .ingresso{margin:clamp(14px,calc(var(--altura-livro) * .03),22px) 0 clamp(10px,calc(var(--altura-livro) * .02),16px)}
 @media(max-width:740px){.chronicle.js-ready .paper{padding:18px 18px 30px}.chronicle.js-ready .game-paper{padding:12px 12px 28px}}
+/* sem cabeçalho: o livro ocupa a tela toda */
+.chronicle.js-ready main{padding-top:20px}
+@media(max-width:740px){.chronicle.js-ready main{padding-top:10px}}
