@@ -46,3 +46,15 @@ O personagem Danilo vem do repositório `nicollas-ar/danilo` (avatar 3D), adapta
 (mesma forma, menos polígonos). No jogo, ele é o líder do grupo de jovens: os Krampus prenderam 5 jovens em gaiolas
 de gelo e, se ninguém libertar, o grupo vai acabar. São 3 missões novas antes da história da Lumi, com cenas
 (câmera de cinema, faixas pretas e legendas; dá para pular).
+
+### Aventuras (`static/krampus/aventuras.js`)
+A história tem 4 capítulos e 14 missões. O progresso fica salvo por capítulo neste navegador: quem perde a partida volta no capítulo em que estava.
+1. **O grupo de jovens**: libertar os 5 jovens do Danilo.
+2. **As luzes da vila**: missões da Lumi, labirinto e torre do castelo.
+3. **O presépio roubado**: os Krampus espalham as 4 peças do presépio da peça (estrela, manjedoura, Maria e José), cada partida em lugares diferentes e com emboscadas. As peças voltam ao palco da Peça de Natal, atrás do Danilo.
+4. **O Rei da Nevasca**: o céu escurece, um chefão gigante aparece no portão do castelo e chama reforços. No final há festa com fogos e o convite da peça (data e hora vêm de `/api/peca`, ou seja, do `PECA` no app.py).
+
+Durante a partida acontecem **eventos aleatórios** a cada 45–75 s: chuva de estrelas, trenó do Papai Noel soltando presentes,
+Krampus ladrão fugindo com um saco, cartinhas de crianças voando pela vila e nevasca.
+Há também **12 enfeites escondidos** (labirinto, torre, loja, pátio do castelo, cantos do mapa), **14 conquistas** no menu
+e conversas dos jovens perto do Danilo. No celular, o jogo só roda em tela cheia e com o aparelho deitado.

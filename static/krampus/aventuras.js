@@ -1,0 +1,761 @@
+// Aventuras do Papai Noel vs. Krampus:
+// capítulos 3 e 4 da história (com cenas), progresso salvo por capítulo, eventos aleatórios,
+// enfeites escondidos, conquistas e conversas dos jovens.
+// O jogo principal (jogos/krampus.html) passa em `c` tudo o que este módulo precisa.
+
+export function criarAventuras(c) {
+  const {T, scene, cam, mesh, shape, glow, glowTex, particles, sound, notice, earn, spot, V3, jogo,
+    D, frenteD, ladoD, jovens, quests, questHud, questButton, questNPCs, concluirMissao,
+    novoKrampus, presente, blockedForEnemy, safe, sun, pausaLeve, retomaLeve} = c;
+  const $ = id => document.getElementById(id);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const distXZ = (a, x, z) => Math.hypot(a.x - x, a.z - z);
+  const ler = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? padrao; } catch (e) { return padrao; } };
+  const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  // ------------------------------------------------------------------ estilos e telas
+  const css = document.createElement('style');
+  css.textContent = `
+#capitulo{position:fixed;inset:0;z-index:12;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0}
+#capitulo.on{animation:capFade 3.6s ease forwards}
+#capitulo small{font:800 13px system-ui;letter-spacing:.3em;text-transform:uppercase;color:#a6e4de}
+#capitulo strong{display:block;font:700 clamp(30px,6vw,58px)/1.05 Georgia,'Times New Roman',serif;color:#fff4d9;text-shadow:0 4px 30px #000c;margin-top:8px}
+@keyframes capFade{0%{opacity:0;transform:scale(.96)}15%,72%{opacity:1;transform:none}100%{opacity:0}}
+#eventoHud{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:118px;max-width:min(360px,60vw);padding:7px 12px;border-radius:10px;background:#3a1f4ee6;border:1px solid #f0b8ff66;color:#ffe9ff;font:700 12px system-ui;text-align:center;pointer-events:none;box-shadow:0 4px 15px #0007}
+#eventoHud[hidden]{display:none}
+#conquistaToast{position:fixed;z-index:25;right:max(12px,env(safe-area-inset-right));top:42%;max-width:min(300px,70vw);padding:10px 14px;border-radius:12px;background:#1d3b2fee;border:1px solid #9ff0c566;color:#eafff3;font:600 13px system-ui;box-shadow:0 8px 25px #0009;transform:translateX(130%);transition:transform .45s;pointer-events:none}
+#conquistaToast.on{transform:none}
+#conquistaToast b{display:block;color:#ffe08a;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px}
+#cartaBox,#fimHistoria{position:fixed;inset:0;z-index:22;display:grid;place-items:center;padding:16px;background:#061223c4}
+#cartaBox[hidden],#fimHistoria[hidden]{display:none}
+#cartaBox article{width:min(430px,100%);max-height:90dvh;overflow:auto;background:#fbf3df;color:#3a2a1e;border-radius:6px;padding:22px 22px 16px;box-shadow:0 18px 50px #000b;transform:rotate(-1.2deg);font:17px/1.5 Georgia,'Times New Roman',serif}
+#cartaBox article p{margin:0 0 14px;white-space:pre-line}
+#cartaBox button,#fimHistoria button,#fimHistoria a{font:700 14px system-ui;padding:11px 16px;border-radius:10px;border:0;cursor:pointer;text-decoration:none;display:inline-block}
+#cartaBox button{background:#a62339;color:#fff}
+#fimHistoria section{width:min(520px,100%);max-height:92dvh;overflow:auto;text-align:center;background:radial-gradient(ellipse at 50% 0%,#2c5677,#0b1a2e);border:1px solid #f4d99e66;border-radius:20px;padding:22px;box-shadow:0 20px 60px #000c;color:#e8f2f8}
+#fimHistoria h2{font:700 clamp(28px,6vw,44px)/1.05 Georgia,'Times New Roman',serif;color:#fff4d9;margin:6px 0 10px}
+#fimHistoria .peca{background:#ffffff12;border-radius:12px;padding:12px;margin:12px 0;color:#ffe7b0}
+#fimHistoria .acoes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#fimHistoria .ir{background:linear-gradient(120deg,#f4d99e,#deae69);color:#211b24}
+#fimHistoria .seguir{background:#22605f;color:#fff}
+#historiaMenu{margin:4px 0 10px;font-size:12px;color:#c3d4df}
+#historiaMenu #capMenu{display:block;color:#f4dfaa;font-weight:700;margin-bottom:4px}
+#historiaMenu button{font:600 12px system-ui;padding:6px 10px;border-radius:7px;background:#3b2a3f;margin:2px 0}
+#menu #conquistasMenu{margin:7px 0;color:#ccdae2;font-size:13px}
+#conquistasLista{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px}
+#conquistasLista li{padding:6px 8px;border-radius:8px;background:#ffffff0b;opacity:.55}
+#conquistasLista li.ok{opacity:1;background:#1f4b3aa8}
+#conquistasLista small{display:block;color:#b9d4e5}
+body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
+@media(pointer:coarse){#eventoHud{top:max(6px,env(safe-area-inset-top));font-size:11px;max-width:38vw}#conquistaToast{right:auto;left:max(8px,env(safe-area-inset-left));top:38%;transform:translateX(-130%);font-size:12px}#conquistaToast.on{transform:none}}
+`;
+  document.head.appendChild(css);
+  const capEl = document.createElement('div'); capEl.id = 'capitulo'; capEl.innerHTML = '<div><small></small><strong></strong></div>';
+  const eventoHud = document.createElement('div'); eventoHud.id = 'eventoHud'; eventoHud.hidden = true;
+  const conqToast = document.createElement('div'); conqToast.id = 'conquistaToast'; conqToast.innerHTML = '<b>🏆 Conquista</b><span></span>';
+  const cartaBox = document.createElement('div'); cartaBox.id = 'cartaBox'; cartaBox.hidden = true;
+  cartaBox.innerHTML = '<article role="dialog" aria-modal="true"><p></p><button type="button">Guardar a cartinha</button></article>';
+  const fimEl = document.createElement('div'); fimEl.id = 'fimHistoria'; fimEl.hidden = true;
+  fimEl.innerHTML = '<section role="dialog" aria-modal="true"><small>✦ Fim da história ✦</small><h2>Você salvou o Natal do Limão!</h2>' +
+    '<p>O presépio está montado, os jovens estão juntos e a nevasca acabou. Agora a vila é sua: continue caçando Krampus no modo livre.</p>' +
+    '<div class="peca">Agora é a sua vez: venha assistir à Peça de Natal da paróquia!<br><strong id="pecaInfo"></strong></div>' +
+    '<p id="fimPontos"></p><div class="acoes"><button type="button" class="seguir">Continuar jogando</button><a class="ir" href="/#convite">Ver o convite da peça</a></div></section>';
+  document.body.append(capEl, eventoHud, conqToast, cartaBox, fimEl);
+
+  fetch('/api/peca').then(r => r.ok ? r.json() : null).then(p => {
+    if (p) $('pecaInfo').textContent = `${p.dia_extenso}, às ${p.hora_texto} · ${p.local}`;
+  }).catch(() => {});
+
+  // ------------------------------------------------------------------ progresso salvo
+  const prog = ler('natal3d-historia-v1', {capitulo: 1, zerado: false});
+  if (!Number.isInteger(prog.capitulo) || prog.capitulo < 1 || prog.capitulo > 4) prog.capitulo = 1;
+  const conq = ler('natal3d-conquistas-v1', {ids: [], abates: 0, cartas: 0});
+  if (!Array.isArray(conq.ids)) conq.ids = [];
+  conq.abates = Number.isSafeInteger(conq.abates) ? conq.abates : 0;
+  conq.cartas = Number.isSafeInteger(conq.cartas) ? conq.cartas : 0;
+  const enfeitesAchados = new Set(ler('natal3d-enfeites-v1', []));
+
+  const CONQUISTAS = [
+    {id: 'primeiro', nome: 'Primeira magia', desc: 'Derrote o seu primeiro Krampus.'},
+    {id: 'cacador', nome: 'Caçador de Krampus', desc: 'Derrote 100 Krampus (somando todas as partidas).'},
+    {id: 'chefao', nome: 'Mais forte que o gelo', desc: 'Derrote um chefão das ondas.'},
+    {id: 'combo', nome: 'Combo ×5', desc: 'Derrote 5 Krampus em sequência rápida.'},
+    {id: 'onda10', nome: 'Resistente', desc: 'Chegue à onda 10.'},
+    {id: 'labirinto', nome: 'Mestre do labirinto', desc: 'Ache o tesouro do labirinto.'},
+    {id: 'jovens', nome: 'Líder de jovens', desc: 'Liberte os 5 jovens das gaiolas.'},
+    {id: 'luz', nome: 'Luzes da vila', desc: 'Termine o capítulo 2.'},
+    {id: 'presepio', nome: 'Presépio completo', desc: 'Recupere as 4 peças do presépio.'},
+    {id: 'rei', nome: 'Fim da nevasca', desc: 'Derrote o Rei da Nevasca e termine a história.'},
+    {id: 'ladrao', nome: 'Pega ladrão!', desc: 'Alcance o Krampus ladrão antes que ele fuja.'},
+    {id: 'estrelas', nome: 'Pé de estrela', desc: 'Pegue todas as estrelas de uma chuva de estrelas.'},
+    {id: 'cartas', nome: 'Carteiro do Polo Norte', desc: 'Leia 3 cartinhas perdidas.'},
+    {id: 'enfeites', nome: 'Árvore completa', desc: 'Encontre os 12 enfeites escondidos.'},
+  ];
+  let toastTimer = 0;
+  function conquistar(id) {
+    if (conq.ids.includes(id)) return;
+    const def = CONQUISTAS.find(x => x.id === id); if (!def) return;
+    conq.ids.push(id); gravar('natal3d-conquistas-v1', conq);
+    conqToast.querySelector('span').textContent = def.nome;
+    conqToast.classList.add('on'); toastTimer = 3.2;
+    [880, 1175, 1568].forEach((f, i) => setTimeout(() => sound(f, .2), i * 110));
+    earn(200); atualizarMenu();
+  }
+
+  // ------------------------------------------------------------------ menu (capítulo e conquistas)
+  const card = document.querySelector('#menu .menu-card');
+  const histMenu = document.createElement('div'); histMenu.id = 'historiaMenu';
+  histMenu.innerHTML = '<span id="capMenu"></span><span id="enfMenu"></span><br><button type="button" id="recomecar">Recomeçar a história</button>';
+  const conqMenu = document.createElement('details'); conqMenu.id = 'conquistasMenu';
+  conqMenu.innerHTML = '<summary></summary><ul id="conquistasLista"></ul>';
+  $('record').after(histMenu); $('quality').before(conqMenu);
+  let confirmar = 0;
+  $('recomecar').onclick = () => {
+    if (Date.now() - confirmar > 4000) { confirmar = Date.now(); $('recomecar').textContent = 'Toque de novo para confirmar'; return; }
+    prog.capitulo = 1; prog.zerado = false; gravar('natal3d-historia-v1', prog);
+    $('recomecar').textContent = 'História recomeçada ✓'; atualizarMenu();
+  };
+
+  // ------------------------------------------------------------------ capítulos
+  const base = quests.length; // missões já existentes (capítulos 1 e 2)
+  const CAPS = [
+    {n: 1, titulo: 'O grupo de jovens', inicio: 0},
+    {n: 2, titulo: 'As luzes da vila', inicio: 3},
+    {n: 3, titulo: 'O presépio roubado', inicio: base},
+    {n: 4, titulo: 'O Rei da Nevasca', inicio: base + 3},
+  ];
+  function atualizarMenu() {
+    const cap = CAPS[prog.capitulo - 1];
+    $('capMenu').textContent = prog.zerado ? '✓ História concluída · modo livre' : `📖 Capítulo ${cap.n} de 4 · ${cap.titulo}`;
+    $('enfMenu').textContent = `Enfeites escondidos: ${enfeitesAchados.size}/${ENFEITES.length}`;
+    $('recomecar').hidden = prog.capitulo === 1 && !prog.zerado;
+    if (Date.now() - confirmar > 4000) $('recomecar').textContent = prog.zerado ? 'Jogar a história de novo' : 'Recomeçar a história';
+    conqMenu.querySelector('summary').textContent = `Conquistas (${conq.ids.length}/${CONQUISTAS.length})`;
+    const lista = $('conquistasLista'); lista.replaceChildren();
+    for (const k of CONQUISTAS) {
+      const li = document.createElement('li'), s = document.createElement('small');
+      li.className = conq.ids.includes(k.id) ? 'ok' : '';
+      li.textContent = (conq.ids.includes(k.id) ? '🏆 ' : '🔒 ') + k.nome; s.textContent = k.desc; li.append(s); lista.append(li);
+    }
+  }
+  function mostrarCapitulo(n) {
+    const cap = CAPS[n - 1]; if (!cap) return;
+    capEl.querySelector('small').textContent = 'Capítulo ' + n;
+    capEl.querySelector('strong').textContent = cap.titulo;
+    capEl.classList.remove('on'); void capEl.offsetWidth; capEl.classList.add('on');
+    sound(660, .5); setTimeout(() => sound(990, .6), 220);
+  }
+
+  // ------------------------------------------------------------------ palco da peça (presépio)
+  // Procura um lugar livre atrás do Danilo; se não houver, usa outros pontos perto do centro.
+  function livre(x, z, f, w, d) {
+    const l = {x: f.z, z: -f.x};
+    for (let i = -1; i <= 1; i += .5) for (let j = -1; j <= 1; j += .5) {
+      const px = x + l.x * i * w / 2 + f.x * j * d / 2, pz = z + l.z * i * w / 2 + f.z * j * d / 2;
+      if (!safe(px, pz, .3)) return false;
+    }
+    return true;
+  }
+  let S = null, fS = null;
+  for (const [dist, lado] of [[4.6, 0], [4.6, 1.5], [4.6, -1.5], [5.5, 0], [6.5, 2]]) {
+    const x = D.x - frenteD.x * dist + ladoD.x * lado, z = D.z - frenteD.z * dist + ladoD.z * lado;
+    if (livre(x, z, frenteD, 6, 3.4)) { S = {x, z}; fS = {x: frenteD.x, z: frenteD.z}; break; }
+  }
+  if (!S) { S = {x: -8, z: 3}; const l = Math.hypot(8, 3); fS = {x: 8 / l, z: -3 / l}; }
+  const lS = {x: fS.z, z: -fS.x};
+  const palco = new T.Group(); palco.position.set(S.x, 0, S.z); palco.rotation.y = Math.atan2(fS.x, fS.z); scene.add(palco);
+  const caixa = (w, h, d, cor, x, y, z, p = palco) => mesh(shape(T.BoxGeometry, w, h, d), cor, x, y, z, p);
+  caixa(5.6, .32, 3.2, 0x7a5236, 0, .16, 0);
+  caixa(5.7, .06, .12, 0xd9b36c, 0, .33, 1.56);
+  caixa(2.2, .16, .5, 0x6a4630, 0, .08, 1.85);
+  caixa(5.6, 3.7, .12, 0x1c2c52, 0, 2.17, -1.55);
+  for (let i = 0; i < 26; i++) {
+    const x = -2.6 + Math.random() * 5.2, y = .9 + Math.random() * 2.8;
+    glow(palco, x, y, -1.47, i % 4 ? 0xfff2c4 : 0x9fd8ff, .18 + Math.random() * .2);
+  }
+  for (const s of [-1, 1]) {
+    caixa(.5, 3.9, .3, 0x9b1f33, s * 2.95, 2.27, -1.2);
+    caixa(.42, 3.9, .26, 0x7d1829, s * 2.6, 2.27, -1.15).rotation.y = s * .25;
+    caixa(.16, 4.2, .16, 0x5a3c2a, s * 3.2, 2.1, -1.5);
+  }
+  caixa(6.4, .55, .3, 0x9b1f33, 0, 4.15, -1.3);
+  caixa(6.5, .1, .34, 0xd9b36c, 0, 3.88, -1.3);
+  for (let i = 0; i < 15; i++) {
+    const x = -2.8 + i * .4, y = 3.72 - Math.sin(i / 14 * Math.PI) * .25, cor = [0xff575f, 0xffdd7b, 0x7aefc0, 0x7ccaff][i % 4];
+    const b = mesh(shape(T.SphereGeometry, .07, 8, 6), cor, x, y, -1.1, palco); b.material = c.bossGlow(cor); glow(palco, x, y, -1.05, cor, .5);
+  }
+  // estábulo do presépio
+  for (const s of [-1, 1]) caixa(.14, 2.1, .14, 0x6b4a33, s * 1.25, 1.37, -.95);
+  for (const s of [-1, 1]) { const t = caixa(1.5, .1, 1.1, 0x8a6240, s * .68, 2.62, -.75); t.rotation.z = -s * .42; }
+  caixa(2.6, .05, 1.3, 0xd7b45a, 0, .35, -.6);
+  // placa
+  {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
+    const q = cv.getContext('2d'); q.fillStyle = '#7d1829'; q.fillRect(0, 0, 512, 96);
+    q.strokeStyle = '#f1cc83'; q.lineWidth = 6; q.strokeRect(4, 4, 504, 88);
+    q.fillStyle = '#ffe9b8'; q.font = 'bold 40px Georgia'; q.textAlign = 'center'; q.fillText('PEÇA DE NATAL', 256, 62);
+    const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;
+    const placa = new T.Mesh(new T.PlaneGeometry(3.4, .64), new T.MeshBasicMaterial({map: tx, toneMapped: false}));
+    placa.position.set(0, 4.16, -1.13); palco.add(placa);
+  }
+  // brilho do palco aceso (sprites, sem luzes extras para não pesar no celular)
+  const luzPalco = new T.Group(); palco.add(luzPalco);
+  for (const [x, y, z, s] of [[-2, 3.4, .6, 3], [2, 3.4, .6, 3], [0, 1.2, .9, 4.5], [0, 2.4, -.5, 3.2]]) glow(luzPalco, x, y, z, 0xffd59a, s);
+  const luzEstrela = new T.Group(); palco.add(luzEstrela); glow(luzEstrela, 0, 3.05, -.7, 0xffe08a, 5.5);
+  const acender = (palcoOn, estrelaOn) => { luzPalco.visible = palcoOn; luzEstrela.visible = estrelaOn; };
+  acender(false, false);
+  const palcoMundo = (x, y, z) => { const v = V3(x, y, z); palco.localToWorld(v); return v; };
+
+  // ------------------------------------------------------------------ peças do presépio
+  const PELE = 0xe3b48f, MADEIRA = 0x8a5a36;
+  function figura(manto, veu, cajado) {
+    const g = new T.Group();
+    mesh(shape(T.ConeGeometry, .34, 1.05, 12), manto, 0, .52, 0, g);
+    mesh(shape(T.SphereGeometry, .17, 12, 9), PELE, 0, 1.14, 0, g);
+    mesh(shape(T.ConeGeometry, .22, .4, 12), veu, 0, 1.24, -.03, g).scale.set(1, 1, .9);
+    for (const s of [-1, 1]) mesh(shape(T.SphereGeometry, .025, 6, 4), 0x2b2320, s * .06, 1.16, .155, g);
+    if (cajado) {
+      mesh(shape(T.CylinderGeometry, .025, .025, 1.5, 6), MADEIRA, .34, .75, .08, g);
+      mesh(shape(T.TorusGeometry, .09, .022, 6, 12, Math.PI), MADEIRA, .25, 1.5, .08, g);
+    } else {
+      mesh(shape(T.SphereGeometry, .07, 8, 6), PELE, -.06, .78, .27, g); mesh(shape(T.SphereGeometry, .07, 8, 6), PELE, .06, .8, .27, g);
+    }
+    return g;
+  }
+  function manjedoura() {
+    const g = new T.Group();
+    for (const s of [-1, 1]) for (const t of [-1, 1]) { const p = mesh(shape(T.BoxGeometry, .07, .55, .07), MADEIRA, s * .36, .26, t * .17, g); p.rotation.z = s * .25; }
+    mesh(shape(T.BoxGeometry, .82, .26, .46), 0x9a6a42, 0, .5, 0, g);
+    mesh(shape(T.BoxGeometry, .76, .08, .4), 0xe0c165, 0, .65, 0, g);
+    mesh(shape(T.SphereGeometry, .15, 10, 8), 0xf5f1e6, -.04, .72, 0, g).scale.set(1.55, .7, 1);
+    mesh(shape(T.SphereGeometry, .085, 10, 8), PELE, .2, .76, 0, g);
+    return g;
+  }
+  const formaEstrela = new T.Shape();
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? .2 : .45; i ? formaEstrela.lineTo(Math.cos(a) * r, Math.sin(a) * r) : formaEstrela.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  const geoEstrela = new T.ExtrudeGeometry(formaEstrela, {depth: .1, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 1});
+  geoEstrela.center();
+  const matEstrela = new T.MeshStandardMaterial({color: 0xffd36e, emissive: 0xffb43a, emissiveIntensity: 1.2, roughness: .35, metalness: .3});
+  function estrelaMesh(esc = 1) {
+    const g = new T.Group(); const m = new T.Mesh(geoEstrela, matEstrela); m.scale.setScalar(esc); m.castShadow = true; g.add(m);
+    glow(g, 0, 0, 0, 0xffd36e, 2.2 * esc); return g;
+  }
+  const feixeGeo = new T.CylinderGeometry(.1, .32, 18, 10, 1, true);
+  const feixeMat = new T.MeshBasicMaterial({color: 0xffd877, transparent: true, opacity: .3, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide});
+  const PECAS = [
+    {id: 'estrela', nome: 'Estrela de Belém', obj: estrelaMesh(1), slot: [0, 3.05, -.75], esc: .9},
+    {id: 'manjedoura', nome: 'Manjedoura', obj: manjedoura(), slot: [0, .32, -.45], esc: 1},
+    {id: 'maria', nome: 'Maria', obj: figura(0x3f6fc4, 0xeaf0ff, false), slot: [-.85, .32, -.5], esc: .95},
+    {id: 'jose', nome: 'José', obj: figura(0x8a5a3a, 0x6b4a33, true), slot: [.85, .32, -.5], esc: 1},
+  ];
+  for (const p of PECAS) {
+    p.feixe = new T.Mesh(feixeGeo, feixeMat); p.feixe.position.y = 9.5; p.feixe.visible = false; scene.add(p.feixe);
+    p.estado = 'guardada'; scene.add(p.obj); p.obj.visible = false;
+  }
+  function pecaNoPalco(p) {
+    palco.add(p.obj); p.obj.position.set(...p.slot); p.obj.rotation.set(0, 0, 0); p.obj.scale.setScalar(p.esc);
+    p.obj.visible = true; p.feixe.visible = false; p.estado = 'palco';
+  }
+  const LOCAIS = [[22, -14], [-14, 24], [33, 10], [-30, 28], [14, 36], [-36, -34], [36, -30], [26, 28], [-14, -26], [0, 40], [40, 40], [-40, 18], [20, -36], [-28, -22]];
+  function sortearPecas() {
+    const locais = [...LOCAIS].sort(() => Math.random() - .5);
+    PECAS.forEach((p, i) => {
+      const [x0, z0] = locais[i], s = spot(x0, z0, 1);
+      scene.add(p.obj); p.obj.position.set(s.x, .15, s.z); p.obj.scale.setScalar(p.esc * 1.15); p.obj.visible = true;
+      p.feixe.position.set(s.x, 9.5, s.z); p.feixe.visible = true; p.estado = 'mundo'; p.emboscada = false; p.x = s.x; p.z = s.z;
+    });
+  }
+  function resetPecas(noPalco) {
+    for (const p of PECAS) { if (noPalco) pecaNoPalco(p); else { scene.add(p.obj); p.obj.visible = false; p.feixe.visible = false; p.estado = 'guardada'; } }
+    acender(noPalco, noPalco);
+  }
+  const pecasNoPalco = () => PECAS.filter(p => p.estado === 'palco').length;
+
+  // ------------------------------------------------------------------ céu e clima
+  const fogBase = scene.fog.density, corBase = scene.fog.color.clone(), corEscura = new T.Color(0x3b4660), sunBase = sun.intensity;
+  let escuro = 0, escuroAlvo = 0, neve = 0, neveAlvo = 0, fogos = 0, proxFogo = 0;
+  const ceus = [];
+  scene.traverse(o => { if (o.isMesh && o.material?.side === T.BackSide && o.material.fog === false) ceus.push({m: o.material, c: o.material.color.clone()}); });
+  const hemi = scene.children.find(o => o.isHemisphereLight), hemiBase = hemi?.intensity ?? 0;
+  function clima(dt) {
+    escuro += (escuroAlvo - escuro) * Math.min(1, dt * .8);
+    neve += (neveAlvo - neve) * Math.min(1, dt * 1.2);
+    scene.fog.density = fogBase + escuro * .016 + neve * .032;
+    scene.fog.color.copy(corBase).lerp(corEscura, escuro * .85);
+    sun.intensity = sunBase * (1 - escuro * .55);
+    for (const k of ceus) k.m.color.copy(k.c).multiplyScalar(1 - escuro * .62);
+    if (hemi) hemi.intensity = hemiBase * (1 - escuro * .4);
+  }
+  const fogosAtivos = [];
+  function fogo() {
+    const cor = pick([0xff6b7d, 0xffd36e, 0x7ff0c8, 0x8fc6ff, 0xd9a4ff]);
+    const mat = new T.SpriteMaterial({map: glowTex, color: cor, transparent: true, depthWrite: false, blending: T.AdditiveBlending});
+    const centro = palcoMundo(rnd(-9, 9), rnd(12, 19), rnd(-12, -3)), faiscas = [];
+    for (let i = 0; i < 18; i++) {
+      const s = new T.Sprite(mat); s.position.copy(centro); s.scale.setScalar(.9); scene.add(s);
+      const a = i / 18 * Math.PI * 2, b = rnd(-.8, .8);
+      faiscas.push({s, v: V3(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)).multiplyScalar(rnd(5, 7))});
+    }
+    fogosAtivos.push({mat, faiscas, t: 1.7}); sound(rnd(300, 500), .4);
+  }
+  function tickFogos(dt) {
+    if (fogos > 0) { fogos -= dt; proxFogo -= dt; if (proxFogo <= 0) { fogo(); proxFogo = rnd(.25, .6); } }
+    for (let i = fogosAtivos.length - 1; i >= 0; i--) {
+      const f = fogosAtivos[i]; f.t -= dt; f.mat.opacity = Math.max(0, f.t / 1.7);
+      for (const p of f.faiscas) { p.s.position.addScaledVector(p.v, dt); p.v.y -= dt * 3; p.v.multiplyScalar(1 - dt * .8); }
+      if (f.t <= 0) { f.faiscas.forEach(p => p.s.removeFromParent()); f.mat.dispose(); fogosAtivos.splice(i, 1); }
+    }
+  }
+
+  // ------------------------------------------------------------------ cenas novas
+  function vistaPalco(dist, alt, lado = 0, olharY = 1.4) {
+    return {cam: V3(S.x + fS.x * dist + lS.x * lado, alt, S.z + fS.z * dist + lS.z * lado), olhar: V3(S.x, olharY, S.z)};
+  }
+  function vistaDe(x, z, dist, alt, olharY, dx, dz) {
+    const l = Math.hypot(dx, dz) || 1; return {cam: V3(x + dx / l * dist, alt, z + dz / l * dist), olhar: V3(x, olharY, z)};
+  }
+  const planoD = (dist, alt, lado = 0, olhar = 1.2) => ({cam: V3(D.x, 0, D.z).addScaledVector(frenteD, dist).addScaledVector(ladoD, lado).setY(alt), olhar: V3(D.x, olhar, D.z)});
+  const jovem = nome => jovens.find(j => j.nome === nome) || jovens[0];
+  const planoJovem = (j, dist = 2.3) => vistaDe(j.g.position.x, j.g.position.z, dist, 1.55, 1.25, D.x + frenteD.x * 5 - j.g.position.x, D.z + frenteD.z * 5 - j.g.position.z);
+
+  function cenaPresepio() {
+    const ana = jovem('Ana');
+    return [
+      {...vistaPalco(9, 3.4, 3, 1.6), quem: 'Danilo', fala: 'Você voltou! Olha o nosso palco... a peça de Natal é hoje à noite e o presépio SUMIU!', pose: 'preocupado'},
+      {...planoD(1.55, 1.62, .32, 1.58), quem: 'Danilo', fala: 'Enquanto a gente comemorava, os Krampus voltaram escondidos e levaram as peças: a estrela, a manjedoura, Maria e José.', pose: 'preocupado'},
+      {...planoJovem(ana), quem: 'Ana', fala: 'Eu vi! Eles espalharam tudo pela vila e ficaram de guarda. Cuidado com as emboscadas!', pose: 'preocupado'},
+      {...planoD(3.4, 1.9, -1.3, 1.35), quem: 'Danilo', fala: 'Sem presépio não tem peça. Siga as luzes douradas e traga as quatro peças de volta!', pose: 'aponta'},
+    ];
+  }
+  function cenaMontagem() {
+    const bia = jovem('Bia');
+    return [
+      {...vistaPalco(8.5, 3, -2.5, 1.5), quem: 'Danilo', fala: 'Você achou todas! Pessoal, rápido: vamos montar o presépio!', pose: 'comemora', festa: true,
+        acao: () => { luzPalco.visible = true; sound(990, .3); }},
+      {...vistaPalco(3.2, 1.7, .8, 1.5), quem: 'Bia', fala: 'A estrela lá em cima, a manjedoura no meio, Maria e José do lado... ficou lindo!', pose: 'comemora', festa: true,
+        acao: () => { luzEstrela.visible = true; particles.ring(palcoMundo(0, .4, -.45)); sound(1400, .5); }},
+      {...planoD(1.55, 1.62, -.32, 1.58), quem: 'Danilo', fala: 'Agora sim parece Natal. Jesus nasceu pobre, numa manjedoura, e mesmo assim trouxe luz para o mundo inteiro.', pose: 'normal'},
+      {...planoJovem(bia, 2.6), quem: 'Bia', fala: 'Ué... por que o céu ficou escuro de repente?', pose: 'preocupado', acao: () => { escuroAlvo = 1; sound(220, .8); }},
+      {cam: palcoMundo(0, 7, 6), olhar: V3(-30, 9, 0), quem: 'Danilo', fala: 'Isso vem lá do Castelo de Inverno! Tem alguma coisa muito grande lá... Vá ver, mas tome cuidado!', pose: 'aponta'},
+    ];
+  }
+  let rei = null, reforco = 0, furia = false;
+  const REI = {id: 'king', name: 'Rei da Nevasca', hp: 60, scale: 2.7, color: 0x4a2a5e, accent: 0xff8a6a, reward: 3000};
+  const PORTAO = {x: -14, z: 0};
+  function cenaRei() {
+    const olharRei = () => V3(PORTAO.x, 3.6, PORTAO.z);
+    const p = cam.position.clone(); let dx = p.x - PORTAO.x, dz = p.z - PORTAO.z;
+    if (Math.hypot(dx, dz) < 1) { dx = 1; dz = 0; }
+    const gira = (a) => [dx * Math.cos(a) - dz * Math.sin(a), dx * Math.sin(a) + dz * Math.cos(a)];
+    const [ax, az] = gira(.45), [bx, bz] = gira(-.3);
+    return [
+      {...vistaDe(PORTAO.x, PORTAO.z, 12, 3.2, 3, ax, az), quem: '???', fala: 'HA! HA! HA! Achou mesmo que ia ter Natal nesta vila?', mostrar: () => rei ? [rei] : [],
+        acao: () => {
+          rei = novoKrampus(PORTAO.x, PORTAO.z, {kind: REI, hp: REI.hp, extra: {rei: true}});
+          rei.rotation.y = Math.atan2(dx, dz); sound(140, 1); c.flash(.8);
+        }},
+      {cam: V3(PORTAO.x + dx / Math.hypot(dx, dz) * 5.5, 1.3, PORTAO.z + dz / Math.hypot(dx, dz) * 5.5), olhar: olharRei(), quem: 'Rei da Nevasca',
+        fala: 'Eu sou o Rei da Nevasca! Vou cobrir esta vila de gelo para sempre... e acabar com a festa de vocês!', mostrar: () => [rei]},
+      {...vistaDe(PORTAO.x, PORTAO.z, 15, 2.2, 1.6, bx, bz), olhar: olharRei(), quem: 'Danilo (de longe)', fala: 'Não tenha medo! A luz do Natal é mais forte que qualquer nevasca. A gente está com você!', mostrar: () => [rei]},
+      {...vistaDe(PORTAO.x, PORTAO.z, 9, 5, 2.5, dx + dz * .6, dz - dx * .6), quem: 'Rei da Nevasca', fala: 'Venham, meus Krampus! Peguem esse Papai Noel!',
+        mostrar: () => jogo.enemies, acao: () => { chamarReforcos(4); sound(180, .7); }},
+    ];
+  }
+  function chamarReforcos(n) {
+    if (!rei) return;
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < 20; k++) {
+        const a = Math.random() * 6.28, d = rnd(3.5, 6), x = rei.position.x + Math.cos(a) * d, z = rei.position.z + Math.sin(a) * d;
+        if (!blockedForEnemy(x, z, 1)) { novoKrampus(x, z, {fast: Math.random() < .4}); break; }
+      }
+    }
+  }
+  function cenaFinal() {
+    const lumi = questNPCs[0].position, juntos = jovem('Pedro');
+    return [
+      {...vistaPalco(10, 3.6, 3.5, 1.8), quem: 'Danilo', fala: 'Você venceu o Rei da Nevasca! Olha o céu!', pose: 'comemora', festa: true,
+        acao: () => { escuroAlvo = 0; fogos = 14; proxFogo = 0; }},
+      {cam: palcoMundo(0, 1.8, 13), olhar: palcoMundo(0, 9, -6), quem: 'Os jovens', fala: 'Uhuuuu! Feliz Natal!', pose: 'comemora', festa: true},
+      {...vistaDe(lumi.x, lumi.z, 2.6, 1.6, 1.2, -lumi.x, -lumi.z), quem: 'Lumi, o elfo', fala: 'As luzes da vila nunca brilharam tão forte. Obrigado, Papai Noel!', festa: true, pose: 'comemora'},
+      {...vistaPalco(3, 1.6, -.6, 1.2), quem: 'Danilo', fala: 'Sabe o que é o Natal? É Deus que vem morar no meio da gente, pequenininho, numa manjedoura.', pose: 'normal', festa: true},
+      {...planoJovem(juntos, 3), quem: 'Pedro', fala: 'E o grupo de jovens continua junto. Graças a você!', pose: 'comemora', festa: true},
+      {...planoD(1.55, 1.62, .32, 1.58), quem: 'Danilo', fala: 'Agora é a sua vez: venha assistir à nossa Peça de Natal de verdade. A gente te espera!', pose: 'acena', festa: true},
+    ];
+  }
+
+  // ------------------------------------------------------------------ missões dos capítulos 3 e 4
+  const marcador = mesh(shape(T.OctahedronGeometry, .3), 0xffdf75, 0, 0, 0); marcador.material = c.bossGlow(0xffd272);
+  const feixePortao = new T.Mesh(feixeGeo, feixeMat); scene.add(feixePortao); feixePortao.position.set(PORTAO.x, 9.5, PORTAO.z);
+  marcador.visible = feixePortao.visible = false;
+
+  function tickColeta(titulo) {
+    let perto = null, dist = 1e9;
+    for (const p of PECAS) { if (p.estado !== 'mundo') continue; const d = distXZ(cam.position, p.x, p.z); if (d < dist) { dist = d; perto = p; } }
+    questHud.textContent = `${titulo}Ache as peças do presépio (${pecasNoPalco()}/4)` + (perto ? ` • ${perto.nome} a ${Math.round(dist)} m` : '');
+    questButton.hidden = true;
+  }
+  function tickNevasca(titulo) {
+    questHud.textContent = `${titulo}Vá até o portão do Castelo de Inverno, a oeste • ${Math.round(distXZ(cam.position, PORTAO.x, PORTAO.z))} m`;
+    questButton.hidden = true;
+  }
+  function tickRei(titulo) {
+    questHud.textContent = titulo + (rei ? `Derrote o Rei da Nevasca! (${Math.max(0, Math.ceil(rei.userData.hp))}/${rei.userData.maxHp})` : 'A nevasca está passando...');
+    questButton.hidden = true;
+  }
+  function fimDaHistoria() {
+    concluirMissao(3000, 'História concluída! +3.000 pontos');
+    conquistar('rei');
+    prog.zerado = true; prog.capitulo = 4; gravar('natal3d-historia-v1', prog); atualizarMenu();
+    pausaLeve();
+    $('fimPontos').textContent = `Pontuação até agora: ${jogo.score.toLocaleString('pt-BR')} pontos · Onda ${jogo.wave}`;
+    fimEl.hidden = false; fimEl.querySelector('.seguir').focus();
+  }
+  fimEl.querySelector('.seguir').onclick = () => { fimEl.hidden = true; retomaLeve(); };
+
+  const qPresepio = {titulo: 'O presépio roubado', objetivo: 'O Danilo está chamando! Fale com ele perto do palco.', x: D.x, z: D.z, danilo: true,
+    cena: cenaPresepio, fim: () => { jogo.poseDanilo = 'normal'; sortearPecas(); concluirMissao(300, 'Siga as luzes douradas: 4 peças para achar!'); }};
+  const qColeta = {titulo: 'As peças perdidas', tick: tickColeta};
+  const qMontagem = {titulo: 'O presépio montado', objetivo: 'Volte ao palco e mostre as peças ao Danilo.', x: D.x, z: D.z, danilo: true,
+    cena: cenaMontagem, fim: () => { jogo.poseDanilo = 'preocupado'; concluirMissao(800, 'Presépio completo! +800 pontos'); }};
+  const qNevasca = {titulo: 'A grande nevasca', tick: tickNevasca};
+  const qRei = {titulo: 'O Rei da Nevasca', tick: tickRei};
+  const qFinal = {titulo: 'Noite Feliz', objetivo: 'A nevasca acabou! Volte ao palco para a festa.', x: D.x, z: D.z, danilo: true,
+    cena: cenaFinal, fim: fimDaHistoria};
+  quests.push(qPresepio, qColeta, qMontagem, qNevasca, qRei, qFinal);
+  const missao = () => quests[jogo.questIndex];
+
+  function tickHistoria(dt) {
+    const q = missao();
+    if (q === qColeta) {
+      for (const p of PECAS) {
+        if (p.estado !== 'mundo') continue;
+        const d = distXZ(cam.position, p.x, p.z);
+        if (!p.emboscada && d < 13) {
+          p.emboscada = true; notice(`Emboscada! Krampus guardam ${p.id === 'jose' ? 'o' : 'a'} ${p.nome}!`); sound(300, .5);
+          for (let i = 0; i < 3 + Math.min(2, Math.floor(jogo.wave / 4)); i++) {
+            for (let k = 0; k < 20; k++) {
+              const a = Math.random() * 6.28, r = rnd(3, 5), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+              if (!blockedForEnemy(x, z, 1) && distXZ(cam.position, x, z) > 6) { novoKrampus(x, z, {fast: i === 0}); break; }
+            }
+          }
+        }
+        if (d < 1.7) {
+          pecaNoPalco(p); earn(300); sound(1300, .4); particles.ring(V3(p.x, .35, p.z));
+          const n = pecasNoPalco(); notice(`${p.nome} recuperada! (${n}/4) +300`);
+          if (n === 4) { conquistar('presepio'); concluirMissao(600, 'Todas as peças! Volte ao palco'); }
+        }
+      }
+    }
+    if (q === qNevasca && jogo.active && distXZ(cam.position, PORTAO.x, PORTAO.z) < 12) {
+      c.iniciarCena(cenaRei(), () => { reforco = 9; furia = false; concluirMissao(0, 'Derrote o Rei da Nevasca!'); });
+    }
+    if (q === qRei) {
+      if (!rei && !jogo.cena) {
+        // partida retomada no capítulo 4 depois da cena: o Rei volta a aparecer no portão
+        rei = novoKrampus(PORTAO.x, PORTAO.z, {kind: REI, hp: REI.hp, extra: {rei: true}});
+      }
+      if (rei && !jogo.enemies.includes(rei)) {
+        rei = null; neveAlvo = 0; escuroAlvo = .3;
+        concluirMissao(1000, 'A nevasca acabou! Volte ao palco');
+      } else if (rei) {
+        reforco -= dt;
+        if (reforco <= 0 && jogo.enemies.length < 16) { reforco = furia ? 9 : 13; chamarReforcos(furia ? 3 : 2); notice('O Rei da Nevasca chamou reforços!'); }
+        if (!furia && rei.userData.hp <= rei.userData.maxHp / 2) {
+          furia = true; rei.userData.vel = 1.45; neveAlvo = .6; notice('O Rei está furioso! A nevasca piorou!'); sound(120, .9); c.flash(.6);
+        }
+      }
+    }
+    marcador.visible = q === qNevasca;
+    feixePortao.visible = q === qNevasca;
+    if (marcador.visible) marcador.position.set(PORTAO.x, 2.4 + Math.sin(performance.now() / 400) * .1, PORTAO.z);
+  }
+
+  // ------------------------------------------------------------------ enfeites escondidos
+  const ENFEITES = [
+    {id: 'lab1', x: -5.6, z: -35.6, piso: 0, cor: 0xff5d73}, {id: 'lab2', x: 5.6, z: -35.6, piso: 0, cor: 0x6fd3ff},
+    {id: 'torre1', x: -29.5, z: -6.25, piso: 4, cor: 0xffd36e}, {id: 'torre2', x: -34.5, z: 6.25, piso: 8, cor: 0x9cff9a},
+    {id: 'torre3', x: -36.5, z: -6.7, piso: 12, cor: 0xd9a4ff}, {id: 'loja', x: 12.8, z: -3, piso: 0, cor: 0xff9a5c},
+    {id: 'praca', x: 8, z: -11.4, piso: 0, cor: 0x7ff0c8}, {id: 'patio', x: -22, z: -4.5, piso: 0, cor: 0xffe28a},
+    {id: 'canto1', ...spot(40, -40, .6), piso: 0, cor: 0xff6b9d}, {id: 'canto2', ...spot(-40, 40, .6), piso: 0, cor: 0x8fc6ff},
+    {id: 'canto3', ...spot(41, 38, .6), piso: 0, cor: 0xffc36e}, {id: 'canto4', ...spot(-40, -40, .6), piso: 0, cor: 0xa8ffea},
+  ];
+  for (const e of ENFEITES) {
+    const g = new T.Group(); g.position.set(e.x, e.piso + .95, e.z);
+    const bola = mesh(shape(T.SphereGeometry, .22, 14, 10), e.cor, 0, 0, 0, g);
+    bola.material = new T.MeshStandardMaterial({color: e.cor, emissive: e.cor, emissiveIntensity: .45, roughness: .2, metalness: .5});
+    mesh(shape(T.CylinderGeometry, .07, .07, .08, 8), 0xd9b36c, 0, .24, 0, g);
+    mesh(shape(T.TorusGeometry, .05, .012, 6, 10), 0xd9b36c, 0, .31, 0, g);
+    glow(g, 0, 0, 0, e.cor, 1.1); scene.add(g); e.g = g; g.visible = !enfeitesAchados.has(e.id);
+  }
+  function tickEnfeites() {
+    for (const e of ENFEITES) {
+      if (!e.g.visible) continue;
+      if (distXZ(cam.position, e.x, e.z) < 1.3 && Math.abs(jogo.feet - e.piso) < .8) {
+        e.g.visible = false; enfeitesAchados.add(e.id); gravar('natal3d-enfeites-v1', [...enfeitesAchados]);
+        earn(150); sound(1700, .3); particles.ring(V3(e.x, e.piso + .3, e.z));
+        notice(`Enfeite escondido! (${enfeitesAchados.size}/${ENFEITES.length}) +150`);
+        if (enfeitesAchados.size === ENFEITES.length) { earn(2000); conquistar('enfeites'); notice('Todos os enfeites! +2.000 pontos'); }
+        atualizarMenu();
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ eventos aleatórios
+  const CARTAS = [
+    'Querido Papai Noel,\neste ano eu ajudei a minha mãe a lavar a louça (quase todo dia). Posso ganhar uma bicicleta?\n\nBeijos, Miguel, 7 anos',
+    'Oi, Papai Noel!\nEu vou ser um pastorzinho na peça de Natal da igreja. Vem assistir? Eu vou estar do lado da manjedoura.\n\nDavi',
+    'Querido Papai Noel,\neu queria um cachorrinho. Minha mãe disse que só se o senhor convencer ela. Boa sorte!\n\nLaura',
+    'Papai Noel,\no Krampus pegou a minha meia! Era a de dinossauro. Se achar, devolve?\n\nEnzo, 6 anos',
+    'Querido Papai Noel,\nobrigada por este ano. Neste Natal eu só quero a minha família inteira junta na ceia.\n\nHelena',
+    'Papai Noel,\neu sei que o senhor trabalha muito. Deixei biscoito na janela. Não conta pro meu irmão.\n\nGael',
+    'Querido Menino Jesus e Papai Noel:\nque ninguém passe frio neste Natal. Amém.\n\nAlice, 8 anos',
+    'Papai Noel,\neu queria um videogame. Mas, se não der, um abraço também serve.\n\nTheo',
+    'Querido Papai Noel,\na minha catequista disse que o melhor presente do Natal é Jesus. Mas uma bola também seria legal.\n\nValentina',
+    'Papai Noel,\ncura a gripe da minha vó, por favor. Ela faz o melhor panetone do bairro.\n\nArthur',
+  ];
+  let evento = null, proxEvento = rnd(35, 55), ultimoEvento = '';
+  const geoEstrelaPeq = geoEstrela;
+  function lugarPerto(dmin, dmax) {
+    for (let k = 0; k < 40; k++) {
+      const a = Math.random() * 6.28, d = rnd(dmin, dmax), x = cam.position.x + Math.cos(a) * d, z = cam.position.z + Math.sin(a) * d;
+      if (!blockedForEnemy(x, z, .6)) return {x, z};
+    }
+    return null;
+  }
+  function limparObjs(lista) { for (const o of lista) o.removeFromParent(); lista.length = 0; }
+  const EVENTOS = {
+    estrelas: {
+      nome: 'Chuva de estrelas', dur: 25,
+      inicio(ev) {
+        ev.itens = []; ev.objs = []; ev.pegas = 0;
+        for (let i = 0; i < 7; i++) {
+          const l = lugarPerto(4, 16); if (!l) continue;
+          const g = new T.Group(); const m = new T.Mesh(geoEstrelaPeq, matEstrela); m.scale.setScalar(.75); g.add(m); glow(g, 0, 0, 0, 0xffd36e, 1.8);
+          g.position.set(l.x, 24 + i * 3, l.z); scene.add(g); ev.objs.push(g); ev.itens.push({g, x: l.x, z: l.z, ok: false});
+        }
+        ev.total = ev.itens.length; notice('Chuva de estrelas! Pegue as estrelas que caem'); sound(1200, .5);
+      },
+      tick(ev, dt, t) {
+        for (const s of ev.itens) {
+          if (s.ok) continue;
+          if (s.g.position.y > 1.1) s.g.position.y = Math.max(1.1, s.g.position.y - dt * 11);
+          s.g.rotation.y = t * 3;
+          if (s.g.position.y <= 1.2 && distXZ(cam.position, s.x, s.z) < 1.5 && jogo.feet < 1) {
+            s.ok = true; s.g.visible = false; ev.pegas++; earn(120); sound(1500 + ev.pegas * 80, .2); particles.burst(V3(s.x, 1.1, s.z));
+            if (ev.pegas === ev.total) { conquistar('estrelas'); earn(400); notice('Todas as estrelas! +400 de bônus'); ev.t = 0; }
+          }
+        }
+        return `✦ Chuva de estrelas · ${ev.pegas}/${ev.total}`;
+      },
+      fim(ev) { limparObjs(ev.objs); },
+    },
+    treno: {
+      nome: 'Trenó do Papai Noel', dur: 10,
+      inicio(ev) {
+        const a = Math.random() * 6.28, dx = Math.cos(a), dz = Math.sin(a), lado = rnd(-6, 6);
+        const ox = cam.position.x - dz * lado, oz = cam.position.z + dx * lado;
+        ev.de = V3(ox - dx * 55, 13, oz - dz * 55); ev.ate = V3(ox + dx * 55, 15, oz + dz * 55);
+        ev.g = treno(); ev.g.rotation.y = Math.atan2(dx, dz); scene.add(ev.g); ev.soltos = 0; ev.objs = [ev.g];
+        notice('Ho, ho, ho! O trenó do Papai Noel está passando!');
+        [659, 659, 659, 659, 659, 659, 659, 784, 523, 587, 659].forEach((f, i) => setTimeout(() => sound(f, .16), i * 170));
+      },
+      tick(ev) {
+        const k = 1 - ev.t / this.dur; ev.g.position.lerpVectors(ev.de, ev.ate, k);
+        if (ev.soltos < 3 && k > [.38, .5, .62][ev.soltos]) {
+          ev.soltos++; const s = spot(ev.g.position.x, ev.g.position.z, .6); presente(s.x, s.z, 30);
+          particles.burst(V3(s.x, 1.5, s.z)); sound(1000, .2);
+        }
+        return '🛷 O trenó está soltando presentes!';
+      },
+      fim(ev) { limparObjs(ev.objs); },
+    },
+    ladrao: {
+      nome: 'Krampus ladrão', dur: 30,
+      inicio(ev) {
+        const l = lugarPerto(11, 16); if (!l) { ev.t = 0; return; }
+        ev.k = novoKrampus(l.x, l.z, {fast: true, hp: 4, extra: {foge: true, vel: 1.45, ladrao: true}});
+        ev.saco = new T.Group(); mesh(shape(T.SphereGeometry, .42, 10, 8), 0x9a7448, 0, 0, 0, ev.saco).scale.set(1, 1.15, 1);
+        mesh(shape(T.ConeGeometry, .18, .3, 8), 0x7c5a36, 0, .5, 0, ev.saco); glow(ev.saco, 0, .2, 0, 0xffd36e, 1.4); scene.add(ev.saco);
+        ev.objs = [ev.saco]; notice('Um Krampus roubou um saco de presentes! Pegue o ladrão!'); sound(400, .4);
+      },
+      tick(ev) {
+        if (!ev.k) return '';
+        if (!jogo.enemies.includes(ev.k)) { ev.t = 0; return ''; }
+        const p = ev.k.position; ev.saco.position.set(p.x - Math.sin(ev.k.rotation.y) * .5, 1.25 + Math.abs(Math.sin(performance.now() / 120)) * .1, p.z - Math.cos(ev.k.rotation.y) * .5);
+        return `💰 Pegue o Krampus ladrão! • ${Math.round(distXZ(cam.position, p.x, p.z))} m`;
+      },
+      fim(ev) {
+        limparObjs(ev.objs);
+        if (ev.k && jogo.enemies.includes(ev.k)) {
+          const i = jogo.enemies.indexOf(ev.k); jogo.enemies.splice(i, 1); ev.k.removeFromParent();
+          notice('O ladrão fugiu com os presentes...');
+        }
+      },
+    },
+    cartinha: {
+      nome: 'Cartinha perdida', dur: 35,
+      inicio(ev) {
+        const l = lugarPerto(8, 15); if (!l) { ev.t = 0; return; }
+        const g = new T.Group(); g.position.set(l.x, 1.3, l.z);
+        const papel = mesh(shape(T.BoxGeometry, .55, .38, .02), 0xfbf3df, 0, 0, 0, g); papel.material = new T.MeshBasicMaterial({color: 0xfbf3df});
+        mesh(shape(T.SphereGeometry, .06, 8, 6), 0xb3243a, 0, 0, .02, g); glow(g, 0, 0, 0, 0xfff1c9, 1.6);
+        const f = new T.Mesh(feixeGeo, feixeMat); f.scale.set(.5, .6, .5); f.position.set(l.x, 5.4, l.z); scene.add(g, f);
+        ev.g = g; ev.objs = [g, f]; ev.x = l.x; ev.z = l.z; notice('Uma cartinha para o Papai Noel está voando pela vila!'); sound(900, .3);
+      },
+      tick(ev, dt, t) {
+        if (!ev.g) return '';
+        ev.g.position.y = 1.3 + Math.sin(t * 2) * .25; ev.g.rotation.y = t * 1.3; ev.g.rotation.z = Math.sin(t * 3) * .3;
+        if (distXZ(cam.position, ev.x, ev.z) < 1.6) { ev.t = 0; lerCarta(); }
+        return `✉ Cartinha perdida • ${Math.round(distXZ(cam.position, ev.x, ev.z))} m`;
+      },
+      fim(ev) { limparObjs(ev.objs || []); },
+    },
+    nevasca: {
+      nome: 'Nevasca', dur: 20,
+      inicio() { neveAlvo = 1; notice('Nevasca! Os Krampus ficam lentos, mas a visão diminui'); sound(200, .8); },
+      tick() { return '❄ Nevasca: Krampus mais lentos'; },
+      fim() { if (!rei) neveAlvo = 0; },
+    },
+  };
+  function treno() {
+    const g = new T.Group();
+    mesh(shape(T.BoxGeometry, 1.1, .55, 1.9), 0xb3243a, 0, .45, 0, g);
+    mesh(shape(T.BoxGeometry, 1.15, .7, .25), 0xb3243a, 0, .7, -.85, g);
+    for (const s of [-1, 1]) mesh(shape(T.BoxGeometry, .08, .08, 2.3), 0xf1c87e, s * .5, .08, .1, g);
+    mesh(shape(T.SphereGeometry, .38, 12, 9), 0xc8223a, 0, 1.05, -.2, g);
+    mesh(shape(T.SphereGeometry, .2, 10, 8), 0xf1c7a0, 0, 1.55, -.15, g);
+    mesh(shape(T.SphereGeometry, .19, 10, 8), 0xffffff, 0, 1.43, -.02, g).scale.set(1, .9, .7);
+    mesh(shape(T.ConeGeometry, .22, .4, 10), 0xc8223a, 0, 1.82, -.18, g);
+    mesh(shape(T.BoxGeometry, .7, .5, .6), 0x6b8f3a, 0, .85, .55, g);
+    for (let i = 0; i < 2; i++) {
+      const z = 2.6 + i * 1.6;
+      for (const s of [-1, 1]) {
+        const r = new T.Group(); r.position.set(s * .45, .4, z); g.add(r);
+        mesh(shape(T.BoxGeometry, .38, .4, .95), 0x8a5a36, 0, .45, 0, r);
+        mesh(shape(T.BoxGeometry, .24, .28, .36), 0x8a5a36, 0, .82, .55, r);
+        const nariz = mesh(shape(T.SphereGeometry, .07, 8, 6), i === 1 && s === 1 ? 0xff3344 : 0x2a1a14, 0, .8, .76, r);
+        if (i === 1 && s === 1) glow(r, 0, .8, .78, 0xff3344, .9);
+        for (const t of [-1, 1]) mesh(shape(T.CylinderGeometry, .02, .03, .35, 5), 0xd8c49a, t * .09, 1.1, .45, r).rotation.z = t * .5;
+        for (const t of [-1, 1]) for (const u of [-1, 1]) mesh(shape(T.CylinderGeometry, .045, .04, .4, 6), 0x6e4628, t * .12, .05, u * .32, r);
+      }
+    }
+    for (let i = 0; i < 6; i++) glow(g, rnd(-.4, .4), rnd(0, .6), -1.2 - i * .7, 0xfff1c9, 1.4 - i * .18);
+    return g;
+  }
+  function lerCarta() {
+    const txt = pick(CARTAS);
+    cartaBox.querySelector('p').textContent = txt; cartaBox.hidden = false; pausaLeve(); sound(700, .3);
+    conq.cartas++; gravar('natal3d-conquistas-v1', conq); earn(200);
+    if (conq.cartas >= 3) conquistar('cartas');
+    cartaBox.querySelector('button').focus();
+  }
+  cartaBox.querySelector('button').onclick = () => { cartaBox.hidden = true; retomaLeve(); notice('Cartinha guardada! +200 pontos'); };
+  function encerrarEvento() {
+    if (!evento) return; const def = EVENTOS[evento.id]; def.fim(evento); evento = null;
+    eventoHud.hidden = true; proxEvento = rnd(45, 75);
+  }
+  function tickEventos(dt, t, protegido) {
+    if (evento) {
+      evento.t -= dt;
+      const def = EVENTOS[evento.id], txt = evento.t > 0 ? def.tick.call(def, evento, dt, t) : '';
+      if (evento && evento.t <= 0) { encerrarEvento(); return; }
+      eventoHud.hidden = !txt; eventoHud.textContent = txt + ' · ' + Math.ceil(evento.t) + 's';
+      return;
+    }
+    if (protegido || rei || jogo.wave < 1) return;
+    proxEvento -= dt;
+    if (proxEvento > 0) return;
+    const ids = Object.keys(EVENTOS).filter(id => id !== ultimoEvento);
+    const id = pick(ids); ultimoEvento = id;
+    evento = {id, t: EVENTOS[id].dur}; EVENTOS[id].inicio(evento);
+  }
+
+  // ------------------------------------------------------------------ conversa dos jovens
+  const FALAS = [
+    'Ana: A peça é hoje à noite! Já decorou a sua fala?', 'Pedro: O Danilo canta muito mal... mas não conta pra ele!',
+    'Bia: Dizem que tem um tesouro no labirinto ao norte.', 'Lucas: Eu vou ser o pastor na peça!',
+    'Júlia: Danilo, posso ser a estrela? Por favooor?', 'Danilo: Juízo, pessoal! Ainda tem Krampus por aí.',
+    'Ana: Vi um enfeite brilhando lá no alto da torre do castelo.', 'Pedro: Obrigado de novo por tirar a gente das gaiolas!',
+    'Danilo: Grupo de jovens é isso: ninguém fica para trás.', 'Bia: Se aparecer uma cartinha voando, pega! São das crianças.',
+  ];
+  let falaTimer = 3;
+  function tickConversa(dt) {
+    if (!jovens.every(j => j.estado === 'salvo')) return;
+    if (distXZ(cam.position, D.x, D.z) > 5) { falaTimer = Math.min(falaTimer, 1.5); return; }
+    falaTimer -= dt; if (falaTimer <= 0) { notice(pick(FALAS)); falaTimer = 6; sound(760, .06); }
+  }
+
+  // ------------------------------------------------------------------ ciclo
+  let ultimaMissao = -1;
+  function verConquistas() {
+    if (jogo.combo >= 5) conquistar('combo');
+    if (jogo.wave >= 10) conquistar('onda10');
+    if (jogo.mazeClaimed) conquistar('labirinto');
+    if (jovens.every(j => j.estado !== 'preso')) conquistar('jovens');
+    if (jogo.questIndex >= CAPS[2].inicio) conquistar('luz');
+  }
+  function salvarCapitulo() {
+    const i = jogo.questIndex;
+    if (i === ultimaMissao) return; ultimaMissao = i;
+    const cap = CAPS.find(k => k.inicio === i);
+    if (cap && cap.n > 1 && !prog.zerado) {
+      if (cap.n > prog.capitulo) { prog.capitulo = cap.n; gravar('natal3d-historia-v1', prog); atualizarMenu(); }
+      mostrarCapitulo(cap.n);
+    }
+  }
+
+  atualizarMenu();
+  return {
+    get ritmo() { return neve > .5 && evento?.id === 'nevasca' ? .55 : 1; },
+    tick(dt, t, protegido) {
+      salvarCapitulo(); tickHistoria(dt); tickEnfeites(); tickEventos(dt, t, protegido); tickConversa(dt); verConquistas();
+    },
+    anima(dt, t) {
+      clima(dt); tickFogos(dt);
+      if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) conqToast.classList.remove('on'); }
+      for (const p of PECAS) if (p.estado === 'mundo') { p.obj.rotation.y = t * .8; p.obj.position.y = .15 + Math.sin(t * 2 + p.slot[0]) * .08; }
+      for (const e of ENFEITES) if (e.g.visible) { e.g.rotation.y = t * 1.5; e.g.position.y = e.piso + .95 + Math.sin(t * 2.2 + e.x) * .08; }
+      feixeMat.opacity = .24 + Math.sin(t * 2.5) * .07;
+    },
+    novaPartida() {
+      encerrarEvento(); proxEvento = rnd(35, 55); rei = null; furia = false; reforco = 0;
+      neve = neveAlvo = 0; fogos = 0; limparFogos();
+      const cap = prog.zerado ? 5 : prog.capitulo;
+      if (cap >= 2) {
+        for (const j of jovens) { j.estado = 'salvo'; j.gaiola.visible = false; j.g.position.set(j.vaga.x, 0, j.vaga.z); j.g.rotation.y = Math.atan2(frenteD.x, frenteD.z); }
+        jogo.poseDanilo = 'acena';
+      }
+      resetPecas(cap >= 4);
+      escuro = escuroAlvo = cap === 4 ? 1 : 0;
+      jogo.questIndex = cap >= 5 ? quests.length : CAPS[cap - 1].inicio;
+      ultimaMissao = jogo.questIndex;
+      if (cap === 4) jogo.poseDanilo = 'preocupado';
+      if (cap <= 4) mostrarCapitulo(cap);
+      eventoHud.hidden = true; fimEl.hidden = true; cartaBox.hidden = true;
+    },
+    derrotou(e) {
+      const u = e.userData;
+      conq.abates++; gravar('natal3d-conquistas-v1', conq);
+      conquistar('primeiro'); if (conq.abates >= 100) conquistar('cacador');
+      if (u.boss && !u.rei) conquistar('chefao');
+      if (u.ladrao) {
+        earn(600); conquistar('ladrao'); notice('Ladrão pego! Os presentes voltaram! +600');
+        for (let i = 0; i < 2; i++) { const s = spot(e.position.x + i * 1.6, e.position.z, .6); presente(s.x, s.z, 25); }
+      }
+    },
+    alvosMapa() {
+      const q = missao(), out = [];
+      if (q === qColeta) for (const p of PECAS) if (p.estado === 'mundo') out.push({x: p.x, z: p.z, cor: '#ffd36e'});
+      if (q === qNevasca) out.push({x: PORTAO.x, z: PORTAO.z, cor: '#ffd36e'});
+      if (q && q.resgate) for (const j of jovens) if (j.estado === 'preso') out.push({x: j.casa.x, z: j.casa.z, cor: '#9fe3ff'});
+      if (q && q.x !== undefined && !q.tick) out.push({x: q.x, z: q.z, cor: '#ffd36e'});
+      if (evento?.id === 'ladrao' && evento.k) out.push({x: evento.k.position.x, z: evento.k.position.z, cor: '#ff6b9d'});
+      if (evento?.id === 'cartinha' && evento.g) out.push({x: evento.x, z: evento.z, cor: '#fff1c9'});
+      return out;
+    },
+    atualizarMenu,
+    forcarEvento(id) { encerrarEvento(); evento = {id, t: EVENTOS[id].dur}; EVENTOS[id].inicio(evento); },
+  };
+  function limparFogos() { for (const f of fogosAtivos) { f.faiscas.forEach(p => p.s.removeFromParent()); f.mat.dispose(); } fogosAtivos.length = 0; }
+}
