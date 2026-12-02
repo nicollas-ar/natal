@@ -1,51 +1,20 @@
 # O que é o Natal? — Paróquia Santo Antônio do Limão
 
-Livro interativo de Natal com o jogo **Canhão de Natal** e ranking online.
-Feito em Flask, com banco PostgreSQL no Neon.
+Livro interativo em Flask, com nove capítulos/atividades e aventura integrada ao papel, sem iframe. O ranking usa PostgreSQL (Neon) ou SQLite local.
 
-## Estrutura
-
+## Executar
 ```
-app.py              # servidor Flask + API do ranking
-templates/          # index.html (livro) e jogo.html (jogo)
-static/             # css, js e imagens
-requirements.txt
-Procfile
-```
-
-## Rotas
-
-| Rota | O que faz |
-|---|---|
-| `/` | Livro interativo |
-| `/jogo` | Jogo (também aparece dentro do livro) |
-| `GET /api/ranking?limite=10` | Top do ranking |
-| `POST /api/partida` | Inicia uma partida (bilhete assinado) |
-| `POST /api/ranking` | Salva `{nome, pontos, bilhete}` |
-
-Cada partida só pode ser salva uma vez, e pontuações impossíveis para o tempo jogado são recusadas.
-
-## Variáveis de ambiente
-
-| Nome | Valor |
-|---|---|
-| `DATABASE_URL` | String de conexão do Neon (`postgresql://...`) |
-| `SECRET_KEY` | Qualquer texto longo e aleatório |
-
-Sem `DATABASE_URL`, o app usa um arquivo `natal.db` (SQLite) para testes locais.
-A tabela `ranking` é criada sozinha na primeira vez que o app sobe.
-
-## Rodar no computador
-
-```bash
 pip install -r requirements.txt
 python app.py
 ```
+Render: build `pip install -r requirements.txt`, start `gunicorn app:app`. Configure DATABASE_URL e SECRET_KEY. A tabela de ranking existente é preservada; pontuações antigas continuam visíveis, embora o novo jogo use outra escala.
 
-Abra http://127.0.0.1:5000
+## Estrutura
+- templates/index.html: livro, história e atividades.
+- templates/jogo.html: mesmo livro, aberto na aventura.
+- static/css/chronicle.css: estilo editorial responsivo.
+- static/js/book.js: navegação, interações e jogo Canvas.
+- static/css/style.css: estilos compartilhados das demais rotas.
+- app.py: rotas, API e persistência.
 
-## Deploy no Render
-
-- **Build command:** `pip install -r requirements.txt`
-- **Start command:** `gunicorn app:app`
-- Em *Environment*, adicione `DATABASE_URL` e `SECRET_KEY`.
+Rotas: /, /jogo, /ranking, /saude, GET /api/ranking, POST /api/partida e POST /api/ranking.

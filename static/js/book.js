@@ -1,244 +1,36 @@
-(() => {
-  // O livro é navegado por "página" (cada face): 0 = capa, 1 = verso da capa, ..., última = contracapa.
-  // No computador mostramos duas páginas por vez; no celular (body.single), uma só.
-  const leaves = Array.from(document.querySelectorAll('.leaf'));
-  const total = leaves.length;            // nº de folhas
-  const LAST = total * 2 - 1;             // índice da última página (contracapa)
-  const shift = document.getElementById('bookShift');
-  const prevBtn = document.getElementById('prevBtn');
-  const nextBtn = document.getElementById('nextBtn');
-  const menu = document.getElementById('menu');
-  const menuToggle = document.getElementById('menuToggle');
-  const menuButtons = Array.from(menu.querySelectorAll('[data-goto]'));
-  const pagerLabel = document.getElementById('pagerLabel');
-  const pagerDots = document.getElementById('pagerDots');
-  const swipeHint = document.getElementById('swipeHint');
-  const frame = document.getElementById('natalGame');
-  const GAME_PAGE = 8;
-  const STAGGER_MS = 140;
-  const FLIP_MS = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--flip-time')) * 1000 || 1200;
-  const mq = window.SINGLE_MQ || matchMedia('(max-width: 760px)');
-
-  const faces = leaves.flatMap((leaf) => [leaf.querySelector('.front'), leaf.querySelector('.back')]);
-  const titles = faces.map((f, i) => {
-    if (i === 0) return 'Capa';
-    if (i === LAST) return 'Contracapa';
-    const h = f.querySelector('h2');
-    return h ? h.textContent.replace(/[^\p{L}\p{N}\s:?!,.-]/gu, '').trim() : `Página ${i}`;
-  });
-
-  // Número no rodapé de cada página de papel
-  faces.forEach((f, i) => {
-    if (!f.classList.contains('page')) return;
-    const n = document.createElement('span');
-    n.className = 'folio';
-    n.textContent = i;
-    f.appendChild(n);
-  });
-
-  // Bolinhas de progresso
-  for (let i = 0; i <= LAST; i++) pagerDots.appendChild(document.createElement('i'));
-  const dots = Array.from(pagerDots.children);
-
-  let page = 0;     // página atual (no modo duplo: a da direita, ou a contracapa)
-  let spread = 0;   // nº de folhas viradas
-
-  const isSingle = () => document.body.classList.contains('single');
-  const spreadOf = (p) => (p % 2 === 0 ? p / 2 : (p + 1) / 2);
-  const restingZ = (i, flipped) => (flipped ? i + 1 : total - i);
-
-  function flipLeaf(i, flipped) {
-    const leaf = leaves[i];
-    clearTimeout(leaf._timer);
-    leaf.style.zIndex = 100 + restingZ(i, flipped);
-    leaf.classList.toggle('flipped', flipped);
-    leaf._timer = setTimeout(() => { leaf.style.zIndex = restingZ(i, flipped); }, FLIP_MS);
-  }
-
-  function setSpread(target) {
-    const from = spread;
-    if (target === from) return;
-    spread = target;
-    if (target > from) {
-      for (let i = from, n = 0; i < target; i++, n++) setTimeout(() => flipLeaf(i, true), n * STAGGER_MS);
-    } else {
-      for (let i = from - 1, n = 0; i >= target; i--, n++) setTimeout(() => flipLeaf(i, false), n * STAGGER_MS);
-    }
-  }
-
-  // No modo duplo, a "página atual" é sempre a da direita do par aberto
-  const normalize = (p) => (isSingle() ? p : Math.min(LAST, spreadOf(p) * 2 - (spreadOf(p) === total ? 1 : 0)));
-
-  function visiblePages() {
-    if (isSingle()) return [page];
-    if (spread === 0) return [0];
-    if (spread === total) return [LAST];
-    return [spread * 2 - 1, spread * 2];
-  }
-
-  function updateUI() {
-    let state;
-    if (isSingle()) state = page % 2 === 0 ? (page === 0 ? 'closed-front' : 'right') : (page === LAST ? 'closed-back' : 'left');
-    else state = spread === 0 ? 'closed-front' : spread === total ? 'closed-back' : 'open';
-    shift.dataset.state = state;
-
-    const vis = visiblePages();
-    prevBtn.disabled = vis[0] === 0;
-    nextBtn.disabled = vis[vis.length - 1] === LAST;
-    faces.forEach((f, i) => f.toggleAttribute('inert', !vis.includes(i)));
-
-    // Jogo só carrega quando a página dele está à vista (economiza bateria no celular)
-    if (vis.includes(GAME_PAGE)) { if (!frame.getAttribute('src')) frame.src = frame.dataset.src; }
-    else if (frame.getAttribute('src')) frame.removeAttribute('src');
-
-    const top = vis[vis.length - 1];
-    let activeBtn = null;
-    menuButtons.forEach((b) => { if (Number(b.dataset.goto) <= top) activeBtn = b; });
-    menuButtons.forEach((b) => b.classList.toggle('active', b === activeBtn));
-
-    pagerLabel.textContent = vis.length === 2 ? `Páginas ${vis[0]}–${vis[1]}` : (top === 0 || top === LAST ? titles[top] : `Página ${top} de ${LAST - 1}`);
-    dots.forEach((d, i) => d.classList.toggle('on', vis.includes(i)));
-  }
-
-  // Endereço de cada página (#pagina-3, #jogo...): dá para recarregar ou mandar o link de um capítulo
-  const ALIASES = { capa: 0, indice: 2, historia: 3, simbolos: 4, 'papai-noel': 5, curiosidades: 6, mundo: 7, jogo: 8, palavras: 9, mensagem: 10, fim: LAST };
-  function pageFromHash() {
-    const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
-    if (h in ALIASES) return ALIASES[h];
-    const m = /^pagina-(\d+)$/.exec(h);
-    return m ? Number(m[1]) : null;
-  }
-  function writeHash() {
-    const url = page === 0 ? location.pathname + location.search : `#pagina-${page}`;
-    try { history.replaceState(null, '', url); } catch (e) { /* ignore */ }
-  }
-
-  function goTo(target, { instant = false } = {}) {
-    target = normalize(Math.max(0, Math.min(LAST, target)));
-    if (target === page && spreadOf(target) === spread) return;
-    page = target;
-    if (instant) {
-      // abre direto na página pedida, sem animar todas as folhas
-      document.body.classList.add('no-anim');
-      spread = spreadOf(page);
-      leaves.forEach((leaf, i) => { leaf.classList.toggle('flipped', i < spread); leaf.style.zIndex = restingZ(i, i < spread); });
-      requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('no-anim')));
-    } else {
-      setSpread(spreadOf(page));
-    }
-    updateUI();
-    writeHash();
-    hideHint();
-  }
-
-  const step = (dir) => {
-    if (isSingle()) return goTo(page + dir);
-    // modo duplo: avança/volta um par de páginas
-    goTo(Math.max(0, Math.min(total, spread + dir)) * 2);
-  };
-
-  // Clique/toque na página
-  leaves.forEach((leaf, i) => {
-    leaf.style.zIndex = restingZ(i, false);
-    leaf.addEventListener('click', (e) => {
-      if (e.target.closest('button, a, iframe, input')) return;
-      if (isSingle()) {
-        const r = leaf.getBoundingClientRect();
-        // tocar no terço esquerdo volta; no resto, avança
-        step(e.clientX - r.left < r.width * 0.3 && page > 0 ? -1 : 1);
-      } else {
-        goTo(leaf.classList.contains('flipped') ? i * 2 : (i + 1) * 2);
-      }
-    });
-  });
-
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-goto]');
-    if (!btn) return;
-    goTo(Number(btn.dataset.goto));
-    closeMenu();
-  });
-
-  prevBtn.addEventListener('click', () => step(-1));
-  nextBtn.addEventListener('click', () => step(1));
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') step(1);
-    else if (e.key === 'ArrowLeft') step(-1);
-    else if (e.key === 'Home') goTo(0);
-    else if (e.key === 'End') goTo(LAST);
-    else if (e.key === 'Escape') closeMenu();
-  });
-
-  // Arrastar o dedo (só gestos mais horizontais que verticais, para não atrapalhar a rolagem)
-  let t0 = null;
-  document.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || (e.target.closest && e.target.closest('.menu'))) { t0 = null; return; }
-    t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
-  }, { passive: true });
-  document.addEventListener('touchend', (e) => {
-    if (!t0) return;
-    const dx = e.changedTouches[0].clientX - t0.x;
-    const dy = e.changedTouches[0].clientY - t0.y;
-    const fast = Date.now() - t0.t < 600;
-    t0 = null;
-    if (Math.abs(dx) > (fast ? 40 : 70) && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1);
-  }, { passive: true });
-
-  // Menu
-  function closeMenu() {
-    menu.classList.remove('open');
-    menuToggle.setAttribute('aria-expanded', 'false');
-  }
-  menuToggle.addEventListener('click', () => {
-    const open = menu.classList.toggle('open');
-    menuToggle.setAttribute('aria-expanded', String(open));
-  });
-  document.addEventListener('pointerdown', (e) => {
-    if (menu.classList.contains('open') && !e.target.closest('.menu, .menu-toggle')) closeMenu();
-  });
-
-  // Dica de arrastar (só no celular, só na primeira visita)
-  let hintTimer = null;
-  function hideHint() { swipeHint.classList.remove('show'); clearTimeout(hintTimer); }
-  try {
-    if (isSingle() && !localStorage.getItem('natalDicaVista')) {
-      setTimeout(() => { if (page === 0) swipeHint.classList.add('show'); }, 900);
-      hintTimer = setTimeout(hideHint, 6500);
-      localStorage.setItem('natalDicaVista', '1');
-    }
-  } catch (e) { /* armazenamento indisponível */ }
-
-  // Girar o celular / redimensionar troca entre uma e duas páginas
-  mq.addEventListener('change', () => {
-    document.body.classList.toggle('single', mq.matches);
-    page = normalize(page);
-    setSpread(spreadOf(page));
-    updateUI();
-  });
-
-  // Compartilhar
-  const shareBtn = document.getElementById('shareBtn');
-  const shareFeedback = document.getElementById('shareFeedback');
-  if (shareBtn) shareBtn.addEventListener('click', async () => {
-    const data = {
-      title: 'O que é o Natal? 🎄',
-      text: 'Olha que legal este livro de Natal da Paróquia Santo Antônio do Limão, com um jogo no final!',
-      url: location.origin + '/',
-    };
-    try {
-      if (navigator.share) { await navigator.share(data); return; }
-      await navigator.clipboard.writeText(`${data.text} ${data.url}`);
-      shareFeedback.textContent = 'Link copiado! Agora é só colar no WhatsApp. 💚';
-    } catch (e) {
-      if (e && e.name === 'AbortError') return;
-      window.open(`https://wa.me/?text=${encodeURIComponent(`${data.text} ${data.url}`)}`, '_blank', 'noopener');
-    }
-  });
-
-  window.addEventListener('hashchange', () => { const p = pageFromHash(); if (p !== null) goTo(p); });
-
-  updateUI();
-  const startPage = pageFromHash();
-  if (startPage) goTo(startPage, { instant: true });
+(()=>{'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], pages=$$('.spread'), select=$('#chapters');let page=0,audio=null,sound=false;
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+function tone(freq=523){if(!sound)return;try{audio ||= new (window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.06,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.22);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.24)}catch{}}
+$('#sound').onclick=()=>{sound=!sound;$('#sound').setAttribute('aria-pressed',String(sound));$('#sound').textContent=sound?'♫ Som ligado':'♫ Som';tone()};
+pages.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(i?i+' · ':'')+p.dataset.title;select.append(o)});
+function navigate(i,scroll=true){i=Math.max(0,Math.min(pages.length-1,Number(i)||0));if(page!==i&&running)pause();page=i;pages.forEach((p,n)=>{p.classList.toggle('active',n===i);p.inert=n!==i});select.value=i;$('#prev').disabled=i===0;$('#next').disabled=i===pages.length-1;$('#pageLabel').textContent=i===0?'Capa':i+' / '+(pages.length-1)+' · '+pages[i].dataset.title;$('#progress').value=i;store.set('natal-page',pages[i].id);try{history.replaceState(null,'','#'+pages[i].id)}catch{}if(scroll)$('#main').scrollIntoView({block:'start',behavior:'instant'});}
+document.body.classList.add('js-ready');select.onchange=()=>navigate(select.value);$('#prev').onclick=()=>navigate(page-1);$('#next').onclick=()=>navigate(page+1);$$('[data-next]').forEach(b=>b.onclick=()=>navigate(page+1));$$('[data-goto]').forEach(b=>b.onclick=()=>navigate(b.dataset.goto));
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,button,canvas')||running)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();navigate(page+(e.key==='ArrowRight'?1:-1))}});
+let touch=null;$('#volume').addEventListener('touchstart',e=>{if(e.target.closest('button,canvas,input,select,a'))return;touch=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});$('#volume').addEventListener('touchend',e=>{if(!touch)return;let dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];touch=null;if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.5)navigate(page+(dx<0?1:-1))},{passive:true});$('#volume').addEventListener('touchcancel',()=>touch=null);
+const candles=['Esperança: confie nas promessas de Deus.','Paz: procure reconciliar-se com alguém.','Alegria: agradeça pelos pequenos presentes da vida.','Amor: faça um gesto concreto de caridade.'];$$('[data-candle]').forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed','true');$('#candleText').textContent=candles[+b.dataset.candle];tone(440+100*+b.dataset.candle)});
+let stop=0;const stops=['Maria e José partem de Nazaré. Agora siga pelo caminho.','A viagem continua. Procure Belém.','Chegaram a Belém! A história continua na próxima página.'];$$('[data-stop]').forEach(b=>b.onclick=()=>{if(+b.dataset.stop!==stop){$('#mapText').textContent='Siga as pistas na ordem: '+(stop+1)+'.';return}$('#mapText').textContent=stops[stop];b.disabled=true;stop++;tone();if(stop===3)setTimeout(()=>{stop=0;$$('[data-stop]').forEach(x=>x.disabled=false)},1500)});
+for(const [name,target] of [['figure','figureText'],['gift','giftText'],['orn','ornText'],['country','countryText']])$$('[data-'+name+']').forEach(b=>b.onclick=()=>{$('#'+target).textContent=b.dataset[name];b.setAttribute('aria-pressed','true');tone()});
+$$('[data-choice]').forEach(group=>group.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed','false');b.onclick=()=>{group.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));group.parentElement.querySelector('[data-feedback]').textContent='Sua escolha: '+b.dataset.answer+'.';store.set('natal-'+group.dataset.choice,b.dataset.answer);tone()};if(store.get('natal-'+group.dataset.choice)===b.dataset.answer)b.click()}));
+$('#share').onclick=async()=>{const url=location.origin+location.pathname.replace(/\/jogo$/,'/');try{if(navigator.share)await navigator.share({title:'O que é o Natal?',url});else{await navigator.clipboard.writeText(url);$('#shareText').textContent='Link copiado!'}}catch{$('#shareText').textContent=url}};
+const canvas=$('#game'),ctx=canvas.getContext('2d'),W=480,H=560;
+const questions=[['Onde Jesus nasceu?',['Nazaré','Belém','Roma'],1],['Quem anunciou a Maria o nascimento de Jesus?',['Gabriel','Pedro','José'],0],['Quem visitou Jesus após o anúncio dos anjos?',['Soldados','Pescadores','Pastores'],2],['Quais presentes os magos ofereceram?',['Ouro, incenso e mirra','Pão e vinho','Prata e trigo'],0],['Qual é o centro do Natal cristão?',['Os enfeites','O nascimento de Jesus','A neve'],1]];
+let running=false,phase='idle',score=0,lives=3,wave=1,collected=0,x=W/2,objects=[],last=0,spawn=0,raf=0,keys=new Set(),ticket=null,session=0;
+const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#163b49');sky.addColorStop(.65,'#345d60');sky.addColorStop(1,'#b8a272');
+const background=Array.from({length:65},(_,i)=>({x:(i*137.51)%W,y:(i*73.37)%420,r:1+(i%3)*.45}));
+function star(px,py,r){ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.45:r;ctx[i?'lineTo':'moveTo'](px+Math.cos(a)*rr,py+Math.sin(a)*rr)}ctx.closePath();ctx.fill()}
+function paint(){ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);ctx.fillStyle='#e9d6a7';background.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()});ctx.fillStyle='#71816e';ctx.beginPath();ctx.moveTo(0,440);ctx.quadraticCurveTo(120,350,240,430);ctx.quadraticCurveTo(390,365,480,440);ctx.lineTo(480,H);ctx.lineTo(0,H);ctx.fill();ctx.fillStyle='#514e3c';for(let i=0;i<9;i++){let bx=i*55,by=450-(i*19)%40;ctx.fillRect(bx,by,42,70);ctx.beginPath();ctx.moveTo(bx-4,by);ctx.lineTo(bx+21,by-23);ctx.lineTo(bx+46,by);ctx.fill();ctx.fillStyle='#e1bb71';ctx.fillRect(bx+15,by+15,9,13);ctx.fillStyle='#514e3c'}ctx.fillStyle='#b59b66';ctx.fillRect(0,515,W,45);for(const ob of objects){if(ob.cloud){ctx.fillStyle='#8ca0a0';for(let i=-1;i<=1;i++){ctx.beginPath();ctx.ellipse(ob.x+i*11,ob.y+(i===0?-4:3),13,10,0,0,7);ctx.fill()}}else{ctx.fillStyle='#ffdc7b';ctx.shadowColor='#ffdc7b';ctx.shadowBlur=12;star(ob.x,ob.y,14);ctx.shadowBlur=0}}ctx.fillStyle='#f7d782';ctx.shadowColor='#ffd56b';ctx.shadowBlur=22;ctx.fillRect(x-12,490,24,26);ctx.shadowBlur=0;ctx.strokeStyle='#664725';ctx.lineWidth=4;ctx.strokeRect(x-12,490,24,26);ctx.beginPath();ctx.arc(x,490,9,Math.PI,0);ctx.stroke();ctx.fillStyle='#674925';ctx.fillRect(x-16,514,32,5)}
+function hud(){$('#score').textContent=score;$('#lives').textContent=lives;$('#wave').textContent=wave+'/5'}
+function frame(t){if(!running)return;const dt=Math.min(.04,(t-last)/1000||0);last=t;if(keys.has('ArrowLeft'))x-=260*dt;if(keys.has('ArrowRight'))x+=260*dt;x=Math.max(20,Math.min(W-20,x));spawn+=dt;if(spawn>Math.max(.38,.85-wave*.08)){spawn=0;objects.push({x:20+Math.random()*(W-40),y:-20,cloud:Math.random()<.19+wave*.025,speed:100+wave*28+Math.random()*35})}for(let i=objects.length-1;i>=0;i--){const o=objects[i];o.y+=o.speed*dt;if(o.y>475&&o.y<525&&Math.abs(o.x-x)<31){objects.splice(i,1);if(o.cloud){lives--;tone(180)}else{score+=10;collected++;tone(660)}hud();if(lives<=0){finish(false);return}if(collected>=6+wave){quiz();return}}else if(o.y>H+20)objects.splice(i,1)}paint();raf=requestAnimationFrame(frame)}
+function launch(){phase='playing';running=true;last=performance.now();keys.clear();$('#begin').textContent='Pausar';$('#gameStatus').textContent='Recolha '+(6+wave)+' estrelas nesta etapa.';cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
+function pause(){if(!running)return;running=false;phase='paused';cancelAnimationFrame(raf);keys.clear();$('#begin').textContent='Continuar aventura';$('#gameStatus').textContent='A aventura está pausada.'}
+function quiz(){running=false;cancelAnimationFrame(raf);phase='quiz';objects=[];paint();$('#begin').disabled=true;$('#quiz').hidden=false;const [q,opts,correct]=questions[wave-1];$('#question').textContent=q;const list=$('#answers');list.replaceChildren();opts.forEach((opt,i)=>{const b=document.createElement('button');b.type='button';b.textContent=opt;b.onclick=()=>{if(phase!=='quiz')return;$('#quiz').hidden=true;$('#begin').disabled=false;if(i===correct){score+=50;tone(880)}else{lives--;tone(220)}hud();if(lives<=0||wave===5){finish(lives>0);return}wave++;collected=0;spawn=0;hud();launch();$('#gameStatus').textContent=i===correct?'Resposta certa! Continue.':'A resposta era '+opts[correct]+'. Continue!'};list.append(b)})}
+function finish(win){running=false;cancelAnimationFrame(raf);phase='ended';$('#quiz').hidden=true;$('#begin').disabled=false;$('#begin').textContent='Jogar novamente';$('#gameStatus').textContent=(win?'Você iluminou o caminho até Belém!':'Sua luz se apagou. Tente novamente!')+' Pontuação: '+score+'.';$('#saveform').hidden=!ticket;paint()}
+async function start(){const current=++session;score=0;lives=3;wave=1;collected=0;objects=[];spawn=0;x=W/2;ticket=null;$('#saveform').hidden=true;$('#savefeedback').textContent='';$('#quiz').hidden=true;$('#saveform button').disabled=false;hud();launch();try{const response=await fetch('/api/partida',{method:'POST'});if(!response.ok)throw Error();const data=await response.json();if(current===session){ticket=data.bilhete;if(phase==='ended')$('#saveform').hidden=false}}catch{if(current===session)$('#savefeedback').textContent='Ranking indisponível; você pode jogar normalmente.'}}
+$('#begin').onclick=()=>{if(running)pause();else if(phase==='paused')launch();else if(phase!=='quiz')start()};
+function move(e){const r=canvas.getBoundingClientRect();x=Math.max(20,Math.min(W-20,(e.clientX-r.left)*W/r.width));if(!running)paint()}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);move(e)});canvas.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')move(e)});document.addEventListener('keydown',e=>{if(running&&['ArrowLeft','ArrowRight'].includes(e.key)&&!e.target.closest('input,select')){e.preventDefault();keys.add(e.key)}});document.addEventListener('keyup',e=>keys.delete(e.key));window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+for(const [id,key] of [['left','ArrowLeft'],['right','ArrowRight']]){const b=$('#'+id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(key);b.onclick=()=>{x=Math.max(20,Math.min(W-20,x+(key==='ArrowLeft'?-35:35)));paint()}}
+$('#saveform').onsubmit=async e=>{e.preventDefault();if(!ticket||phase!=='ended')return;const btn=$('#saveform button'),s=session;btn.disabled=true;try{const r=await fetch('/api/ranking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nome:$('#playername').value,pontos:score,bilhete:ticket})});const d=await r.json();if(s!==session)return;if(!r.ok)throw Error(d.erro||'Não foi possível salvar.');$('#savefeedback').textContent='Pontuação salva! Posição: '+d.posicao;$('#saveform').hidden=true;ticket=null}catch(err){if(s===session){$('#savefeedback').textContent=err.message;btn.disabled=false}}};
+const aliases={indice:'advento','papai-noel':'simbolos',curiosidades:'simbolos',palavras:'mensagem',fim:'mensagem','pagina-8':'jogo','pagina-3':'historia'};function initial(){const hash=location.hash.slice(1);const id=aliases[hash]||hash||(location.pathname.endsWith('/jogo')?'jogo':'capa');return Math.max(0,pages.findIndex(p=>p.id===id))}window.addEventListener('hashchange',()=>navigate(initial(),false));paint();hud();navigate(initial(),false);
 })();
