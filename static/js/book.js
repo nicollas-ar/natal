@@ -82,8 +82,8 @@
     pages.forEach((spread, s) => {
       const pp = papers(spread);
       if (!compact.matches || pp.length < 2) return views.push({ s, el: spread });
-      const ordem = spread.classList.contains('texto-primeiro') ? pp : [pp[1], pp[0]];
-      ordem.forEach((el) => views.push({ s, el }));
+      // texto (explicação) primeiro, depois o desenho/atividade
+      pp.forEach((el) => views.push({ s, el }));
     });
   }
 
@@ -312,6 +312,9 @@
     // a mensagem final do jogo fica na folha da ilustração
     if (pages[s].id === 'mensagem' && !$('#letterScore').hidden)
       i = Math.max(i, views.findIndex((v) => v.s === s && v.el.classList?.contains('final-art')));
+    // voltar ao jogo depois da partida: direto para a folha do jogo
+    if (pages[s].id === 'jogo' && !$('#fimJogo').hidden)
+      i = Math.max(i, views.findIndex((v) => v.s === s && v.el.classList?.contains('game-paper')));
     goView(i, animate);
   }
   const navigate = goSpread;

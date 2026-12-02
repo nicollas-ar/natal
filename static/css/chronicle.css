@@ -233,7 +233,6 @@ body.com-dialogo{overflow:hidden}
   .chronicle .readerbar label{display:flex;align-items:center;gap:6px;flex:1;justify-content:flex-end;min-width:0}
   .chronicle .readerbar label select{flex:1;max-width:220px}
   /* desenho primeiro, texto depois: a criança vê a cena e já pode tocar */
-  .chronicle .spread:not(.texto-primeiro)>.art{order:-1;border-top:0;border-bottom:1px dashed #bca77c}
   .chronicle .spread>.paper{padding:22px 18px 34px}
   .chronicle .game-spread>.game-paper{padding:14px 12px 30px}
   .chronicle .paper h2{font-size:clamp(30px,9vw,38px)}
