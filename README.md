@@ -78,6 +78,19 @@ Na história **A caixinha de balas**, um Krampus leva a caixinha do dinheiro e d
 A **Manuela**, devota de Nossa Senhora de Fátima, cuida do cantinho de oração ao lado do palco. Em **As rosas de Fátima**, você acha
 5 rosas brancas, convence o Danilo de que ela não é "pequena demais" e ela puxa a Ave-Maria com o grupo.
 
+### Novas construções e minigames
+Os prédios novos procuram sozinhos um lugar livre no mapa (sem árvores nem outras construções) e entram na colisão e no minimapa.
+Perto de cada um aparece um botão de ação (tecla G no PC).
+- **Capela de São José**: igreja com torre, vitrais, bancos e imagem de São José. Tocar o sino devolve 40 de energia e deixa os Krampus por perto tontos (recarrega em 60 s).
+- **Ringue do Ronaldo**: *Treino de reflexo* (acertar 10 alvos que acendem, em 25 s) e *Guerra de neve* contra o Ronaldo (5 acertos antes de levar 3 bolas).
+- **Ateliê do Denis**: *Prova de figurinos*: escolher o look de três personagens da peça; vale até 3 estrelas.
+- **Lago congelado**: no gelo o movimento escorrega; *Desafio do gelo*: pegar 8 flocos em 35 s.
+Durante os minigames os Krampus ficam parados e não há eventos aleatórios. Os recordes ficam salvos no navegador.
+
+### Ronaldo e Denis
+- **A força de José** (Ronaldo): o lutador de cara brava que apanhava na escola, brigou para defender o irmão e tem medo de não merecer fazer o São José na peça. Treino, guerra de neve e conversa na capela.
+- **Os figurinos do Denis** (Denis): desenhou todos os figurinos da peça, mas esconde por causa do pai. Prova de figurinos, caderno de desenhos perdido e a decisão de contar ou assinar.
+
 ### Histórias dos personagens
 Personagens com algo para contar ganham um losango azul na cabeça; perto deles aparece o botão **Conversar com…** (tecla C no PC).
 As cenas têm **escolhas** que mudam falas, o diário e o final. O progresso fica salvo neste navegador e aparece no menu em **Personagens**.

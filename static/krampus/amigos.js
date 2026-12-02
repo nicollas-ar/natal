@@ -101,9 +101,10 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
   }
   // cordão com cruz de madeira (Nicollas)
   if (cfg.cruz) {
-    tube(model, 0x4a2e1f, [[-.15, 2.43, .1], [-.2, 2.25, .24], [-.07, 1.98, .29], [0, 1.9, .3], [.07, 1.98, .29], [.2, 2.25, .24], [.15, 2.43, .1]], .008);
-    mesh(new T.BoxGeometry(.06, .3, .025), 0x8a3b22, model, 0, 1.76, .31);
-    mesh(new T.BoxGeometry(.2, .055, .025), 0x8a3b22, model, 0, 1.82, .31);
+    const corda = cfg.corda || 0x4a2e1f, cruz = cfg.cruzCor || 0x8a3b22;
+    tube(model, corda, [[-.15, 2.43, .1], [-.2, 2.25, .24], [-.07, 1.98, .29], [0, 1.9, .3], [.07, 1.98, .29], [.2, 2.25, .24], [.15, 2.43, .1]], .008);
+    mesh(new T.BoxGeometry(.06, .3, .025), cruz, model, 0, 1.76, .31);
+    mesh(new T.BoxGeometry(.2, .055, .025), cruz, model, 0, 1.82, .31);
     ell(model, 0xb0a27a, 0, 1.82, .326, .028, .028, .008, LOW);
   }
   // colar prateado (Manuela)
@@ -152,11 +153,13 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
       if (cfg.punho) limb(a, SHIRT, [s * .13, -.835, .025], [s * .13, -.85, .025], .114 * k, .114 * k);
     } else {
       limb(a, SHIRT2, [s * .1, -.3, 0], [s * .12, -.35, 0], .158 * k, .158 * k);
+      if (cfg.listras) for (const [y, c] of [[-.2, cfg.listras[0]], [-.25, cfg.listras[1]]]) limb(a, c, [s * .085, y, 0], [s * .09, y - .03, 0], .175 * k, .172 * k);
       limb(a, SKIN, [s * .12, -.33, 0], [s * .14, -.58, 0], .125 * k, .105 * k);
       ell(a, SKIN, s * .14, -.58, 0, .105 * k, .12, .105 * k);
       limb(a, SKIN, [s * .14, -.57, 0], [s * .13, -.94, .025], .1 * k, .068);
     }
     ell(a, SKIN, s * .13, -1.02, .026, .086, .132, .064);
+    if (cfg.pulseira && s > 0) limb(a, cfg.pulseira, [s * .13, -.9, .025], [s * .13, -.95, .025], .085, .085);
     for (let j = 0; j < 4; j++) ell(a, SKIN, s * .13 + (j - 1.5) * .036, -1.095 - (1 - Math.abs(j - 1.5) / 2) * .018, .03, .022, .065, .026, LOW);
     ell(a, SKIN, s * .058, -1.0, .065, .029, .067, .032, LOW).rotation.z = -s * .4;
     arms.push({a, s});
@@ -279,6 +282,14 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
   }
 
   bake(model); bake(head);
+  if (cfg.texto) {
+    const {linhas, cor, fonte, y, w, h} = cfg.texto, c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const q = c.getContext('2d'); q.fillStyle = cor; q.textAlign = 'center';
+    linhas.forEach((l, i) => { q.font = fonte[i]; q.fillText(l, 256, 110 + i * 110); });
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+    const pl = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({map: tx, transparent: true, alphaTest: .05, roughness: .8}));
+    pl.position.set(0, y, .3 + G * .05); model.add(pl);
+  }
   if (estampa) { estampa.logo.position.set(-.2, 2.12, .262); estampa.desenho.position.set(.05, 1.68, .292); model.add(estampa.logo, estampa.desenho); }
   for (const {a} of arms) bake(a);
   for (const {l} of legs) bake(l);
@@ -292,6 +303,8 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
       correr: [[.35, .7 * Math.sin(t * 9)], [.35, -.7 * Math.sin(t * 9)], .05],
       chutar: [[.6, -.3], [.6, .3], .08], embaixadinha: [[.45, .1], [.45, -.1], .22],
       sentado: [[.2, -.45], [.2, -.45], .1],
+      soco: [[.3, -1.45 * Math.max(0, Math.sin(t * 9))], [.3, -1.45 * Math.max(0, Math.sin(t * 9 + Math.PI))], .05],
+      guarda: [[.45, -1.1], [.45, -1.25], .12],
       digita: [[.35, -.95 + .06 * Math.sin(t * 14)], [.35, -.95 + .06 * Math.sin(t * 14 + 1.7)], .3],
     }[pose] || [[.13, 0], [.13, 0], 0];
     arms.forEach(({a, s}, i) => {
@@ -343,6 +356,24 @@ export function criarManuela() {
     oculos: {cor: 0x6b3f25, redondo: true},
     cores: {SKIN: 0xe9c3a6, WARM: 0xdcae92, LIP: 0xc98a86, HAIR: 0x4a2e1c, HAIR2: 0x352013, BEARD: 0x4a2e1c,
       SHIRT: 0x5a2d91, SHIRT2: 0x4a237a, PANTS: 0x1c1d22, SHOE: 0x1c1d22, SOLE: 0x9a9a9a},
+  });
+}
+
+export function criarRonaldo() {
+  return criarRapaz({
+    gordo: .35, camisa: 'camiseta', cabelo: 'cacheado', barbaCheia: true, pulseira: 0xff7a3d, seed: 41, colar: false,
+    texto: {linhas: ['São José'], cor: '#e8c04a', fonte: ['bold italic 92px "UnifrakturMaguntia", "Old English Text MT", Georgia, serif'], y: 1.98, w: .6, h: .3},
+    cores: {SKIN: 0xa77555, WARM: 0x98664a, LIP: 0x9c5e57, HAIR: 0x110d0b, HAIR2: 0x1e1612, BEARD: 0x15100d,
+      SHIRT: 0x16171b, SHIRT2: 0x0f1013, PANTS: 0xa9b9cf, SHOE: 0x1c1d22, SOLE: 0xb5b3ad},
+  });
+}
+export function criarDenis() {
+  return criarRapaz({
+    gordo: 0, camisa: 'camiseta', cabelo: 'cacheadoLongo', barba: true, cruz: true, corda: 0xeeeeea, cruzCor: 0xa9adb3, seed: 58,
+    oculos: {cor: 0x2a1a12, redondo: true}, listras: [0xf2b330, 0xffffff],
+    texto: {linhas: ['DENIS', '25'], cor: '#ffffff', fonte: ['900 84px Arial, sans-serif', '900 120px Arial, sans-serif'], y: 1.58, w: .5, h: .38},
+    cores: {SKIN: 0xd9a888, WARM: 0xca9478, LIP: 0xb97070, HAIR: 0x0e0c0b, HAIR2: 0x1b1614, BEARD: 0x2a1f1a,
+      SHIRT: 0xd7262e, SHIRT2: 0xb81e25, PANTS: 0x2c3240, SHOE: 0xf1f1f1, SOLE: 0xcfcfcf},
   });
 }
 

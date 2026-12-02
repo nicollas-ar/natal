@@ -3,7 +3,8 @@
 // enfeites escondidos, conquistas e conversas dos jovens.
 // O jogo principal (jogos/krampus.html) passa em `c` tudo o que este módulo precisa.
 
-import {criarRuan, criarHenrique, criarNicollas, criarThabata, criarMaria, criarManuela, criarBola} from './amigos.js?v=20261202c';
+import {criarRuan, criarHenrique, criarNicollas, criarThabata, criarMaria, criarManuela, criarRonaldo, criarDenis, criarBola} from './amigos.js?v=20261202d';
+import {mergeParts} from './geometry.js';
 
 export function criarAventuras(c) {
   const {T, scene, cam, mesh, shape, glow, glowTex, particles, sound, notice, earn, spot, V3, jogo,
@@ -94,6 +95,11 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     {id: 'cartas', nome: 'Carteiro do Polo Norte', desc: 'Leia 3 cartinhas perdidas.'},
     {id: 'enfeites', nome: 'Árvore completa', desc: 'Encontre os 12 enfeites escondidos.'},
     {id: 'craque', nome: 'Craque do campinho', desc: 'Faça 10 gols no campinho do Henrique.'},
+    {id: 'reflexo', nome: 'Reflexo de lutador', desc: 'Complete o treino de reflexo do Ronaldo.'},
+    {id: 'neve', nome: 'Rei da guerra de neve', desc: 'Vença o Ronaldo na guerra de bolas de neve.'},
+    {id: 'estilista', nome: 'Olho de estilista', desc: 'Ganhe 3 estrelas na prova de figurinos do Denis.'},
+    {id: 'patinador', nome: 'Patins de ouro', desc: 'Pegue os 8 flocos do desafio do lago congelado.'},
+    {id: 'sino', nome: 'Toque de Natal', desc: 'Toque o sino da Capela de São José.'},
     {id: 'historias', nome: 'Bom de conversa', desc: 'Complete as histórias de todos os personagens.'},
   ];
   let toastTimer = 0;
@@ -731,7 +737,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
       eventoHud.hidden = !txt; eventoHud.textContent = txt + ' · ' + Math.ceil(evento.t) + 's';
       return;
     }
-    if (protegido || rei || jogo.wave < 1) return;
+    if (protegido || rei || mini || jogo.wave < 1) return;
     proxEvento -= dt;
     if (proxEvento > 0) return;
     const ids = Object.keys(EVENTOS).filter(id => id !== ultimoEvento);
@@ -1015,6 +1021,428 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     }
   }
 
+  // ------------------------------------------------------------------ novas construções, Ronaldo, Denis e minigames
+  // Capela de São José (sino que protege a vila), ringue do Ronaldo (treino de reflexo e guerra de neve),
+  // ateliê do Denis (prova de figurinos) e lago congelado (patinação e desafio do gelo).
+  const recordes = ler('natal3d-mini-v1', {});
+  const salvarRec = () => gravar('natal3d-mini-v1', recordes);
+  function assar(grupo) {   // funde as peças estáticas sem textura numa malha só (poucas chamadas de desenho no celular)
+    grupo.updateMatrixWorld(true);
+    const inv = new T.Matrix4().copy(grupo.matrixWorld).invert(), partes = [];
+    grupo.traverse(o => {
+      const m = o.material;
+      if (o.isMesh && !o.userData.vivo && m?.isMeshStandardMaterial && !m.map && !m.transparent && !(m.emissive && m.emissive.getHex())) partes.push(o);
+    });
+    if (partes.length < 2) return;
+    const lista = partes.map(o => ({geometry: o.geometry.index ? o.geometry : o.geometry.toNonIndexed(), matrix: new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), color: o.material.color, useColors: false}));
+    partes.forEach(o => o.removeFromParent());
+    const malha = new T.Mesh(mergeParts(lista), new T.MeshStandardMaterial({vertexColors: true, roughness: .85}));
+    malha.castShadow = malha.receiveShadow = true; grupo.add(malha);
+  }
+  const vivo = o => { o.userData.vivo = true; return o; };
+  function placaTexto(texto, w, h, fundo = '#163447', cor = '#ffe5a6', borda = '#efca81') {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * h / w);
+    const q = cv.getContext('2d'); q.fillStyle = fundo; q.fillRect(0, 0, cv.width, cv.height);
+    q.strokeStyle = borda; q.lineWidth = 8; q.strokeRect(5, 5, cv.width - 10, cv.height - 10);
+    q.fillStyle = cor; q.font = `bold ${Math.round(cv.height * .42)}px Georgia`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(texto, 256, cv.height / 2);
+    const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;
+    return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: tx, toneMapped: false}));
+  }
+  // lugares já ocupados (o que este arquivo construiu e não entrou na grade de colisão)
+  const reservados = [];
+  const reservar = (x, z, mx, mz = mx) => reservados.push({x1: x - mx, x2: x + mx, z1: z - mz, z2: z + mz});
+  reservar(CAMPO.x, CAMPO.z, CAMPO.meiaL + 1.8, CAMPO.meioC + 1.2); reservar(BARRACA.x, BARRACA.z, 2.2); reservar(S.x, S.z, 6.5);
+  reservar(D.x, D.z, 3.5); reservar(8, -8, 3.8); reservar(THA_ARVORE.x, THA_ARVORE.z, 1.5); reservar(0, 0, 4.5); reservar(PORTAO.x, PORTAO.z, 3);
+  for (const j of jovens) reservar(j.casa.x, j.casa.z, 2.2);
+  for (const n of questNPCs) reservar(n.position.x, n.position.z, 2);
+  for (const e of ENFEITES) reservar(e.x, e.z, 1.5);
+  function areaLivre(cx, cz, w, d) {
+    if (Math.abs(cx) + w / 2 > 42.5 || Math.abs(cz) + d / 2 > 42.5) return false;
+    for (const r of reservados) if (cx + w / 2 + 1.2 > r.x1 && cx - w / 2 - 1.2 < r.x2 && cz + d / 2 + 1.2 > r.z1 && cz - d / 2 - 1.2 < r.z2) return false;
+    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) {
+      const x = cx - w / 2 + w * i / 6, z = cz - d / 2 + d * j / 6;
+      if (!safe(x, z, .6) || blockedForEnemy(x, z, .6)) return false;
+    }
+    return true;
+  }
+  function acharLugar(cands, w, d) {
+    for (const [x, z] of cands) for (const [ox, oz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [3, 3], [-3, -3], [3, -3], [-3, 3], [5, 0], [0, 5], [-5, 0], [0, -5]])
+      if (areaLivre(x + ox, z + oz, w, d)) { reservar(x + ox, z + oz, w / 2, d / 2); return {x: x + ox, z: z + oz}; }
+    return null;
+  }
+  const paredes = [], postes = [], predios = [];
+  function parede(g, x, z, w, d, h, cor) {   // x, z relativos ao grupo (sem rotação)
+    mesh(shape(T.BoxGeometry, w, h, d), cor, x, h / 2, z, g);
+    paredes.push({x: g.position.x + x, z: g.position.z + z, w, d, height: h});
+  }
+  // casinha retangular com porta no lado virado para o centro da vila (eixo z)
+  function casa(g, w, d, h, cor, porta, corTelhado, larguraPorta = 2.2) {
+    const pz = porta * d / 2;
+    parede(g, 0, -pz, w, .3, h, cor);
+    for (const s of [-1, 1]) parede(g, s * w / 2, 0, .3, d, h, cor);
+    const lado = (w - larguraPorta) / 2;
+    for (const s of [-1, 1]) parede(g, s * (larguraPorta / 2 + lado / 2), pz, lado, .3, h, cor);
+    mesh(shape(T.BoxGeometry, larguraPorta + .3, .5, .32), cor, 0, h - .25, pz, g);
+    const t = mesh(shape(T.ConeGeometry, 1, 1, 4), corTelhado, 0, h + 1.3, 0, g); t.rotation.y = Math.PI / 4; t.scale.set(w * .76, 2.6, d * .76);
+    mesh(shape(T.BoxGeometry, w + .5, .2, d + .5), 0xe9f4ff, 0, h + .05, 0, g);
+    mesh(shape(T.BoxGeometry, w - .2, .05, d - .2), 0x9a7a62, 0, .03, 0, g);
+  }
+  const dirCentro = (p) => p.z > 0 ? -1 : 1;   // porta no lado de z que olha para a praça
+
+  // --- Capela de São José -----------------------------------------------------
+  let capela = null, sino = null, sinoBalanço = 0, sinoEspera = 0;
+  const CAP = acharLugar([[31, -31], [-31, 31], [31, 31], [36, 14], [-9, 38], [12, -35], [-36, -31]], 9, 15);
+  if (CAP) {
+    const g = new T.Group(); g.position.set(CAP.x, 0, CAP.z); scene.add(g); capela = g;
+    const porta = dirCentro(CAP), W = 8, Dd = 12, H = 5.2;
+    casa(g, W, Dd, H, 0xf2eee4, porta, 0x8a3b2e, 2.4);
+    // torre do sino ao lado da porta
+    const tx = W / 2 - 1.3, tz = porta * (Dd / 2 + 1.4);
+    parede(g, tx, tz, 2.6, 2.6, 10, 0xece6d8);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(shape(T.BoxGeometry, .3, 2.4, .3), 0xece6d8, tx + sx * 1.15, 11.2, tz + sz * 1.15, g);
+    const tt = mesh(shape(T.ConeGeometry, 2.1, 2.2, 4), 0x8a3b2e, tx, 13.5, tz, g); tt.rotation.y = Math.PI / 4;
+    mesh(shape(T.BoxGeometry, .12, 1.1, .12), 0xd9b25a, tx, 15.1, tz, g); mesh(shape(T.BoxGeometry, .6, .12, .12), 0xd9b25a, tx, 15.3, tz, g);
+    sino = new T.Group(); sino.position.set(g.position.x + tx, 11.9, g.position.z + tz); scene.add(sino);
+    const bronze = new T.MeshStandardMaterial({color: 0xc99a3c, metalness: .6, roughness: .35});
+    const corpo = new T.Mesh(new T.CylinderGeometry(.35, .62, .9, 16, 1, true), bronze); corpo.position.y = -.45; corpo.material.side = T.DoubleSide; sino.add(corpo);
+    const topo = new T.Mesh(new T.SphereGeometry(.35, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), bronze); sino.add(topo);
+    // fachada: rosácea e cruz
+    const ros = vivo(mesh(shape(T.CircleGeometry, .9, 18), 0xffd27a, 0, H - 1.2, porta * (Dd / 2 + .16), g));
+    ros.material = new T.MeshStandardMaterial({color: 0xffd27a, emissive: 0xd88a3a, emissiveIntensity: .9}); if (porta < 0) ros.rotation.y = Math.PI;
+    glow(g, 0, H - 1.2, porta * (Dd / 2 + .3), 0xffc46b, 2.2);
+    mesh(shape(T.BoxGeometry, .15, 1.2, .15), 0xd9b25a, 0, H + 3.2, porta * (Dd / 2 - .6), g); mesh(shape(T.BoxGeometry, .6, .15, .15), 0xd9b25a, 0, H + 3.4, porta * (Dd / 2 - .6), g);
+    // vitrais nas laterais
+    const coresVitral = [0x5aa9ff, 0xff5d73, 0xffd23f, 0x3ddc97];
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const v = vivo(mesh(shape(T.BoxGeometry, .08, 1.6, .8), coresVitral[(i + (s > 0 ? 1 : 0)) % 4], s * (W / 2 + .17), 2.8, -3.5 + i * 3.5, g));
+      v.material = new T.MeshStandardMaterial({color: coresVitral[(i + (s > 0 ? 1 : 0)) % 4], emissive: coresVitral[(i + (s > 0 ? 1 : 0)) % 4], emissiveIntensity: .6});
+    }
+    // dentro: bancos, altar e São José
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) {
+      const z = porta * (Dd / 2 - 3) - porta * i * 1.4;
+      mesh(shape(T.BoxGeometry, 2.4, .12, .5), 0x7a5236, s * 1.9, .5, z, g); mesh(shape(T.BoxGeometry, 2.4, .7, .08), 0x6b4a33, s * 1.9, .8, z - porta * .25, g);
+      for (const x of [-1.05, 1.05]) mesh(shape(T.BoxGeometry, .08, .5, .45), 0x5a3c2a, s * 1.9 + x, .25, z, g);
+    }
+    const az = -porta * (Dd / 2 - 1.3);
+    mesh(shape(T.BoxGeometry, 2.4, 1, 1), 0xf4efe4, 0, .5, az, g); mesh(shape(T.BoxGeometry, 2.5, .06, 1.1), 0xd9b25a, 0, 1.02, az, g);
+    mesh(shape(T.BoxGeometry, .14, 2, .14), 0x7a5236, 0, 3.2, -porta * (Dd / 2 - .3), g); mesh(shape(T.BoxGeometry, 1, .14, .14), 0x7a5236, 0, 3.6, -porta * (Dd / 2 - .3), g);
+    const sj = new T.Group(); sj.position.set(2.8, 0, az); sj.rotation.y = porta < 0 ? Math.PI : 0; g.add(sj);
+    mesh(shape(T.BoxGeometry, .7, .6, .7), 0xe8e2d4, 0, .3, 0, sj);
+    mesh(shape(T.ConeGeometry, .3, 1.1, 12), 0x6b4a33, 0, 1.15, 0, sj); mesh(shape(T.ConeGeometry, .26, 1, 12), 0x3f6b4a, 0, 1.1, .05, sj);
+    mesh(shape(T.SphereGeometry, .13, 10, 8), 0xe3b48f, 0, 1.82, 0, sj); mesh(shape(T.SphereGeometry, .14, 10, 8), 0x5a3c2a, 0, 1.87, -.04, sj).scale.set(1, .8, 1);
+    mesh(shape(T.SphereGeometry, .1, 8, 6), 0xf5f1e6, .08, 1.45, .2, sj); mesh(shape(T.SphereGeometry, .06, 8, 6), 0xe3b48f, .08, 1.58, .22, sj);
+    mesh(shape(T.CylinderGeometry, .015, .015, .9, 5), 0x3f7a3a, -.2, 1.45, .18, sj); mesh(shape(T.SphereGeometry, .06, 8, 6), 0xffffff, -.2, 1.92, .18, sj);
+    glow(g, 0, 1.4, az, 0xffd59a, 3.2); glow(g, 0, 3.5, 0, 0xfff1d6, 6);
+    const placa = placaTexto('CAPELA DE SÃO JOSÉ', 4.2, .7); placa.position.set(0, H - .2, porta * (Dd / 2 + .17)); if (porta < 0) placa.rotation.y = Math.PI; g.add(placa);
+    assar(g);
+    predios.push({x1: CAP.x - W / 2, x2: CAP.x + W / 2, z1: CAP.z - Dd / 2, z2: CAP.z + Dd / 2, cor: '#efe6d2'});
+    capela.userData = {porta, Dd, W, sjPos: () => { const v = V3(); sj.getWorldPosition(v); return v; }};
+  }
+  const portaCapela = () => capela && {x: CAP.x, z: CAP.z + capela.userData.porta * (capela.userData.Dd / 2 + 2)};
+
+  // --- Ringue do Ronaldo --------------------------------------------------------
+  let ringue = null; const pads = []; let saco = null;
+  const RG = acharLugar([[-15, -17], [16, -20], [-16, 14], [26, 18], [-28, 20], [24, -6], [-30, -8]], 8, 9);
+  if (RG) {
+    const g = new T.Group(); g.position.set(RG.x, 0, RG.z); scene.add(g); ringue = g;
+    mesh(shape(T.BoxGeometry, 6.4, .18, 6.4), 0x2f5d8a, 0, .09, 0, g); mesh(shape(T.BoxGeometry, 6.6, .1, 6.6), 0xe9eef2, 0, .05, 0, g);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(shape(T.CylinderGeometry, .1, .1, 1.5, 8), sx * sz > 0 ? 0xc0262e : 0x2a5bd0, sx * 3, .75, sz * 3, g);
+    for (const y of [.55, .9, 1.25]) for (const s of [-1, 1]) { mesh(shape(T.BoxGeometry, 6, .05, .05), 0xf4f4f4, 0, y, s * 3, g); mesh(shape(T.BoxGeometry, .05, .05, 6), 0xf4f4f4, s * 3, y, 0, g); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(shape(T.BoxGeometry, .2, 3.8, .2), 0x5a3c2a, sx * 3.9, 1.9, sz * 3.9, g);
+    mesh(shape(T.BoxGeometry, 8.2, .2, 8.2), 0x7b1f2e, 0, 3.9, 0, g); mesh(shape(T.BoxGeometry, 8.4, .25, 8.4), 0xe9f4ff, 0, 4.1, 0, g);
+    // quadro de alvos (fica no fundo, virado para o ringue)
+    const fz = -4.2;
+    mesh(shape(T.BoxGeometry, 3.4, .14, .14), 0x6b4a33, 0, 2.5, fz, g); mesh(shape(T.BoxGeometry, 3.4, .14, .14), 0x6b4a33, 0, .6, fz, g);
+    for (const x of [-1.7, 1.7]) mesh(shape(T.BoxGeometry, .14, 2.6, .14), 0x6b4a33, x, 1.3, fz, g);
+    for (let i = 0; i < 6; i++) {
+      const x = -1.1 + (i % 3) * 1.1, y = i < 3 ? 2.0 : 1.1;
+      const mat = new T.MeshStandardMaterial({color: 0xc0262e, emissive: 0xffe066, emissiveIntensity: 0, roughness: .4});
+      const p = new T.Mesh(new T.CylinderGeometry(.28, .28, .08, 18), mat); p.rotation.x = Math.PI / 2; p.position.set(x, y, fz + .1); vivo(p); g.add(p);
+      mesh(shape(T.CylinderGeometry, .12, .12, .09, 12), 0xf4f4f4, x, y, fz + .12, g).rotation.x = Math.PI / 2;
+      pads.push(p);
+    }
+    saco = new T.Group(); saco.position.set(RG.x + 2.4, 3.8, RG.z + 2.4); scene.add(saco);
+    mesh(shape(T.CylinderGeometry, .015, .015, 1, 4), 0x333333, 0, -.5, 0, saco);
+    mesh(shape(T.CylinderGeometry, .3, .3, 1.1, 12), 0x7b1f2e, 0, -1.55, 0, saco);
+    const placa = placaTexto('RINGUE DO RONALDO', 3.6, .6, '#1b1d22', '#e8c04a', '#e8c04a'); placa.position.set(0, 3.55, 4.02); g.add(placa);
+    const placa2 = placa.clone(); placa2.position.z = -4.02; placa2.rotation.y = Math.PI; g.add(placa2);
+    assar(g);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) postes.push({x: RG.x + sx * 3.9, z: RG.z + sz * 3.9, r: .2});
+    predios.push({x1: RG.x - 4, x2: RG.x + 4, z1: RG.z - 4, z2: RG.z + 4, cor: '#d9707e'});
+  }
+
+  // --- Ateliê do Denis ----------------------------------------------------------
+  let atelie = null; const manequins = [];
+  const AT = acharLugar([[24, 11], [-14, 10], [16, 24], [-16, -16], [24, -12], [-26, 12], [12, 30]], 7.5, 6.5);
+  if (AT) {
+    const g = new T.Group(); g.position.set(AT.x, 0, AT.z); scene.add(g); atelie = g;
+    const porta = dirCentro(AT), W = 7, Dd = 6, H = 3.3;
+    casa(g, W, Dd, H, 0xd9c2e8, porta, 0x4b2f5e);
+    for (let i = 0; i < 3; i++) {   // manequins no fundo
+      const m = new T.Group(); m.position.set(-2 + i * 2, 0, -porta * (Dd / 2 - .9)); m.rotation.y = porta > 0 ? 0 : Math.PI; g.add(m);
+      mesh(shape(T.CylinderGeometry, .25, .3, .06, 12), 0x2b2f36, 0, .03, 0, m); mesh(shape(T.CylinderGeometry, .03, .03, .9, 6), 0x2b2f36, 0, .5, 0, m);
+      const roupa = vivo(new T.Mesh(new T.ConeGeometry(.36, 1.1, 14), new T.MeshStandardMaterial({color: 0xf2efe8, roughness: .8}))); roupa.position.y = 1.35; roupa.castShadow = true; m.add(roupa);
+      mesh(shape(T.SphereGeometry, .14, 10, 8), 0xe8dcc8, 0, 2.02, 0, m);
+      manequins.push({g: m, roupa});
+    }
+    mesh(shape(T.BoxGeometry, 2.4, .06, .06), 0xb5b3ad, porta > 0 ? 2.4 : -2.4, 1.8, 0, g).rotation.y = Math.PI / 2;
+    for (let i = 0; i < 6; i++) mesh(shape(T.BoxGeometry, .5, .9, .1), [0xff7eb6, 0x5aa9ff, 0xffd23f, 0x3ddc97, 0xc77dff, 0xff8c42][i], porta > 0 ? 2.4 : -2.4, 1.3, -1 + i * .4, g).rotation.y = Math.PI / 2;
+    const espelho = vivo(mesh(shape(T.BoxGeometry, .06, 1.8, .9), 0xbfe3ff, porta > 0 ? -3.3 : 3.3, 1.2, 0, g)); espelho.material = new T.MeshStandardMaterial({color: 0xd6efff, metalness: .8, roughness: .05});
+    mesh(shape(T.BoxGeometry, 1.2, .8, .6), 0x7a5236, porta > 0 ? -2 : 2, .4, porta * 1.2, g);
+    glow(g, 0, 2.8, 0, 0xffe7f3, 4);
+    const vitrine = vivo(mesh(shape(T.BoxGeometry, 1.8, 1.2, .05), 0xffe7f3, 2.3, 1.7, porta * (Dd / 2 + .17), g));
+    vitrine.material = new T.MeshStandardMaterial({color: 0xffe7f3, emissive: 0xff9ccf, emissiveIntensity: .5});
+    const placa = placaTexto('ATELIÊ DO DENIS', 3.4, .6, '#2b1838', '#ffd1e6', '#ff9ccf'); placa.position.set(0, H + .45, porta * (Dd / 2 + .2)); if (porta < 0) placa.rotation.y = Math.PI; g.add(placa);
+    assar(g);
+    atelie.userData = {porta, Dd};
+    predios.push({x1: AT.x - W / 2, x2: AT.x + W / 2, z1: AT.z - Dd / 2, z2: AT.z + Dd / 2, cor: '#c9a8e0'});
+  }
+
+  // --- Lago congelado -------------------------------------------------------------
+  let lago = null; const LRX = 6.5, LRZ = 4.5;
+  const LG = acharLugar([[-26, 28], [26, 30], [-30, -32], [30, -28], [34, 6], [-34, 6], [6, 36]], 15, 11);
+  if (LG) {
+    const g = new T.Group(); g.position.set(LG.x, 0, LG.z); scene.add(g); lago = g;
+    const borda = mesh(shape(T.CircleGeometry, 1, 40), 0xf2f7fb, 0, .025, 0, g); borda.rotation.x = -Math.PI / 2; borda.scale.set(LRX + .6, LRZ + .6, 1);
+    const gelo = vivo(new T.Mesh(new T.CircleGeometry(1, 40), new T.MeshStandardMaterial({color: 0xa9dcf2, roughness: .08, metalness: .25}))); gelo.rotation.x = -Math.PI / 2; gelo.position.y = .04; gelo.scale.set(LRX, LRZ, 1); gelo.receiveShadow = true; g.add(gelo);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; mesh(shape(T.ConeGeometry, .08, .9, 5), 0x7d8f5a, Math.cos(a) * (LRX + .5), .45, Math.sin(a) * (LRZ + .5), g); }
+    for (const s of [-1, 1]) { mesh(shape(T.BoxGeometry, 1.8, .1, .5), 0x7a5236, s * (LRX + 1.6), .45, 0, g); for (const x of [-.7, .7]) mesh(shape(T.BoxGeometry, .1, .45, .45), 0x5a3c2a, s * (LRX + 1.6) + x, .22, 0, g); }
+    mesh(shape(T.BoxGeometry, .12, 1.6, .12), 0x6b4a33, 0, .8, LRZ + 1.2, g);
+    const placa = placaTexto('LAGO CONGELADO', 2.4, .5); placa.position.set(0, 1.55, LRZ + 1.28); g.add(placa);
+    const placaB = placa.clone(); placaB.rotation.y = Math.PI; placaB.position.z = LRZ + 1.12; g.add(placaB);
+    assar(g);
+    predios.push({x1: LG.x - LRX, x2: LG.x + LRX, z1: LG.z - LRZ, z2: LG.z + LRZ, cor: '#a9dcf2'});
+  }
+  const noGelo = p => lago && ((p.x - LG.x) / LRX) ** 2 + ((p.z - LG.z) / LRZ) ** 2 < 1;
+  if (paredes.length || postes.length) c.colisao(paredes, postes);
+
+  // --- Ronaldo e Denis -----------------------------------------------------------
+  const ronaldo = criarRonaldo(), denis = criarDenis(); scene.add(ronaldo.root, denis.root);
+  const RON_P = RG ? {x: RG.x + 1.6, z: RG.z + 2.4} : spot(-12, -14, 1);
+  const DEN_P = AT ? {x: AT.x, z: AT.z + atelie.userData.porta * .6} : spot(14, 14, 1);
+  function posicionarRD() {
+    ronaldo.root.position.set(RON_P.x, 0, RON_P.z); ronaldo.root.rotation.y = saco ? Math.atan2(saco.position.x - RON_P.x, saco.position.z - RON_P.z) : 0;
+    denis.root.position.set(DEN_P.x, 0, DEN_P.z); denis.root.rotation.y = AT ? (atelie.userData.porta > 0 ? 0 : Math.PI) : 0;
+  }
+  posicionarRD();
+
+  // --- minigames -----------------------------------------------------------------------
+  const miniHud = document.createElement('div'); miniHud.id = 'miniHud'; miniHud.hidden = true; document.body.appendChild(miniHud);
+  const acaoBtn = document.createElement('button'); acaoBtn.id = 'acaoBtn'; acaoBtn.type = 'button'; acaoBtn.hidden = true; document.body.appendChild(acaoBtn);
+  const css3 = document.createElement('style');
+  css3.textContent = `
+#miniHud{position:absolute;z-index:4;left:50%;top:42px;transform:translateX(-50%);padding:9px 16px;border-radius:12px;background:#1c1630ee;border:1px solid #ffd77b88;color:#fff4d9;font:800 15px system-ui;pointer-events:none;box-shadow:0 6px 20px #0008;text-align:center}
+#miniHud[hidden],#acaoBtn[hidden]{display:none}
+#acaoBtn{position:absolute;z-index:5;left:50%;bottom:220px;transform:translateX(-50%);font:700 14px system-ui;padding:11px 16px;border-radius:12px;background:#6b3fa0;border:1px solid #e3c9ff88;color:#fff;box-shadow:0 5px 18px #0008}
+body:not(.playing) :is(#miniHud,#acaoBtn),body.cinema :is(#miniHud,#acaoBtn){visibility:hidden}
+@media(pointer:coarse){#miniHud{top:max(40px,env(safe-area-inset-top));font-size:12px;padding:6px 12px}#acaoBtn{bottom:max(104px,env(safe-area-inset-bottom));font-size:13px;padding:10px 14px}}
+`;
+  document.head.appendChild(css3);
+  let mini = null;
+  const bolasNeve = [], geoNeve = new T.SphereGeometry(.16, 10, 8), matNeve = new T.MeshStandardMaterial({color: 0xffffff, roughness: .6});
+  const flocosGelo = [];
+  function raioBate(o, d, cx, cy, cz, r) {
+    const vx = cx - o.x, vy = cy - o.y, vz = cz - o.z, t = vx * d.x + vy * d.y + vz * d.z;
+    if (t < 0 || t > 32) return false;
+    return vx * vx + vy * vy + vz * vz - t * t < r * r;
+  }
+  function concluirDesafio(id) {
+    for (const h of HIST) if (disponivel(h) && etapaAtual(h)?.tipo === 'desafio' && etapaAtual(h).mini === id) avancar(h);
+  }
+  function terminarMini(ok, texto) {
+    const m = mini; mini = null; miniHud.hidden = true;
+    for (const p of pads) p.material.emissiveIntensity = 0;
+    for (const b of bolasNeve) b.m.removeFromParent(); bolasNeve.length = 0;
+    for (const f of flocosGelo) f.removeFromParent(); flocosGelo.length = 0;
+    if (m.tipo === 'duelo') posicionarRD();
+    if (texto) { notice(texto); (ok ? [784, 988, 1319] : [392, 330]).forEach((f, i) => setTimeout(() => sound(f, .25), i * 130)); }
+    if (ok) concluirDesafio(m.tipo);
+  }
+  function iniciarReflexo() {
+    mini = {tipo: 'reflexo', t: 25, acertos: 0, aceso: -1, acesoT: 0, ultimo: -1};
+    notice('Treino de reflexo: acerte os alvos que acenderem!'); sound(880, .2);
+  }
+  function iniciarDuelo() {
+    mini = {tipo: 'duelo', meus: 0, dele: 0, lance: 1.6, alvo: {x: RG.x, z: RG.z}, troca: 0, t: 60, flinch: 0};
+    ronaldo.root.position.set(RG.x, 0, RG.z - 1);
+    notice('Guerra de neve! Acerte o Ronaldo 5 vezes antes de levar 3 bolas.'); sound(660, .3);
+  }
+  function iniciarGelo() {
+    for (const f of flocosGelo) f.removeFromParent(); flocosGelo.length = 0;
+    for (let i = 0; i < 8; i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * .85;
+      const f = new T.Group(); f.position.set(LG.x + Math.cos(a) * r * LRX, .7, LG.z + Math.sin(a) * r * LRZ);
+      const m = new T.Mesh(geoEstrela, matEstrela); m.scale.setScalar(.45); f.add(m); glow(f, 0, 0, 0, 0xbfeaff, 1.2); scene.add(f); flocosGelo.push(f);
+    }
+    mini = {tipo: 'gelo', t: 35, pegos: 0, tempo: 0};
+    notice('Desafio do gelo: pegue os 8 flocos dourados deslizando!'); sound(1100, .3);
+  }
+  function tickMini(dt, t) {
+    if (!mini) return;
+    mini.t -= dt;
+    if (mini.tipo === 'reflexo') {
+      mini.acesoT -= dt;
+      if (mini.aceso < 0 || mini.acesoT <= 0) {
+        if (mini.aceso >= 0) pads[mini.aceso].material.emissiveIntensity = 0;
+        let i; do { i = Math.floor(Math.random() * pads.length); } while (i === mini.ultimo);
+        mini.aceso = mini.ultimo = i; mini.acesoT = Math.max(.9, 1.9 - mini.acertos * .08); pads[i].material.emissiveIntensity = 1.6; sound(1500, .05);
+      }
+      miniHud.textContent = `🥊 Alvos: ${mini.acertos}/10 · ${Math.max(0, Math.ceil(mini.t))}s`;
+      if (mini.acertos >= 10) {
+        const tempo = 25 - mini.t; recordes.reflexo = Math.min(recordes.reflexo || 99, Math.round(tempo * 10) / 10); salvarRec(); earn(400); conquistar('reflexo');
+        terminarMini(true, `Treino completo em ${tempo.toFixed(1)}s! +400`);
+      } else if (mini.t <= 0) terminarMini(false, `Tempo esgotado: ${mini.acertos}/10 alvos. Tente de novo!`);
+    } else if (mini.tipo === 'duelo') {
+      const p = ronaldo.root.position;
+      mini.troca -= dt; mini.flinch -= dt;
+      if (mini.troca <= 0) { mini.troca = 1.2 + Math.random(); mini.alvo = {x: RG.x + (Math.random() - .5) * 4.6, z: RG.z + (Math.random() - .5) * 4.6}; }
+      const dx = mini.alvo.x - p.x, dz = mini.alvo.z - p.z, l = Math.hypot(dx, dz);
+      if (l > .1) { const v = Math.min(l, dt * (2 + mini.meus * .3)); p.x += dx / l * v; p.z += dz / l * v; }
+      ronaldo.root.rotation.y = Math.atan2(cam.position.x - p.x, cam.position.z - p.z);
+      mini.lance -= dt;
+      if (mini.lance <= 0) {
+        mini.lance = Math.max(.75, 1.6 - mini.meus * .18);
+        const o = V3(p.x, 1.6, p.z), alvo = cam.position.clone(), dist = o.distanceTo(alvo), T2 = Math.max(.35, dist / 13);
+        const v = V3((alvo.x - o.x) / T2, (alvo.y - o.y) / T2 + 4.9 * T2, (alvo.z - o.z) / T2);
+        const m = new T.Mesh(geoNeve, matNeve); m.position.copy(o); m.castShadow = true; scene.add(m); bolasNeve.push({m, v}); sound(300, .08);
+      }
+      for (let i = bolasNeve.length - 1; i >= 0; i--) {
+        const b = bolasNeve[i]; b.v.y -= 9.8 * dt; b.m.position.addScaledVector(b.v, dt);
+        const q = b.m.position, dy = q.y - (cam.position.y - .25);
+        if (Math.hypot(q.x - cam.position.x, q.z - cam.position.z) < .55 && Math.abs(dy) < .6) {
+          mini.dele++; c.flash(.5); sound(200, .2); notice(`O Ronaldo te acertou! (${mini.dele}/3)`); particles.burst(q.clone()); b.m.removeFromParent(); bolasNeve.splice(i, 1); continue;
+        }
+        if (q.y < 0) { particles.burst(V3(q.x, .2, q.z)); b.m.removeFromParent(); bolasNeve.splice(i, 1); }
+      }
+      miniHud.textContent = `❄ Guerra de neve · você ${mini.meus}/5 · Ronaldo ${mini.dele}/3`;
+      if (mini.meus >= 5) { recordes.duelos = (recordes.duelos || 0) + 1; salvarRec(); earn(600); conquistar('neve'); terminarMini(true, 'Você venceu a guerra de neve! +600'); }
+      else if (mini.dele >= 3 || mini.t <= 0) terminarMini(false, 'O Ronaldo venceu desta vez. Revanche?');
+    } else if (mini.tipo === 'gelo') {
+      mini.tempo += dt;
+      for (const f of flocosGelo) {
+        if (!f.visible) continue;
+        f.rotation.y = t * 2; f.position.y = .7 + Math.sin(t * 3 + f.position.x) * .1;
+        if (distXZ(cam.position, f.position.x, f.position.z) < 1.2) { f.visible = false; mini.pegos++; earn(40); sound(1300 + mini.pegos * 90, .12); }
+      }
+      miniHud.textContent = `⛸ Flocos: ${mini.pegos}/8 · ${Math.max(0, Math.ceil(mini.t))}s`;
+      if (mini.pegos >= 8) {
+        const tempo = Math.round(mini.tempo * 10) / 10, rec = !recordes.gelo || tempo < recordes.gelo;
+        if (rec) recordes.gelo = tempo; salvarRec(); earn(400); conquistar('patinador');
+        terminarMini(true, `Todos os flocos em ${tempo}s!${rec ? ' Novo recorde!' : ''} +400`);
+      } else if (mini.t <= 0) terminarMini(false, `Tempo esgotado: ${mini.pegos}/8 flocos.`);
+    }
+    if (mini) miniHud.hidden = false;
+  }
+  // tiros de magia (vêm do jogo principal): alvos do ringue e o Ronaldo na guerra de neve
+  function disparo(o, d) {
+    if (!mini) return;
+    if (mini.tipo === 'reflexo' && mini.aceso >= 0) {
+      const p = V3(); pads[mini.aceso].getWorldPosition(p);
+      if (raioBate(o, d, p.x, p.y, p.z, .36)) {
+        pads[mini.aceso].material.emissiveIntensity = 0; mini.aceso = -1; mini.acertos++; particles.burst(p); sound(1700, .1);
+      }
+    } else if (mini.tipo === 'duelo' && mini.flinch <= 0) {
+      const p = ronaldo.root.position;
+      if (raioBate(o, d, p.x, 1.05, p.z, .62)) { mini.meus++; mini.flinch = .35; particles.burst(V3(p.x, 1.3, p.z)); sound(900, .12); }
+    }
+  }
+  // gelo: no lago o movimento escorrega (inércia)
+  const velGelo = {x: 0, z: 0};
+  function deslize(mx, mz, dt, p) {
+    if (!noGelo(p) || dt <= 0) { velGelo.x = mx / Math.max(dt, .001); velGelo.z = mz / Math.max(dt, .001); return [mx, mz]; }
+    const k = Math.min(1, dt * 1.4);
+    velGelo.x += (mx / dt * 1.15 - velGelo.x) * k; velGelo.z += (mz / dt * 1.15 - velGelo.z) * k;
+    return [velGelo.x * dt, velGelo.z * dt];
+  }
+  // sino da capela: acalma a vila (energia de volta e Krampus atordoados)
+  function tocarSino() {
+    sinoEspera = 60; sinoBalanço = 2.4; earn(50); conquistar('sino');
+    jogo.life = Math.min(100, jogo.life + 40);
+    for (const e of jogo.enemies) if (distXZ(e.position, CAP.x, CAP.z) < 22) e.userData.stun = Math.max(e.userData.stun, 4);
+    [196, 247, 294, 196].forEach((f, i) => setTimeout(() => sound(f, 1.2), i * 420));
+    notice('O sino da Capela de São José tocou! +40 de energia e os Krampus ficaram tontos');
+  }
+  // --- moda: prova de figurinos no ateliê ---
+  const MODA = [
+    {quem: 'o anjo da anunciação', ops: [
+      ['Túnica branca com faixa dourada e asas de penas', 2, 0xf4f1e8, 'Isso! Leve, luminoso, celestial. Parece que acabou de descer do céu.'],
+      ['Jaqueta jeans com glitter prateado', 1, 0x8fb3d9, 'Ousado... o brilho combina com anjo, mas o jeans deixa ele com cara de quem pegou ônibus para Nazaré.'],
+      ['Capa vermelha de super-herói', 0, 0xc0262e, 'Hahaha! O anjo Gabriel não é super-herói. Mas anotei a ideia para a peça de Páscoa.']]},
+    {quem: 'Maria, a mãe de Jesus', ops: [
+      ['Manto azul-celeste sobre vestido branco', 2, 0x4f7fd0, 'Clássico! O azul do céu e o branco. A Ana vai ficar linda.'],
+      ['Vestido rosa de festa com paetês', 0, 0xff7eb6, 'Lindo para formatura... mas a Maria estava num estábulo, não num baile.'],
+      ['Túnica bege simples com lenço azul', 1, 0xd8c8a8, 'Gostei, bem pé no chão. Só falta mais azul para a gente reconhecer de longe.']]},
+    {quem: 'José, o carpinteiro', ops: [
+      ['Túnica marrom, cinto de corda e cajado', 2, 0x7a5236, 'Perfeito. Simples, forte, trabalhador. O Ronaldo vai arrasar.'],
+      ['Terno preto e gravata', 0, 0x1d1f26, 'Elegante, mas José era carpinteiro. Terno numa estrebaria? Nem eu tenho essa coragem.'],
+      ['Túnica cinza com avental de couro', 1, 0x8a8f96, 'Boa! O avental de carpinteiro é um detalhe esperto. Só o cinza ficou meio triste.']]},
+    {quem: 'um rei mago', ops: [
+      ['Manto vinho com bordado dourado e coroa', 2, 0x7b1f3a, 'Majestade! Rei mago tem que entrar e todo mundo saber que veio de longe.'],
+      ['Roupa de astronauta', 0, 0xdfe3ea, 'Eles seguiram uma estrela... mas não precisava ir até ela!'],
+      ['Túnica verde com turbante dourado', 1, 0x2f7a52, 'Muito bom, tem cara de viajante do Oriente. Só faltou um brilho de rei.']]},
+    {quem: 'um pastor de Belém', ops: [
+      ['Túnica de lã crua, colete de pele e cajado', 2, 0xcbb894, 'Isso aí! Cheirinho de ovelha, no bom sentido. O Lucas vai amar.'],
+      ['Roupa de mergulho', 0, 0x1f2a3a, 'Hahaha, os pastores estavam no campo, não no mar!'],
+      ['Calça jeans e camisa xadrez', 1, 0x9a3b3b, 'Pastor de festa junina! Quase... mas Belém não fica no interior de Minas.']]},
+    {quem: 'a estrela do coral', ops: [
+      ['Bata prateada com estrelinhas bordadas', 2, 0xd9dde6, 'Brilhou! O coral vai parecer um céu inteiro.'],
+      ['Camiseta de banda de rock', 0, 0x222222, 'Vai cantar Noite Feliz ou abrir show de rock?'],
+      ['Bata amarela lisa', 1, 0xf2c94c, 'Bonita e alegre! Com uns bordados ficaria perfeita.']]},
+  ];
+  function cenaModa(historia) {
+    const temas = historia ? MODA.slice(0, 3) : [...MODA].sort(() => Math.random() - .5).slice(0, 3);
+    let pontos = 0;
+    const vistaManequim = i => {
+      const m = manequins[i]?.g; if (!m) return planoDe('denis');
+      const p = V3(); m.getWorldPosition(p); const pz = atelie.userData.porta;
+      return {cam: V3(p.x + .6, 1.6, p.z + pz * 2.1), olhar: V3(p.x, 1.35, p.z)};
+    };
+    const resultado = () => {
+      const estrelas = pontos >= 6 ? 3 : pontos >= 4 ? 2 : pontos >= 2 ? 1 : 0;
+      const s = E('denis'); s.estrelas = Math.max(s.estrelas || 0, estrelas); recordes.moda = Math.max(recordes.moda || 0, estrelas); salvarRec(); salvarEst();
+      earn(150 * estrelas); if (estrelas === 3) conquistar('estilista');
+      const txt = ['Zero estrelas... vamos fingir que isso foi um ensaio, tá?', 'Uma estrela. Tem potencial! Eu também comecei assim.', 'Duas estrelas! Você tem olho bom, só precisa de prática.', 'Três estrelas! Perfeito! Você nasceu para a moda!'][estrelas];
+      return {...planoDe('denis', true), quem: 'Denis', fala: `${'★'.repeat(estrelas)}${'☆'.repeat(3 - estrelas)} ${txt}`, pd: estrelas >= 2 ? 'comemora' : 'normal'};
+    };
+    return temas.map((tema, i) => {
+      const ops = [...tema.ops].sort(() => Math.random() - .5);
+      return {...vistaManequim(i), quem: 'Denis', fala: `Look ${i + 1} de 3: ${tema.quem}. Qual figurino?`, pd: 'normal',
+        escolhas: ops.map(([texto, pts, cor, reacao]) => ({texto, acao: () => { pontos += pts; manequins[i]?.roupa.material.color.setHex(cor); sound(pts === 2 ? 1300 : pts ? 900 : 400, .15); },
+          passos: () => [{...vistaManequim(i), quem: 'Denis', fala: reacao, pd: pts === 2 ? 'comemora' : 'normal'}, ...(i === temas.length - 1 ? [resultado()] : [])]}))};
+    });
+  }
+
+  // interações no mundo (botão ✦ e tecla G)
+  const ACOES = [
+    {pos: () => RG && {x: RG.x, z: RG.z + 1.5}, raio: 3.4, ok: () => !!RG, rotulo: () => `🥊 Treino de reflexo${recordes.reflexo ? ` (recorde ${recordes.reflexo}s)` : ''}`, agir: iniciarReflexo},
+    {pos: () => RG && {x: RG.x, z: RG.z - .5}, raio: 3.4, ok: () => !!RG && (E('ronaldo').feito || (E('ronaldo').etapa >= 3)), rotulo: () => `❄ Guerra de neve com o Ronaldo${recordes.duelos ? ` (${recordes.duelos} vitórias)` : ''}`, agir: iniciarDuelo},
+    {pos: () => lago && {x: LG.x, z: LG.z + LRZ + 1.6}, raio: 2.8, ok: () => !!lago, rotulo: () => `⛸ Desafio do gelo${recordes.gelo ? ` (recorde ${recordes.gelo}s)` : ''}`, agir: iniciarGelo},
+    {pos: () => portaCapela(), raio: 3, ok: () => !!capela, rotulo: () => sinoEspera > 0 ? `🔔 O sino descansa: ${Math.ceil(sinoEspera)}s` : '🔔 Tocar o sino da capela', agir: () => { if (sinoEspera <= 0) tocarSino(); }},
+    {pos: () => AT && {x: AT.x, z: AT.z}, raio: 3, ok: () => !!AT && E('denis').feito, rotulo: () => `👗 Desafio de moda${recordes.moda ? ` (melhor: ${'★'.repeat(recordes.moda)})` : ''}`,
+      agir: () => { onde0 = cam.position.clone(); c.iniciarCena(cenaModa(false), () => {}); }},
+  ];
+  let acaoAtual = null;
+  function tickAcoes(dt) {
+    sinoEspera = Math.max(0, sinoEspera - dt);
+    acaoAtual = null;
+    if (!mini && jogo.active) {
+      let melhor = 1e9;
+      for (const a of ACOES) { if (!a.ok()) continue; const p = a.pos(); const d = distXZ(cam.position, p.x, p.z); if (d < a.raio && d < melhor) { melhor = d; acaoAtual = a; } }
+    }
+    acaoBtn.hidden = !acaoAtual;
+    if (acaoAtual) acaoBtn.textContent = acaoAtual.rotulo() + (c.mobile ? '' : ' (G)');
+  }
+  function agir() { if (acaoAtual && jogo.active && !mini) acaoAtual.agir(); }
+  acaoBtn.onclick = agir;
+  addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat && !jogo.cena) agir(); });
+  function animarNovos(dt, t) {
+    const passo = jogo.cena?.passo;
+    const poseR = passo?.pr || (mini?.tipo === 'duelo' ? (mini.lance < .3 ? 'soco' : 'guarda') : 'soco');
+    ronaldo.animar(t, poseR); denis.animar(t, passo?.pd || 'normal');
+    if (saco) saco.rotation.z = poseR === 'soco' && !passo ? Math.sin(t * 9) * .08 : saco.rotation.z * .9;
+    if (sino) { sinoBalanço = Math.max(0, sinoBalanço - dt); sino.rotation.z = Math.sin(t * 7) * .5 * Math.min(1, sinoBalanço); }
+  }
+
   // ------------------------------------------------------------------ histórias dos personagens
   // Cada personagem tem uma história própria, em etapas, com escolhas que mudam o final.
   // O progresso fica salvo neste navegador (natal3d-personagens-v1).
@@ -1039,6 +1467,8 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   QUEM.nicollas = {nome: 'Nicollas', pos: () => nicollas.root.position, alt: 2.2, plano: perto => planoAmigo(nicollas, perto, 1.65)};
   QUEM.maria = {nome: 'Maria', pos: () => maria.root.position, alt: 2.0, plano: perto => planoAmigo(maria, perto, 1.48)};
   QUEM.manuela = {nome: 'Manuela', pos: () => manuela.root.position, alt: 1.95, plano: perto => planoAmigo(manuela, perto, 1.4)};
+  QUEM.ronaldo = {nome: 'Ronaldo', pos: () => ronaldo.root.position, alt: 2.25, plano: perto => planoAmigo(ronaldo, perto, 1.65)};
+  QUEM.denis = {nome: 'Denis', pos: () => denis.root.position, alt: 2.2, plano: perto => planoAmigo(denis, perto, 1.65)};
   QUEM.thabata = {nome: 'Thabata', pos: () => thabata.root.position, alt: 2.0, plano: perto => planoAmigo(thabata, perto, 1.45)};
   function posH() { henrique.root.position.set(LADO_H.x, 0, LADO_H.z); henrique.root.rotation.y = -Math.PI / 2; }
   let onde0 = cam.position.clone();
@@ -1348,6 +1778,56 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
         L('maria', 'Agora bora vender o resto! O Henrique e o Ruan já prometeram comprar uns saquinhos depois da pelada.', {pm: 'acena'}),
       ]},
     ]},
+    {id: 'ronaldo', titulo: 'A força de José', libera: jovensJuntos, premio: 700, etapas: [
+      {com: 'ronaldo', obj: 'Converse com o Ronaldo, no ringue', cena: () => [
+        L('ronaldo', 'Chega mais. Pode vir, eu só tenho cara de bravo.', {pr: 'guarda'}),
+        L('ronaldo', 'Treino luta desde os doze anos. Comecei porque apanhava na escola. Hoje ninguém mexe comigo... nem com quem tá do meu lado.', {perto: true, pr: 'normal'}),
+        L('ronaldo', 'Quer treinar? Os alvos acendem e você acerta com a sua magia. Dez alvos em vinte e cinco segundos. Bora ver esse reflexo.', {pr: 'guarda'}),
+      ]},
+      {tipo: 'desafio', mini: 'reflexo', obj: 'Complete o treino de reflexo no ringue (acerte 10 alvos)', onde: () => ({x: RG.x, z: RG.z + 1.5})},
+      {com: 'ronaldo', obj: 'Converse com o Ronaldo', cena: () => [
+        L('ronaldo', 'Bom reflexo! ...Posso te contar uma coisa? Semana passada eu briguei na escola. Um cara tava zoando o meu irmão mais novo e eu perdi a cabeça.', {perto: true, pr: 'normal'}),
+        L('ronaldo', 'Agora a coordenação acha que eu sou violento. E o Danilo me escolheu para fazer o São José na peça. Será que eu mereço? José era o cara mais calmo da história.', {perto: true, pr: 'normal', escolhas: [
+          {texto: '“Lutar para proteger não é o mesmo que lutar para machucar. Mas dá para proteger sem brigar.”', acao: () => { E('ronaldo').escolha.fim = 'proteger'; },
+            passos: () => [L('ronaldo', '...É. Eu podia ter chamado alguém. Eu sei. Na hora, o sangue subiu.', {perto: true, pr: 'normal'})]},
+          {texto: '“Força de verdade é saber a hora de parar.”', acao: () => { E('ronaldo').escolha.fim = 'parar'; },
+            passos: () => [L('ronaldo', 'Meu mestre fala exatamente isso. Eu nunca tinha entendido de verdade.', {perto: true, pr: 'normal'})]},
+        ]}),
+        L('ronaldo', 'Último teste: guerra de bolas de neve no ringue. Você me acerta cinco vezes antes de eu te acertar três. Se ganhar, eu te conto o que decidi.', {pr: 'guarda'}),
+      ]},
+      {tipo: 'desafio', mini: 'duelo', obj: 'Vença o Ronaldo na guerra de neve, no ringue', onde: () => ({x: RG.x, z: RG.z - .5})},
+      {tipo: 'ir', obj: capela ? 'Encontre o Ronaldo na Capela de São José' : 'Volte ao ringue', onde: () => capela ? portaCapela() : {x: RG.x, z: RG.z}, raio: 2.6, cena: () => {
+        const sj = capela ? capela.userData.sjPos() : V3(RG.x, 0, RG.z), pz = capela ? capela.userData.porta : 1;
+        const perto = {cam: V3(sj.x - 1.1, 1.65, sj.z + pz * 3.3), olhar: V3(sj.x - .75, 1.3, sj.z + pz * .45)};
+        return [
+          {...perto, quem: 'Ronaldo', fala: 'Você é rápido, hein! Combinado é combinado. Olha ele aí: São José.', pr: 'normal',
+            acao: () => { ronaldo.root.position.set(sj.x - 1.35, 0, sj.z + pz * .9); ronaldo.root.rotation.y = (pz > 0 ? 0 : Math.PI) + .35 * pz; }},
+          {...perto, quem: 'Ronaldo', fala: 'José não fala nenhuma palavra na Bíblia. Nenhuma! Ele só protege. Acorda no meio da noite, pega a Maria e o Menino e foge para o Egito. Sem discurso, sem briga.', pr: 'normal'},
+          {...perto, quem: 'Ronaldo', fala: E('ronaldo').escolha.fim === 'parar'
+            ? 'Decidi: vou fazer o José. E vou dar aula de defesa pessoal para os jovens. O primeiro golpe que eu vou ensinar é o de sair andando.'
+            : 'Decidi: vou pedir desculpa pro menino da escola. E amanhã eu levo meu irmão no ensaio. Quero que ele veja que dá para ser forte sem bater em ninguém.', pr: 'comemora'},
+        ];
+      }, fim: () => posicionarRD()},
+    ]},
+    {id: 'denis', titulo: 'Os figurinos do Denis', libera: jovensJuntos, premio: 700, etapas: [
+      {com: 'denis', obj: 'Converse com o Denis, no ateliê', cena: () => [
+        L('denis', 'Bem-vindo ao ateliê! Cuidado com os alfinetes. E com a minha camisa: é customizada.', {pd: 'acena'}),
+        L('denis', 'Eu desenhei todos os figurinos da peça. O manto da Maria, a túnica do José, as asas do anjo... Mas ninguém sabe que fui eu. Falei que foi a costureira da paróquia.', {perto: true}),
+        L('denis', 'Meu pai acha que moda não é coisa para mim. Essa camisa de futebol americano foi ele que me deu: eu customizei a gola e as mangas e ele nem percebeu. ...Me ajuda na prova de figurinos?', {perto: true, pd: 'normal'}),
+      ]},
+      {com: 'denis', obj: 'Faça a prova de figurinos com o Denis (escolha o look de cada personagem)', cena: () => cenaModa(true)},
+      {tipo: 'item', nome: 'o caderno de desenhos do Denis', obj: 'O vento levou o caderno de desenhos do Denis. Ache o caderno!',
+        onde: () => lago ? spot(LG.x + LRX + 2.5, LG.z - 1, .5) : spot(DEN_P.x + 18, DEN_P.z - 10, .5)},
+      {com: 'denis', obj: 'Devolva o caderno para o Denis', cena: () => [
+        L('denis', 'Meu caderno! Tem todos os desenhos aqui, desde os meus doze anos. Obrigado.', {pd: 'comemora'}),
+        L('denis', 'Meu pai vem ver a peça. Conto para ele que os figurinos são meus?', {perto: true, escolhas: [
+          {texto: '“Conta. Mostra o seu caderno para ele.”', acao: () => { E('denis').escolha.fim = 'mostrar'; },
+            passos: () => [L('denis', '...Tá. Se ele não entender, pelo menos eu fui eu mesmo. E vai que ele entende, né?', {perto: true})]},
+          {texto: '“Você não precisa da aprovação dele para ser bom no que faz.”', acao: () => { E('denis').escolha.fim = 'nome'; },
+            passos: () => [L('denis', 'Eu sei. Mas eu queria tanto que ele visse... Vou pôr meu nome no programa da peça: "Figurinos: Denis". Se ele ler, leu.', {perto: true})]},
+        ]}),
+      ]},
+    ]},
     {id: 'danilo', titulo: 'O peso de liderar', libera: depoisCap(3), premio: 600, etapas: [
       {com: 'danilo', obj: 'O Danilo quer conversar a sós', cena: () => [
         L('danilo', 'Posso te contar uma coisa que eu não contei pra ninguém?', {pose: 'normal'}),
@@ -1494,7 +1974,7 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
     const et = etapaAtual(dica), s = E(dica.id), tipo = et.tipo || 'falar';
     let txt = `📜 ${dica.titulo} — ${et.obj}`;
     if (s.etapa === 0 && tipo === 'falar' && dica.id !== seguida) txt = `💬 ${QUEM[et.com].nome} quer conversar com você`;
-    let alvo = tipo === 'falar' ? QUEM[et.com].pos() : tipo === 'item' && itensSoltos.get(dica.id) ? itensSoltos.get(dica.id).obj.position : tipo === 'ir' ? et.onde() : null;
+    let alvo = tipo === 'desafio' ? et.onde() : tipo === 'falar' ? QUEM[et.com].pos() : tipo === 'item' && itensSoltos.get(dica.id) ? itensSoltos.get(dica.id).obj.position : tipo === 'ir' ? et.onde() : null;
     if (tipo === 'itens') { const grupo = gruposItens.get(dica.id) || []; let d = 1e9; for (const g of grupo) if (g.visible) { const k = distXZ(cam.position, g.position.x, g.position.z); if (k < d) { d = k; alvo = g.position; } } txt += ` (${(s.pegos || []).length}/${grupo.length || '?'})`; }
     if (alvo) { alvoLado = {x: alvo.x, z: alvo.z}; txt += ` • ${Math.round(distXZ(cam.position, alvo.x, alvo.z))} m`; }
     if (tipo === 'contar') txt += ` (${Math.min(et.meta, Math.max(0, et.progresso(s)))}/${et.meta})`;
@@ -1516,6 +1996,8 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
       out.push(L('ruan', 'Primeiro gol da minha vida, e foi no Natal! ' + (cp.escolha.ruan === 'treino' ? 'Amanhã cedo tem treino com o Henrique.' : 'E ninguém mais me chama de panetone.'), {pj: 'comemora', festa: true}));
       out.push(L('henrique', 'Pelada de Natal depois da peça! Todo mundo joga, sem banco!', {ph: 'comemora', festa: true}));
     }
+    if (E('ronaldo').feito) out.push(L('ronaldo', 'Hoje eu sou o São José. Calado, firme e do lado da família. Igualzinho.', {pr: 'comemora', festa: true}));
+    if (E('denis').feito) out.push(L('denis', E('denis').escolha.fim === 'mostrar' ? 'Meu pai viu o caderno. Ele não falou nada... mas pediu para eu desenhar a roupa dele para o Ano-Novo!' : 'Olha o programa da peça: "Figurinos: Denis". Tá escrito. É real.', {pd: 'comemora', festa: true}));
     const mu = E('manuela'), ma = E('maria');
     if (mu.feito) out.push(L('manuela', 'Nossa Senhora de Fátima, abençoa a nossa peça! ...Eu puxei a oração hoje, sabia?', {pu: 'comemora', festa: true}));
     if (ma.feito) out.push(L('maria', 'Meta batida: as cestas de Natal estão garantidas! E ainda sobrou bala pra todo mundo.', {pm: 'comemora', festa: true}));
@@ -1554,6 +2036,12 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
         E('campo').feito && (E('campo').escolha.ruan === 'treino' ? 'Fez o primeiro gol na pelada e agora corre em volta do campinho com o Henrique, no ritmo dele.' : 'Fez o primeiro gol na pelada. Entendeu que cuidar da saúde é por ele, não para ser aceito.')]],
       ['Henrique', ['Apaixonado por futebol. Diz que faz cem embaixadinhas (na verdade, oitenta e sete).', passou(E('campo'), 0) && 'Organiza a pelada de Natal e percebeu que o ' + NOME_RUAN + ' nunca jogava.',
         E('campo').feito && 'Virou parceiro de treino do ' + NOME_RUAN + '. Na pelada dele, ninguém fica no banco.']],
+      ['Ronaldo', ['Treina luta desde os doze anos. Tem cara de bravo, mas é o mais calmo do grupo.', passou(E('ronaldo'), 0) && 'Começou a lutar porque apanhava na escola.',
+        passou(E('ronaldo'), 2) && 'Brigou para defender o irmão mais novo e ficou com medo de não merecer fazer o São José na peça.',
+        E('ronaldo').feito && (E('ronaldo').escolha.fim === 'parar' ? 'Vai fazer o José e dar aula de defesa pessoal: "o primeiro golpe é sair andando".' : 'Vai pedir desculpas na escola e levar o irmão ao ensaio, para mostrar que dá para ser forte sem bater.')]],
+      ['Denis', ['Apaixonado por moda. Usa uma camisa de futebol americano customizada por ele mesmo.', passou(E('denis'), 0) && 'Desenhou todos os figurinos da peça, mas disse que foi a costureira. O pai acha que moda não é coisa para ele.',
+        E('denis').estrelas !== undefined && `Na prova de figurinos com você, ganhou ${E('denis').estrelas} de 3 estrelas.`,
+        E('denis').feito && (E('denis').escolha.fim === 'mostrar' ? 'Vai mostrar o caderno de desenhos para o pai.' : 'Vai assinar os figurinos no programa da peça.')]],
       ['Maria', ['Vende balas Fini numa barraquinha e jura que come metade do estoque.', passou(E('maria'), 0) && 'Junta dinheiro para as cestas de Natal da paróquia.',
         passou(E('maria'), 2) && 'No ano passado, a família dela recebeu uma cesta. Nunca tinha contado a ninguém.',
         E('maria').feito && (E('maria').escolha.fim === 'orgulho' ? 'Hoje sente orgulho de ajudar quem precisa, como um dia foi ajudada.' : 'Você guardou o segredo dela. Um dia ela mesma vai contar.')]],
@@ -1606,12 +2094,14 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
   atualizarMenu();
   return {
     get extras() { return nevascoAmigo ? [nevasco] : []; },
-    get ritmo() { return neve > .5 && evento?.id === 'nevasca' ? .55 : 1; },
+    get ritmo() { return mini ? 0 : neve > .5 && evento?.id === 'nevasca' ? .55 : 1; },
+    disparo, deslize,
+    predios: () => predios,
     tick(dt, t, protegido) {
-      salvarCapitulo(); tickHistoria(dt); tickEnfeites(); tickCampo(dt); tickTrilha(); tickPersonagens(dt); tickEventos(dt, t, protegido); tickConversa(dt); verConquistas();
+      salvarCapitulo(); tickHistoria(dt); tickEnfeites(); tickCampo(dt); tickTrilha(); tickMini(dt, t); tickAcoes(dt); tickPersonagens(dt); tickEventos(dt, t, protegido); tickConversa(dt); verConquistas();
     },
     anima(dt, t) {
-      fisicaBola(Math.min(dt, .05)); animarAmigos(dt, t); animarCasal(t); animarMM(t);
+      fisicaBola(Math.min(dt, .05)); animarAmigos(dt, t); animarCasal(t); animarMM(t); animarNovos(dt, t);
       clima(dt); tickFogos(dt);
       if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) conqToast.classList.remove('on'); }
       for (const p of PECAS) if (p.estado === 'mundo') { p.obj.rotation.y = t * .8; p.obj.position.y = .15 + Math.sin(t * 2 + p.slot[0]) * .08; }
@@ -1635,6 +2125,7 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
       eventoHud.hidden = true; fimEl.hidden = true; cartaBox.hidden = true;
       nevascoAmigo = cap >= 5; if (nevascoAmigo) nevascoNoPalco(); lumiViva.visible = false;
       for (const it of itensSoltos.values()) it.obj.removeFromParent(); itensSoltos.clear(); seguida = null;
+      if (mini) terminarMini(false, ''); posicionarRD(); sinoEspera = 0; velGelo.x = velGelo.z = 0;
       casalJunto = E('casal').feito; rosa.visible = casalJunto; posicionarCasal(); posicionarMM(); for (const b of trilha) b.removeFromParent(); trilha = []; for (const g of gruposItens.values()) for (const o of g) o.removeFromParent(); gruposItens.clear();
       rosasCantinho.visible = E('manuela').feito || E('manuela').etapa > 2; velas.visible = E('manuela').feito;
       estadoRuan = E('campo').feito ? 'corre' : 'banco'; voltaRuan = 0; posicionarAmigos(); if (estadoRuan === 'corre') ruan.root.position.set(VOLTA[0].x, 0, VOLTA[0].z); bolaNoMeio();
