@@ -2,7 +2,8 @@
 <html lang="pt-BR"><head>{% include "_head.html" %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/chronicle.css') }}">
 <script defer src="{{ url_for('static', filename='js/book.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/cannon.js') }}"></script></head>
+<script defer src="{{ url_for('static', filename='js/cannon.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/presenca.js') }}"></script></head>
 {% from "ilustracoes/presentes.svg" import presente %}
 <body class="chronicle">{% include "ilustracoes/_defs.svg" %}<div class="bg festive-bg" aria-hidden="true"><div class="snow"></div><div class="snow snow-2"></div><span class="spark" style="--x:8%;--y:20%;--s:24;--d:0s">✦</span><span class="spark" style="--x:91%;--y:65%;--s:30;--d:1s">✦</span></div>
 <header class="mast"><a href="{{ url_for('index') }}" class="identity"><img src="{{ url_for('static', filename='img/logo-paroquia-320.webp') }}" alt=""><span>Paróquia Santo Antônio do Limão<small>EDIÇÃO DE NATAL · {{ ano }}</small></span></a><div class="tools"><a href="{{ url_for('ranking') }}">Ranking</a><button id="sound" aria-pressed="false">♫ Som</button></div></header>
@@ -45,9 +46,10 @@
     <p id="savefeedback" role="status"></p>
   </section>
 </article>
-<article class="spread" data-title="Uma missão de amor" id="mensagem"><section class="paper prose"><span class="eyebrow">EPÍLOGO · LEVE A LUZ</span><h2>Agora a história<br>continua com você</h2><p class="drop">O Natal não termina quando fechamos um livro. A alegria do nascimento de Jesus pode transformar nossas atitudes todos os dias.</p><p>Escolha uma missão concreta, faça-a com carinho e compartilhe a alegria com sua família.</p><div class="choices" data-choice="missao"><button data-answer="Ajudar alguém sem esperar recompensa">Ajudar alguém</button><button data-answer="Rezar pela minha família">Rezar pela família</button><button data-answer="Visitar ou conversar com alguém sozinho">Fazer companhia</button></div><p data-feedback class="annotation" aria-live="polite">Sua missão espera por você.</p></section><section class="paper art final-art">{% include "ilustracoes/estrela.svg" %}<h2 id="letterTitle" tabindex="-1">Feliz Natal!</h2><p id="letterScore" class="letter-score" hidden></p><p id="christmasLetter">Que a paz de Cristo ilumine sua casa.</p><button id="backToScore" data-goto="8" class="ink" hidden>Voltar à pontuação</button><button data-next class="gold">Tem um convite para você →</button></section></article>
+<article class="spread texto-primeiro" data-title="Uma missão de amor" id="mensagem"><section class="paper prose"><span class="eyebrow">EPÍLOGO · LEVE A LUZ</span><h2>Agora a história<br>continua com você</h2><p class="drop">O Natal não termina quando fechamos um livro. A alegria do nascimento de Jesus pode transformar nossas atitudes todos os dias.</p><p>Escolha uma missão concreta, faça-a com carinho e compartilhe a alegria com sua família.</p><div class="choices" data-choice="missao"><button data-answer="Ajudar alguém sem esperar recompensa">Ajudar alguém</button><button data-answer="Rezar pela minha família">Rezar pela família</button><button data-answer="Visitar ou conversar com alguém sozinho">Fazer companhia</button></div><p data-feedback class="annotation" aria-live="polite">Sua missão espera por você.</p></section><section class="paper art final-art">{% include "ilustracoes/estrela.svg" %}<h2 id="letterTitle" tabindex="-1">Feliz Natal!</h2><p id="letterScore" class="letter-score" hidden></p><p id="christmasLetter">Que a paz de Cristo ilumine sua casa.</p><button id="backToScore" data-goto="8" class="ink" hidden>Voltar à pontuação</button><button data-next class="gold">Tem um convite para você →</button></section></article>
 {% include "_convite.html" %}
 </div>
 <p id="turnHint" class="turn-hint" role="status" hidden></p>
+{% include "_eu_vou.html" %}
 <noscript><p>O livro pode ser lido abaixo, mas as atividades precisam de JavaScript.</p></noscript>
 </main></body></html>

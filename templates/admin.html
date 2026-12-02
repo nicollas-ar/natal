@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#8e1f16">
+  <title>Painel · Peça de Natal</title>
+  <link rel="icon" href="{{ url_for('favicon') }}" sizes="any">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body class="adm">
+<header class="adm-topo">
+  <div>
+    <strong>Painel · {{ peca.titulo }}</strong>
+    <small>{{ peca.dia_extenso }}, às {{ peca.hora_texto }} · {{ peca.grupo }}</small>
+  </div>
+  <form method="post" action="{{ url_for('admin_sair') }}"><button class="adm-sair">Sair</button></form>
+</header>
+
+<main class="adm-main">
+  {% if falha %}<p class="aviso">Não foi possível ler o banco agora. Atualize a página em alguns segundos.</p>{% endif %}
+
+  <div class="adm-linha">
+    <p class="adm-atualizado">Atualizado às {{ '%02d:%02d' % (agora.hour, agora.minute) }}</p>
+    <a class="adm-btn leve" href="{{ url_for('admin') }}">Atualizar</a>
+  </div>
+
+  <section class="kpis" aria-label="Indicadores">
+    <div class="kpi destaque"><b>{{ ind.total }}</b><span>pessoas confirmadas</span></div>
+    <div class="kpi"><b>{{ ind.nossa }}</b><span>da nossa paróquia{% if ind.total %} · {{ ind.pct_nossa }}%{% endif %}</span></div>
+    <div class="kpi"><b>{{ ind.outras }}</b><span>de outras paróquias</span></div>
+    <div class="kpi"><b>{{ ind.n_paroquias }}</b><span>paróquias diferentes</span></div>
+    <div class="kpi"><b>{{ ind.criancas }}</b><span>crianças (até 12 anos)</span></div>
+    <div class="kpi"><b>{{ ('%.1f' % ind.media_idade).replace('.', ',') }}</b><span>idade média</span></div>
+    <div class="kpi"><b>{{ ind.ultimas_24h }}</b><span>nas últimas 24 horas</span></div>
+  </section>
+
+  <div class="adm-grade">
+    <section class="cartao">
+      <h2>Faixa etária</h2>
+      {% set maior = (ind.faixas | map(attribute='total') | max) or 1 %}
+      <ul class="barras">
+        {% for f in ind.faixas %}
+        <li title="{{ f.rotulo }}: {{ f.total }} pessoa{{ '' if f.total == 1 else 's' }}">
+          <span class="rot">{{ f.rotulo }}</span>
+          <span class="trilho"><i style="width:{{ (100 * f.total / maior) | round(1) }}%"></i></span>
+          <span class="val">{{ f.total }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="cartao">
+      <h2>Paróquia de origem</h2>
+      {% if ind.paroquias %}
+      {% set maior = ind.paroquias[0].total or 1 %}
+      <ul class="barras">
+        {% for p in ind.paroquias[:10] %}
+        <li title="{{ p.nome }}: {{ p.total }} pessoa{{ '' if p.total == 1 else 's' }}"{% if p.nossa %} class="nossa"{% endif %}>
+          <span class="rot">{{ p.nome }}{% if p.nossa %} <em>(nossa)</em>{% endif %}</span>
+          <span class="trilho"><i style="width:{{ (100 * p.total / maior) | round(1) }}%"></i></span>
+          <span class="val">{{ p.total }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if ind.paroquias | length > 10 %}<p class="nota">+ {{ ind.paroquias | length - 10 }} outras paróquias na lista abaixo.</p>{% endif %}
+      {% else %}<p class="nota">Ainda sem confirmações.</p>{% endif %}
+    </section>
+
+    <section class="cartao">
+      <h2>Confirmações por dia</h2>
+      {% if ind.dias %}
+      {% set maior = (ind.dias | map(attribute='total') | max) or 1 %}
+      <div class="colunas" role="img" aria-label="Confirmações por dia nos últimos {{ ind.dias | length }} dias com confirmações">
+        {% for d in ind.dias %}
+        <div class="col" title="{{ '%02d/%02d' % (d.dia.day, d.dia.month) }}: {{ d.total }}">
+          <span class="val">{{ d.total }}</span>
+          <span class="haste"><i style="height:{{ (100 * d.total / maior) | round(1) }}%"></i></span>
+          <span class="dia">{{ '%02d/%02d' % (d.dia.day, d.dia.month) }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<p class="nota">Ainda sem confirmações.</p>{% endif %}
+    </section>
+
+    <section class="cartao">
+      <h2>Gerar PDF</h2>
+      <p class="nota">Lista com resumo e uma coluna para marcar quem chegou na entrada.</p>
+      <div class="pdfs">
+        <a class="adm-btn" href="{{ url_for('admin_pdf', ordem='nome') }}" target="_blank" rel="noopener">Ordem alfabética</a>
+        <a class="adm-btn" href="{{ url_for('admin_pdf', ordem='paroquia') }}" target="_blank" rel="noopener">Por paróquia</a>
+        <a class="adm-btn" href="{{ url_for('admin_pdf', ordem='idade') }}" target="_blank" rel="noopener">Por idade</a>
+        <a class="adm-btn" href="{{ url_for('admin_pdf', ordem='data') }}" target="_blank" rel="noopener">Ordem de confirmação</a>
+      </div>
+    </section>
+  </div>
+
+  <section class="cartao" id="lista">
+    <div class="lista-topo">
+      <h2>Quem vai <span id="contagem">({{ pessoas | length }})</span></h2>
+      <div class="lista-ferramentas">
+        <input id="busca" type="search" placeholder="Buscar…" aria-label="Buscar nome ou paróquia" autocomplete="off">
+        <select id="ordem" aria-label="Ordenar lista">
+          <option value="data">Mais recentes</option>
+          <option value="nome">Nome (A–Z)</option>
+          <option value="idade">Idade</option>
+          <option value="paroquia">Paróquia</option>
+        </select>
+      </div>
+    </div>
+    {% if pessoas %}
+    <ol class="pessoas" id="pessoas">
+      <li class="cab" aria-hidden="true"><span>Nome</span><span>Idade</span><span>Paróquia</span><span>Confirmou</span><span></span></li>
+      {% for p in pessoas %}
+      <li data-nome="{{ p.nome | lower }}" data-paroquia="{{ p.paroquia | lower }}" data-idade="{{ p.idade }}" data-quando="{{ p.quando.timestamp() | int }}">
+        <span class="nome">{{ p.nome }}</span>
+        <span class="idade">{{ p.idade }} ano{{ '' if p.idade == 1 else 's' }}</span>
+        <span class="par">{{ p.paroquia }}</span>
+        <span class="quando">{{ p.quando.strftime('%d/%m às %H:%M') }}</span>
+        <form method="post" action="{{ url_for('admin_excluir', pessoa_id=p.id) }}" data-confirma="Remover {{ p.nome }} da lista?">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="excluir" aria-label="Remover {{ p.nome }}" title="Remover">Remover</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="nota" id="nada" hidden>Ninguém encontrado com essa busca.</p>
+    {% else %}
+    <p class="nota">Quando alguém tocar em <b>Eu vou!</b> no convite do livro, aparece aqui.</p>
+    {% endif %}
+  </section>
+</main>
+
+<script>
+(() => {
+  const lista = document.getElementById('pessoas');
+  if (!lista) return;
+  const itens = [...lista.querySelectorAll('li:not(.cab)')];
+  const busca = document.getElementById('busca'), ordem = document.getElementById('ordem');
+  const semAcento = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const comparar = {
+    data: (a, b) => b.dataset.quando - a.dataset.quando,
+    nome: (a, b) => a.dataset.nome.localeCompare(b.dataset.nome, 'pt-BR'),
+    idade: (a, b) => a.dataset.idade - b.dataset.idade || a.dataset.nome.localeCompare(b.dataset.nome, 'pt-BR'),
+    paroquia: (a, b) => a.dataset.paroquia.localeCompare(b.dataset.paroquia, 'pt-BR') || a.dataset.nome.localeCompare(b.dataset.nome, 'pt-BR')
+  };
+  function aplicar() {
+    const q = semAcento(busca.value.trim());
+    let n = 0;
+    itens.sort(comparar[ordem.value]).forEach((li) => {
+      const ok = !q || semAcento(li.dataset.nome + ' ' + li.dataset.paroquia).includes(q);
+      li.hidden = !ok;
+      n += ok;
+      lista.append(li);
+    });
+    document.getElementById('contagem').textContent = '(' + (q ? n + ' de ' + itens.length : itens.length) + ')';
+    document.getElementById('nada').hidden = n > 0;
+  }
+  busca.addEventListener('input', aplicar);
+  ordem.addEventListener('change', aplicar);
+  document.querySelectorAll('form[data-confirma]').forEach((f) =>
+    f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirma)) e.preventDefault(); }));
+})();
+</script>
+</body>
+</html>

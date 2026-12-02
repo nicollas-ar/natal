@@ -1,0 +1,36 @@
+<dialog id="euVou" class="eu-vou" aria-labelledby="euVouTitulo">
+  <button type="button" class="eu-vou-fechar" data-fechar aria-label="Fechar">×</button>
+  <form id="euVouForm" novalidate>
+    <span class="eyebrow">{{ peca.titulo|upper }} · {{ peca.dia_extenso }} · {{ peca.hora_texto }}</span>
+    <h2 id="euVouTitulo">Que alegria! Quem vem?</h2>
+    <label class="campo">Nome
+      <input name="nome" autocomplete="name" autocapitalize="words" maxlength="80" required enterkeyhint="next" placeholder="Nome e sobrenome">
+    </label>
+    <label class="campo">Idade
+      <input name="idade" type="number" inputmode="numeric" min="0" max="110" required enterkeyhint="next" placeholder="Ex.: 9">
+    </label>
+    <fieldset class="campo">
+      <legend>Paróquia de origem</legend>
+      <div class="opcoes">
+        <label><input type="radio" name="origem" value="{{ 'Santo Antônio do Limão' }}" required> Santo Antônio do Limão</label>
+        <label><input type="radio" name="origem" value="outra"> Outra paróquia</label>
+        <label><input type="radio" name="origem" value="Não frequenta paróquia"> Não frequento</label>
+      </div>
+      <input name="outra" maxlength="100" placeholder="Qual paróquia?" autocomplete="off" autocapitalize="words" hidden enterkeyhint="send">
+    </fieldset>
+    <input name="site" class="pote" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="eu-vou-erro" id="euVouErro" role="alert"></p>
+    <button class="gold eu-vou-enviar" type="submit">Confirmar presença</button>
+    <small class="eu-vou-nota">Usamos esses dados só para organizar a peça.</small>
+  </form>
+  <div class="eu-vou-ok" id="euVouOk" hidden tabindex="-1">
+    {% include "ilustracoes/estrela.svg" %}
+    <h2 id="euVouOkTitulo">Oba!</h2>
+    <p>Presença confirmada. Te esperamos {{ peca.dia_extenso|lower }}, às {{ peca.hora_texto }}, na {{ peca.local }}.</p>
+    <div class="eu-vou-acoes">
+      <button type="button" class="gold" data-outra>Confirmar outra pessoa</button>
+      <a class="ink" href="{{ url_for('convite_ics') }}" download>Salvar na agenda</a>
+      <button type="button" class="reler" data-fechar>Fechar</button>
+    </div>
+  </div>
+</dialog>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#8e1f16">
+  <title>Painel · Peça de Natal</title>
+  <link rel="icon" href="{{ url_for('favicon') }}" sizes="any">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body class="adm adm-login">
+  <main class="login-card">
+    <img src="{{ url_for('static', filename='img/logo-paroquia-320.webp') }}" alt="" width="72" height="72">
+    <h1>Painel da Peça de Natal</h1>
+    {% if sem_senha %}
+      <p class="aviso">O painel está fechado. Defina a variável <code>ADMIN_SENHA</code> no Render (Environment) e reinicie o serviço.</p>
+    {% else %}
+      <form method="post" action="{{ url_for('admin') }}">
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" autocomplete="current-password" required autofocus>
+        {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
+        <button type="submit">Entrar</button>
+      </form>
+    {% endif %}
+  </main>
+</body>
+</html>

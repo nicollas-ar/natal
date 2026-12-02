@@ -7,7 +7,7 @@ Livro interativo em Flask, com nove capítulos/atividades e aventura integrada a
 pip install -r requirements.txt
 python app.py
 ```
-Render: build `pip install -r requirements.txt`, start `gunicorn app:app`. Configure DATABASE_URL e SECRET_KEY. A tabela de ranking existente é preservada; pontuações antigas continuam visíveis, embora o novo jogo use outra escala.
+Render: build `pip install -r requirements.txt`, start `gunicorn app:app`. Configure DATABASE_URL, SECRET_KEY e ADMIN_SENHA (senha do painel /admin; sem ela o painel fica fechado). A tabela de ranking existente é preservada; pontuações antigas continuam visíveis, embora o novo jogo use outra escala.
 
 ## Estrutura
 - templates/index.html: livro, história e atividades.
@@ -21,3 +21,11 @@ Render: build `pip install -r requirements.txt`, start `gunicorn app:app`. Confi
 - app.py: rotas, API e persistência.
 
 Rotas: /, /jogo, /ranking, /saude, /convite.ics (salvar a peça na agenda), GET /api/ranking, POST /api/partida e POST /api/ranking.
+
+## Convite e "Eu vou!"
+Na última página, o botão **Eu vou!** pede nome, idade e paróquia de origem e grava na tabela `presencas` (criada sozinha).
+
+## Painel /admin
+Não tem link no site: acesse digitando `/admin` no endereço. Pede a senha de `ADMIN_SENHA`.
+Mostra indicadores (total, nossa paróquia × outras, crianças, idade média, faixas etárias, paróquias, confirmações por dia),
+a lista com busca e opção de remover, e gera PDF (`/admin/pdf?ordem=nome|paroquia|idade|data`) com uma coluna para marcar quem chegou.

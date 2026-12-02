@@ -3,8 +3,11 @@
 Banco: PostgreSQL no Neon (variável DATABASE_URL). Sem DATABASE_URL, usa um
 arquivo SQLite local (natal.db) para testar no seu computador.
 """
+import hashlib
+import hmac
 import os
 import re
+import secrets
 import sqlite3
 import threading
 import time
@@ -13,9 +16,12 @@ import uuid
 from collections import defaultdict, deque
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
+from functools import wraps
 from urllib.parse import quote_plus
+from zoneinfo import ZoneInfo
 
-from flask import Flask, Response, jsonify, render_template, request, send_from_directory, url_for
+from flask import (Flask, Response, abort, jsonify, redirect, render_template, request, send_from_directory,
+                   session, url_for)
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -41,6 +47,16 @@ PONTOS_BASE_MAX = 2_000         # folga para partidas muito curtas
 PARTIDA_MAX_SEGUNDOS = 6 * 60 * 60
 
 assinador = URLSafeTimedSerializer(app.config["SECRET_KEY"], salt="partida-natal")
+
+# Painel /admin: senha na variável de ambiente ADMIN_SENHA (sem ela, o painel fica fechado)
+ADMIN_SENHA = os.environ.get("ADMIN_SENHA", "").strip()
+FUSO = ZoneInfo("America/Sao_Paulo")
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
+)
 
 SITE_NOME = "O que é o Natal? | Paróquia Santo Antônio do Limão"
 SITE_DESCRICAO = "Livro interativo de Natal para crianças e famílias: a história do nascimento de Jesus, símbolos, curiosidades e o jogo Canhão de Natal com ranking."
@@ -172,6 +188,31 @@ def criar_tabelas():
                 """
             )
         cur.execute("CREATE INDEX IF NOT EXISTS idx_ranking_pontos ON ranking (pontos DESC)")
+        # confirmações do botão "Eu vou" do convite
+        if USA_POSTGRES:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS presencas (
+                    id SERIAL PRIMARY KEY,
+                    nome VARCHAR(80) NOT NULL,
+                    idade SMALLINT NOT NULL CHECK (idade BETWEEN 0 AND 110),
+                    paroquia VARCHAR(100) NOT NULL,
+                    criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """
+            )
+        else:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS presencas (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    nome TEXT NOT NULL,
+                    idade INTEGER NOT NULL CHECK (idade BETWEEN 0 AND 110),
+                    paroquia TEXT NOT NULL,
+                    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
 
 
 _cache_top = {"quando": 0.0, "linhas": []}
@@ -324,7 +365,7 @@ def manifest():
 
 @app.route("/robots.txt")
 def robots():
-    texto = f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {url_for('sitemap', _external=True)}\n"
+    texto = f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\n\nSitemap: {url_for('sitemap', _external=True)}\n"
     return Response(texto, mimetype="text/plain")
 
 
@@ -426,6 +467,264 @@ def api_salvar():
         return jsonify({"erro": "Não foi possível salvar agora."}), 500
 
     return jsonify({"ok": True, "id": novo_id, "posicao": posicao, "ranking": top(10)}), 201
+
+
+# ------------------------------------------------------------- "Eu vou" (presenças)
+NOME_PESSOA_MAX = 80
+PAROQUIA_MAX = 100
+NOSSA_PAROQUIA = "Santo Antônio do Limão"
+SEM_PAROQUIA = "Não frequenta paróquia"
+FAIXAS = [  # (rótulo, idade mínima, idade máxima)
+    ("0 a 5 anos", 0, 5),
+    ("6 a 12 anos", 6, 12),
+    ("13 a 17 anos", 13, 17),
+    ("18 a 29 anos", 18, 29),
+    ("30 a 59 anos", 30, 59),
+    ("60 anos ou mais", 60, 200),
+]
+
+
+def limpar_texto(valor, maximo):
+    texto = " ".join(str(valor or "").split())[:maximo]
+    return "".join(c for c in texto if unicodedata.category(c)[0] != "C")
+
+
+def sem_acentos(texto):
+    return unicodedata.normalize("NFKD", texto.lower()).encode("ascii", "ignore").decode()
+
+
+def palavra_impropria(texto):
+    palavras = re.findall(r"[a-z]+", sem_acentos(texto).translate(_LEET))
+    return any(p in _PALAVRAS_BLOQUEADAS for p in palavras)
+
+
+_ABREVIACOES = {"sto": "santo", "sta": "santa", "s": "sao", "sra": "senhora", "nsa": "nossa", "n": "nossa", "pq": ""}
+
+
+def chave_paroquia(nome):
+    """Junta grafias diferentes da mesma paróquia ("Par. Sto Antonio do Limão" = "Santo Antônio do Limão")."""
+    base = re.sub(r"[^a-z0-9 ]", " ", sem_acentos(nome))
+    tirar = {"paroquia", "igreja", "matriz", "comunidade", "capela", "santuario", "par", "de", "do", "da", "dos", "das", "e"}
+    palavras = [_ABREVIACOES.get(p, p) for p in base.split()]
+    return " ".join(p for p in palavras if p and p not in tirar)
+
+
+def eh_nossa_paroquia(nome):
+    chave = chave_paroquia(nome)
+    return "antonio" in chave and "limao" in chave
+
+
+def para_local(momento):
+    """Datas do banco (UTC) no horário de Brasília."""
+    if isinstance(momento, str):
+        momento = datetime.fromisoformat(momento.replace("Z", ""))
+    if momento.tzinfo is None:
+        momento = momento.replace(tzinfo=timezone.utc)
+    return momento.astimezone(FUSO)
+
+
+def listar_presencas():
+    with conexao() as con:
+        cur = con.cursor()
+        cur.execute("SELECT id, nome, idade, paroquia, criado_em FROM presencas ORDER BY criado_em DESC, id DESC")
+        return [
+            {"id": i, "nome": n, "idade": int(a), "paroquia": p, "quando": para_local(c)}
+            for i, n, a, p, c in cur.fetchall()
+        ]
+
+
+def indicadores(pessoas):
+    total = len(pessoas)
+    agora = datetime.now(FUSO)
+    idades = [p["idade"] for p in pessoas]
+    faixas = [{"rotulo": r, "total": sum(lo <= i <= hi for i in idades)} for r, lo, hi in FAIXAS]
+
+    grupos = {}
+    for p in pessoas:
+        chave = chave_paroquia(p["paroquia"]) or "?"
+        if eh_nossa_paroquia(p["paroquia"]):
+            chave = "__nossa__"
+        g = grupos.setdefault(chave, {"total": 0, "grafias": defaultdict(int)})
+        g["total"] += 1
+        g["grafias"][p["paroquia"]] += 1
+    paroquias = []
+    for chave, g in grupos.items():
+        nome = NOSSA_PAROQUIA if chave == "__nossa__" else max(g["grafias"], key=g["grafias"].get)
+        paroquias.append({"nome": nome, "total": g["total"], "nossa": chave == "__nossa__"})
+    paroquias.sort(key=lambda x: (-x["total"], x["nome"]))
+
+    por_dia = defaultdict(int)
+    for p in pessoas:
+        por_dia[p["quando"].date()] += 1
+    dias = [{"dia": d, "total": por_dia[d]} for d in sorted(por_dia)][-14:]
+
+    nossa = sum(1 for p in pessoas if eh_nossa_paroquia(p["paroquia"]))
+    sem = sum(1 for p in pessoas if chave_paroquia(p["paroquia"]) == chave_paroquia(SEM_PAROQUIA))
+    return {
+        "total": total,
+        "nossa": nossa,
+        "outras": total - nossa - sem,
+        "sem_paroquia": sem,
+        "pct_nossa": round(100 * nossa / total) if total else 0,
+        "n_paroquias": sum(1 for x in paroquias if chave_paroquia(x["nome"]) != chave_paroquia(SEM_PAROQUIA)),
+        "media_idade": round(sum(idades) / total, 1) if total else 0,
+        "criancas": sum(1 for i in idades if i <= 12),
+        "adultos": sum(1 for i in idades if i >= 18),
+        "ultimas_24h": sum(1 for p in pessoas if agora - p["quando"] <= timedelta(hours=24)),
+        "faixas": faixas,
+        "paroquias": paroquias,
+        "dias": dias,
+    }
+
+
+@app.post("/api/presenca")
+def api_presenca():
+    if limite_excedido("presenca", 12, 10 * 60):
+        return jsonify({"erro": "Muitas confirmações seguidas. Espere alguns minutos."}), 429
+    dados = request.get_json(silent=True) or {}
+    if dados.get("site"):  # campo escondido: só robôs preenchem
+        return jsonify({"ok": True, "nome": "Obrigado"}), 201
+
+    nome = limpar_texto(dados.get("nome"), NOME_PESSOA_MAX)
+    paroquia = limpar_texto(dados.get("paroquia"), PAROQUIA_MAX)
+    if len(re.findall(r"[^\W\d_]", nome)) < 2:
+        return jsonify({"erro": "Digite o nome de quem vai.", "campo": "nome"}), 400
+    if palavra_impropria(nome):
+        return jsonify({"erro": "Confira o nome digitado, por favor.", "campo": "nome"}), 400
+    try:
+        idade = int(str(dados.get("idade", "")).strip())
+    except ValueError:
+        return jsonify({"erro": "Digite a idade em números.", "campo": "idade"}), 400
+    if not 0 <= idade <= 110:
+        return jsonify({"erro": "Digite uma idade entre 0 e 110.", "campo": "idade"}), 400
+    if len(paroquia) < 2:
+        return jsonify({"erro": "Conte de qual paróquia você vem.", "campo": "paroquia"}), 400
+    if eh_nossa_paroquia(paroquia):
+        paroquia = NOSSA_PAROQUIA
+
+    try:
+        with conexao() as con:
+            cur = con.cursor()
+            cur.execute(sql("INSERT INTO presencas (nome, idade, paroquia) VALUES (%s, %s, %s)"), (nome, idade, paroquia))
+    except Exception:
+        app.logger.exception("Erro ao salvar presença")
+        return jsonify({"erro": "Não foi possível confirmar agora. Tente de novo."}), 500
+    return jsonify({"ok": True, "nome": nome.split(" ")[0]}), 201
+
+
+# ----------------------------------------------------------- painel /admin (só pela URL)
+def _marca_admin():
+    """Prova de login que depende da senha: muda a senha, todo mundo sai."""
+    return hmac.new(ADMIN_SENHA.encode(), b"painel-natal-admin", hashlib.sha256).hexdigest()
+
+
+def admin_logado():
+    return bool(ADMIN_SENHA) and hmac.compare_digest(str(session.get("admin", "")), _marca_admin())
+
+
+def exige_admin(func):
+    @wraps(func)
+    def interno(*args, **kwargs):
+        if not admin_logado():
+            return redirect(url_for("admin"))
+        return func(*args, **kwargs)
+    return interno
+
+
+def _falhas_login(registrar=False, janela_s=5 * 60):
+    """Conta só as senhas erradas deste IP nos últimos 5 minutos."""
+    agora = time.time()
+    with _trava:
+        fila = _acessos[("admin-falha", ip_cliente())]
+        while fila and fila[0] < agora - janela_s:
+            fila.popleft()
+        if registrar:
+            fila.append(agora)
+        return len(fila)
+
+
+def token_csrf():
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_urlsafe(24)
+    return session["csrf"]
+
+
+def confere_csrf():
+    enviado = request.form.get("csrf", "")
+    if not enviado or not hmac.compare_digest(enviado, session.get("csrf", "")):
+        abort(400)
+
+
+@app.after_request
+def admin_sem_cache(resp):
+    if request.path.startswith("/admin"):
+        resp.headers["Cache-Control"] = "no-store"
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
+
+
+@app.route("/admin", methods=["GET", "POST"])
+def admin():
+    if not ADMIN_SENHA:
+        return render_template("admin_login.html", sem_senha=True), 503
+    erro = None
+    if request.method == "POST":
+        if _falhas_login() >= 6:
+            erro = "Muitas tentativas erradas. Espere 5 minutos."
+        elif hmac.compare_digest(request.form.get("senha", "").encode(), ADMIN_SENHA.encode()):
+            session.clear()
+            session.permanent = True
+            session["admin"] = _marca_admin()
+            return redirect(url_for("admin"))
+        else:
+            _falhas_login(registrar=True)
+            erro = "Senha incorreta."
+    if not admin_logado():
+        return render_template("admin_login.html", erro=erro), (401 if erro else 200)
+
+    try:
+        pessoas = listar_presencas()
+        falha = False
+    except Exception:
+        app.logger.exception("Erro ao carregar presenças")
+        pessoas, falha = [], True
+    return render_template("admin.html", pessoas=pessoas, ind=indicadores(pessoas), falha=falha,
+                           csrf=token_csrf(), nossa=NOSSA_PAROQUIA, agora=datetime.now(FUSO))
+
+
+@app.post("/admin/excluir/<int:pessoa_id>")
+@exige_admin
+def admin_excluir(pessoa_id):
+    confere_csrf()
+    with conexao() as con:
+        con.cursor().execute(sql("DELETE FROM presencas WHERE id = %s"), (pessoa_id,))
+    return redirect(url_for("admin") + "#lista")
+
+
+@app.post("/admin/sair")
+def admin_sair():
+    session.clear()
+    return redirect(url_for("admin"))
+
+
+@app.get("/admin/pdf")
+@exige_admin
+def admin_pdf():
+    from relatorio import gerar_pdf
+
+    ordem = request.args.get("ordem", "nome")
+    pessoas = listar_presencas()
+    chaves = {
+        "nome": lambda p: sem_acentos(p["nome"]),
+        "idade": lambda p: (p["idade"], sem_acentos(p["nome"])),
+        "paroquia": lambda p: (not eh_nossa_paroquia(p["paroquia"]), sem_acentos(p["paroquia"]), sem_acentos(p["nome"])),
+        "data": lambda p: p["quando"],
+    }
+    pessoas.sort(key=chaves.get(ordem, chaves["nome"]))
+    pdf = gerar_pdf(pessoas, indicadores(pessoas), dados_da_peca(), ordem, datetime.now(FUSO))
+    nome = f"lista-peca-de-natal-{datetime.now(FUSO):%Y-%m-%d}.pdf"
+    return Response(pdf, mimetype="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{nome}"'})
 
 
 if __name__ == "__main__":

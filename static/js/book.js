@@ -276,7 +276,8 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input,select,button,canvas') || pages[page].dataset.playing === 'true')
+    if (e.target.closest('input,select,button,canvas,dialog') || pages[page].dataset.playing === 'true' ||
+      document.querySelector('dialog[open]'))
       return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
