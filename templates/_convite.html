@@ -1,0 +1,25 @@
+<article class="spread convite-spread" data-title="Convite" id="convite">
+  <section class="paper prose convite-texto">
+    <span class="eyebrow">ÚLTIMA PÁGINA · UM CONVITE</span>
+    <h2>A história<br>sobe ao palco</h2>
+    <p class="drop">Você acabou de ler como Jesus nasceu em Belém. Agora venha ver essa história ganhar vida! O {{ peca.grupo }} preparou a {{ peca.titulo }} da nossa paróquia, com teatro, música e muita gente da comunidade.</p>
+    <div class="ingresso">
+      <span class="ingresso-selo">VOCÊ ESTÁ CONVIDADO</span>
+      <dl>
+        <div><dt>Quando</dt><dd>{{ peca.dia_extenso }}<strong>às {{ peca.hora_texto }}</strong></dd></div>
+        <div><dt>Onde</dt><dd>{{ peca.local }}<small>{{ peca.endereco }}</small></dd></div>
+      </dl>
+    </div>
+    <aside>Traga sua família e seus amigos. Chegue um pouquinho antes para garantir um bom lugar!</aside>
+  </section>
+  <section class="paper art convite-arte">
+    <div class="illustration palco">{% include "ilustracoes/palco.svg" %}</div>
+    <div class="convite-acoes">
+      <a class="gold" href="{{ url_for('convite_ics') }}" download>Salvar na agenda</a>
+      <a class="ink" href="{{ peca.mapa }}" target="_blank" rel="noopener">Como chegar</a>
+      <button id="share" class="ink" data-texto="{{ peca.texto_convite }}">Enviar o convite</button>
+    </div>
+    <p id="shareText" class="annotation" role="status"></p>
+    <button data-goto="0" class="reler">Ler o livro de novo</button>
+  </section>
+</article>

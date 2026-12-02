@@ -1,0 +1,9 @@
+<svg class="estrela-final" viewBox="0 0 160 110" aria-hidden="true" focusable="false">
+  <g filter="url(#tinta)" stroke="#3b2a20" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M96 40Q60 66 6 104Q48 82 100 52Z" fill="#f6dc8c" stroke="none" opacity=".7"/>
+    <path d="M96 44Q66 70 30 98" fill="none" stroke="#e5b642" stroke-width="1.4" stroke-dasharray="2 5"/>
+    <path d="M108 8 115 27 135 28 119 40 125 60 108 49 91 60 97 40 81 28 101 27Z" fill="#f4c542"/>
+    <path d="M108 0V3M74 22 70 20M142 22 146 20M86 66 82 70M130 66 134 70" stroke="#e5b642" stroke-width="2"/>
+    <g fill="#e5b642" stroke="none"><circle cx="40" cy="20" r="2"/><circle cx="150" cy="84" r="1.6"/><circle cx="22" cy="58" r="1.4"/></g>
+  </g>
+</svg>

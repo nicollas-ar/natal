@@ -267,15 +267,17 @@
     })
   );
   $('#share').onclick = async () => {
-    const url = location.origin + location.pathname.replace(/\/jogo$/, '/');
+    const url = location.origin + location.pathname.replace(/\/jogo$/, '/') + '#convite';
+    const text = $('#share').dataset.texto || 'O que é o Natal?';
     try {
-      if (navigator.share) await navigator.share({ title: 'O que é o Natal?', url });
+      if (navigator.share) await navigator.share({ title: 'Convite · Peça de Natal', text, url });
       else {
-        await navigator.clipboard.writeText(url);
-        $('#shareText').textContent = 'Link copiado!';
+        await navigator.clipboard.writeText(text + ' ' + url);
+        $('#shareText').textContent = 'Convite copiado! É só colar no WhatsApp.';
       }
-    } catch {
-      $('#shareText').textContent = url;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      $('#shareText').textContent = text + ' ' + url;
     }
   };
   const aliases = {
@@ -283,7 +285,9 @@
     'papai-noel': 'simbolos',
     curiosidades: 'simbolos',
     palavras: 'mensagem',
-    fim: 'mensagem',
+    fim: 'convite',
+    peca: 'convite',
+    teatro: 'convite',
     'pagina-8': 'jogo',
     'pagina-3': 'historia'
   };

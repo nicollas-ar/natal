@@ -1,0 +1,77 @@
+<svg viewBox="0 0 360 288" role="img" aria-label="Presépio à noite: Maria ajoelhada, o menino Jesus na manjedoura e José com seu cajado, sob a estrela de Belém">
+  <defs>
+    <radialGradient id="noite-brilho" cx="50%" cy="72%" r="60%">
+      <stop offset="0" stop-color="#ffe7a3"/><stop offset=".45" stop-color="#e9b25e"/><stop offset="1" stop-color="#7b4a2c"/>
+    </radialGradient>
+    <linearGradient id="noite-ceu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#11223a"/><stop offset="1" stop-color="#2b4b6e"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#tinta)" stroke="#3b2a20" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <rect width="360" height="288" fill="url(#noite-ceu)" stroke="none"/>
+    <g fill="#f8e7ae" stroke="none">
+      <circle cx="28" cy="30" r="1.6"/><circle cx="62" cy="62" r="1.2"/><circle cx="96" cy="22" r="1.8"/><circle cx="130" cy="48" r="1.1"/><circle cx="238" cy="40" r="1.5"/><circle cx="272" cy="18" r="1.2"/><circle cx="300" cy="54" r="1.7"/><circle cx="336" cy="26" r="1.3"/><circle cx="18" cy="84" r="1.1"/><circle cx="342" cy="88" r="1.4"/><circle cx="214" cy="14" r="1"/><circle cx="150" cy="16" r="1.1"/>
+    </g>
+    <!-- estrela de Belém e seu raio -->
+    <path d="M180 28 172 64 188 64Z" fill="#ffe9a8" stroke="none" opacity=".5"/>
+    <path d="M180 6 184 20 198 22 186 29 190 43 180 34 170 43 174 29 162 22 176 20Z" fill="#f6cd55" stroke-width="1.6"/>
+    <path d="M180 0V-2M156 24 148 22M204 24 212 22" stroke="#f6cd55" stroke-width="1.5"/>
+    <!-- colinas -->
+    <path d="M0 150Q60 116 118 140T236 132T360 128V288H0Z" fill="#26483b"/>
+    <path d="M0 216Q90 196 180 214T360 206V288H0Z" fill="#6f6a3d"/>
+    <path d="M0 236Q100 222 200 236T360 232V288H0Z" fill="#857749"/>
+    <!-- estábulo -->
+    <path d="M78 214V100H282V214Z" fill="url(#noite-brilho)"/>
+    <path d="M100 100V214M124 100V170M236 100V170M260 100V214" fill="none" stroke="#6b4630" stroke-width="1.3" opacity=".6"/>
+    <path d="M72 216V96M288 216V96" fill="none" stroke-width="7" stroke="#5c3a24"/>
+    <path d="M72 216V96M288 216V96" fill="none" stroke-width="2"/>
+    <path d="M50 108 180 46 310 108 300 118 180 62 60 118Z" fill="#d6a95b"/>
+    <path d="M50 108 180 46 310 108 300 118 180 62 60 118Z" fill="url(#hachura)" stroke="none"/>
+    <path d="M70 104 66 116M92 92 88 106M116 82 112 96M140 70 136 84M164 58 160 72M196 58 200 72M220 70 224 84M244 82 248 96M268 92 272 106M290 104 294 116" fill="none" stroke-width="1.2"/>
+    <!-- boi e burrinho -->
+    <path d="M86 150Q90 136 104 136Q118 136 120 152L116 172Q104 180 92 172Z" fill="#9a6a48"/>
+    <path d="M90 142Q78 136 76 126M116 142Q128 136 130 126" fill="none" stroke="#efe1c0" stroke-width="3.5"/>
+    <path d="M90 142Q78 136 76 126M116 142Q128 136 130 126" fill="none" stroke-width="1"/>
+    <ellipse cx="104" cy="168" rx="11" ry="7" fill="#c99877"/>
+    <circle cx="96" cy="152" r="1.6" fill="#3b2a20" stroke="none"/><circle cx="112" cy="152" r="1.6" fill="#3b2a20" stroke="none"/>
+    <path d="M244 152Q246 138 258 136Q272 138 272 154L268 178Q256 186 246 176Z" fill="#8f8a86"/>
+    <path d="M250 140 244 112 256 134M266 140 274 112 262 134" fill="#8f8a86"/>
+    <ellipse cx="258" cy="174" rx="10" ry="7" fill="#d9d2c8"/>
+    <circle cx="251" cy="154" r="1.6" fill="#3b2a20" stroke="none"/><circle cx="265" cy="154" r="1.6" fill="#3b2a20" stroke="none"/>
+    <!-- Maria ajoelhada -->
+    <circle cx="124" cy="150" r="17" fill="#f4c542" fill-opacity=".5" stroke="#c99a2e" stroke-width="1.4"/>
+    <path d="M120 136C106 140 100 160 102 182C96 196 92 206 90 216Q124 222 152 216C150 200 146 184 140 170C140 152 134 136 120 136Z" fill="#3e679d"/>
+    <path d="M114 142C120 134 134 136 134 152C134 160 130 166 124 168L126 160C128 156 128 150 128 148C128 142 120 140 118 146Z" fill="#fbf3e0" stroke-width="1.4"/>
+    <ellipse cx="121" cy="152" rx="7.5" ry="9" fill="#e6b38b" transform="rotate(16 121 152)"/>
+    <path d="M122 152Q125 154 128 152" fill="none" stroke-width="1.2"/>
+    <path d="M136 176Q146 166 152 170Q146 180 136 176Z" fill="#e6b38b" stroke-width="1.3"/>
+    <path d="M110 196C116 204 128 208 140 206" fill="none" stroke-width="1.1"/>
+    <!-- manjedoura e o menino -->
+    <ellipse cx="180" cy="186" rx="30" ry="18" fill="#ffe9a8" stroke="none" opacity=".55"/>
+    <path d="M156 196 164 218M204 196 196 218M160 218 200 196M200 218 160 196" fill="none" stroke="#5c3a24" stroke-width="3.5"/>
+    <path d="M150 188H210L204 202H156Z" fill="#8a5a3b"/>
+    <path d="M150 188 156 180 160 188 164 178 170 188 176 179 182 188 188 178 194 188 200 180 204 188 210 182" fill="#e7bf57" stroke-width="1.3"/>
+    <ellipse cx="184" cy="182" rx="16" ry="7" fill="#fffaf0"/>
+    <path d="M176 178 178 187M184 176 186 188M192 177 193 186" fill="none" stroke-width="1"/>
+    <circle cx="166" cy="179" r="11" fill="#f4c542" fill-opacity=".5" stroke="#c99a2e" stroke-width="1.2"/>
+    <circle cx="167" cy="180" r="5.6" fill="#ecc19a"/>
+    <path d="M165 180Q167 181 169 180" fill="none" stroke-width="1"/>
+    <!-- José -->
+    <circle cx="232" cy="128" r="17" fill="#f4c542" fill-opacity=".5" stroke="#c99a2e" stroke-width="1.4"/>
+    <path d="M254 112V218" fill="none" stroke="#7a4c30" stroke-width="4"/>
+    <path d="M254 112V218" fill="none" stroke-width="1.2"/>
+    <path d="M226 142C216 150 212 180 208 218H252C250 186 246 156 240 142Z" fill="#8a5a3b"/>
+    <path d="M226 142C238 150 244 170 246 218H252C250 186 248 156 242 142Z" fill="#3d7351"/>
+    <path d="M220 176 216 214M232 168 232 216" fill="none" stroke-width="1.1"/>
+    <ellipse cx="232" cy="130" rx="8" ry="9.5" fill="#dca57a"/>
+    <path d="M224 126Q226 116 234 116Q241 117 241 126Q236 122 232 124Q228 124 224 130Z" fill="#5c3a24" stroke-width="1.2"/>
+    <path d="M225 134Q226 146 232 146Q238 146 240 134Q236 138 232 137Q228 138 225 134Z" fill="#5c3a24" stroke-width="1.2"/>
+    <path d="M228 130Q230 131 232 130" fill="none" stroke-width="1.1"/>
+    <path d="M244 160Q250 158 254 162" fill="none" stroke-width="1.6"/>
+    <circle cx="253" cy="161" r="3.4" fill="#dca57a" stroke-width="1.3"/>
+    <!-- ovelhinha -->
+    <path d="M300 224Q296 214 306 212Q310 204 320 208Q330 204 334 214Q342 218 336 226Q334 234 322 232Q312 236 304 232Q296 230 300 224Z" fill="#f6efdf"/>
+    <ellipse cx="297" cy="220" rx="6" ry="5" fill="#5b4a3d"/>
+    <path d="M310 232V240M326 232V240" fill="none" stroke-width="2.4"/>
+  </g>
+</svg>

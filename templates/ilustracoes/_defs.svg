@@ -1,0 +1,26 @@
+<svg class="ilus-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- Traço de tinta: bordas levemente tremidas + granulado de papel dentro das formas -->
+    <filter id="tinta" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="2" seed="11" result="ruido"/>
+      <feDisplacementMap in="SourceGraphic" in2="ruido" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="tremido"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="4" result="grao"/>
+      <feColorMatrix in="grao" type="matrix" values="0 0 0 0 .24  0 0 0 0 .16  0 0 0 0 .1  0 0 0 -0.9 .44" result="graoCor"/>
+      <feComposite in="graoCor" in2="tremido" operator="in" result="graoNaForma"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="23" result="manchas"/>
+      <feColorMatrix in="manchas" type="matrix" values="0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .12  0 0 0 -1.3 .58" result="manchasCor"/>
+      <feComposite in="manchasCor" in2="tremido" operator="in" result="aguada"/>
+      <feMerge><feMergeNode in="tremido"/><feMergeNode in="aguada"/><feMergeNode in="graoNaForma"/></feMerge>
+    </filter>
+    <pattern id="hachura" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+      <line x1="0" y1="0" x2="0" y2="5" stroke="#3b2a20" stroke-width="1" opacity=".32"/>
+    </pattern>
+    <pattern id="hachura-clara" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)">
+      <line x1="0" y1="0" x2="0" y2="5" stroke="#fff6dc" stroke-width="1" opacity=".35"/>
+    </pattern>
+    <symbol id="lirio" viewBox="-10 -14 20 18" overflow="visible">
+      <path d="M0 2C-2-3-7-6-9-12C-5-9-2-9 0-12C2-9 5-9 9-12C7-6 2-3 0 2Z" fill="#fffdf4" stroke="#3b2a20" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M0 0V-9M-2-2-4-9M2-2 4-9" stroke="#d29a2a" stroke-width="1" fill="none" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>

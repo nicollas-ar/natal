@@ -12,7 +12,8 @@ import unicodedata
 import uuid
 from collections import defaultdict, deque
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
+from urllib.parse import quote_plus
 
 from flask import Flask, Response, jsonify, render_template, request, send_from_directory, url_for
 from itsdangerous import BadSignature, URLSafeTimedSerializer
@@ -205,10 +206,65 @@ except Exception:  # o site continua no ar mesmo se o banco estiver fora
     app.logger.exception("Não foi possível criar/verificar as tabelas agora")
 
 
+# ------------------------------------------------------- convite da peça (última página)
+# Para mudar data, horário ou local do convite, altere só aqui.
+PECA = {
+    "titulo": "Peça de Natal",
+    "grupo": "Grupo de Teatro Luz do Limão",
+    "data": date(2026, 12, 6),
+    "hora": (18, 30),
+    "duracao_min": 90,
+    "local": "Paróquia Santo Antônio do Limão",
+    "endereco": "Av. Prof. Celestino Bourroul, 715 – Limão, São Paulo – SP",
+}
+_DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
+_MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+          "setembro", "outubro", "novembro", "dezembro"]
+
+
+def dados_da_peca():
+    d, (h, m) = PECA["data"], PECA["hora"]
+    hora = f"{h}h{m:02d}" if m else f"{h}h"
+    dia = f"{_DIAS[d.weekday()].capitalize()}, {d.day} de {_MESES[d.month - 1]}"
+    mapa = "https://www.google.com/maps/search/?api=1&query=" + quote_plus(f"{PECA['local']}, {PECA['endereco']}")
+    texto = (f"Você está convidado(a) para a {PECA['titulo']} da {PECA['local']}! "
+             f"{dia}, às {hora}. {PECA['endereco']}.")
+    return {**PECA, "dia_extenso": dia, "hora_texto": hora, "mapa": mapa, "texto_convite": texto}
+
+
 # ---------------------------------------------------------------------- páginas
 @app.context_processor
 def dados_do_site():
-    return {"site_nome": SITE_NOME, "site_descricao": SITE_DESCRICAO, "ano": date.today().year}
+    return {"site_nome": SITE_NOME, "site_descricao": SITE_DESCRICAO, "ano": date.today().year,
+            "peca": dados_da_peca()}
+
+
+@app.route("/convite.ics")
+def convite_ics():
+    """Arquivo de agenda (Google Agenda, iPhone, Outlook) com a data da peça."""
+    d, (h, m) = PECA["data"], PECA["hora"]
+    inicio = datetime(d.year, d.month, d.day, h, m, tzinfo=timezone(timedelta(hours=-3))).astimezone(timezone.utc)
+    fim = inicio + timedelta(minutes=PECA["duracao_min"])
+    fmt = "%Y%m%dT%H%M%SZ"
+
+    def esc(t):
+        return t.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;")
+
+    linhas = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Paroquia Santo Antonio do Limao//Natal//PT-BR",
+        "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+        f"UID:peca-natal-{d.isoformat()}@santo-antonio-do-limao",
+        f"DTSTAMP:{datetime.now(timezone.utc).strftime(fmt)}",
+        f"DTSTART:{inicio.strftime(fmt)}", f"DTEND:{fim.strftime(fmt)}",
+        f"SUMMARY:{esc(PECA['titulo'] + ' – ' + PECA['grupo'])}",
+        f"LOCATION:{esc(PECA['local'] + ', ' + PECA['endereco'])}",
+        f"DESCRIPTION:{esc('Convite do livro O que é o Natal? da ' + PECA['local'] + '.')}",
+        "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:Peça de Natal hoje!", "END:VALARM",
+        "END:VEVENT", "END:VCALENDAR",
+    ]
+    resp = Response("\r\n".join(linhas) + "\r\n", mimetype="text/calendar")
+    resp.headers["Content-Disposition"] = 'attachment; filename="peca-de-natal.ics"'
+    return resp
 
 
 @app.route("/")

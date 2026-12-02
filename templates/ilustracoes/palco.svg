@@ -1,0 +1,63 @@
+<svg viewBox="0 0 360 288" role="img" aria-label="Palco de teatro com cortinas vermelhas abertas e um presépio encenado sob uma estrela pendurada">
+  <defs>
+    <linearGradient id="palco-cortina" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8e1f16"/><stop offset=".35" stop-color="#c0392b"/><stop offset=".6" stop-color="#9e2519"/><stop offset="1" stop-color="#c94236"/>
+    </linearGradient>
+    <radialGradient id="palco-luz" cx="50%" cy="100%" r="70%">
+      <stop offset="0" stop-color="#fff2c2"/><stop offset="1" stop-color="#fff2c2" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g filter="url(#tinta)" stroke="#3b2a20" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- fundo pintado do cenário -->
+    <rect width="360" height="288" fill="#1d3352" stroke="none"/>
+    <g fill="#f8e7ae" stroke="none"><circle cx="110" cy="70" r="1.5"/><circle cx="150" cy="54" r="1.2"/><circle cx="236" cy="62" r="1.6"/><circle cx="262" cy="96" r="1.2"/><circle cx="96" cy="112" r="1.1"/></g>
+    <path d="M40 176Q110 136 180 160T320 150V210H40Z" fill="#2d5242"/>
+    <path d="M40 186Q130 168 210 184T320 178V210H40Z" fill="#3d6a50"/>
+    <!-- feixe de luz -->
+    <path d="M150 28 210 28 290 214H70Z" fill="url(#palco-luz)" stroke="none" opacity=".55"/>
+    <!-- estrela de papelão pendurada -->
+    <path d="M180 28V72" fill="none" stroke-width="1.2"/>
+    <path d="M180 70 185 83 199 84 188 92 192 106 180 98 168 106 172 92 161 84 175 83Z" fill="#f4c542"/>
+    <!-- assoalho -->
+    <path d="M0 212H360V240H0Z" fill="#a8703e"/>
+    <path d="M0 220H360M0 230H360M40 212 30 240M110 212 106 240M180 212V240M250 212 254 240M320 212 330 240" fill="none" stroke="#7a4c30" stroke-width="1.2"/>
+    <path d="M0 240H360V250H0Z" fill="#5c3a24"/>
+    <!-- elenco: pastor, Maria, manjedoura, José, anjo -->
+    <path d="M128 212C126 192 130 172 140 164Q150 168 152 190L154 212Z" fill="#3e679d"/>
+    <circle cx="142" cy="158" r="8" fill="#e6b38b"/>
+    <path d="M134 156Q138 144 148 148Q152 152 150 160Q146 152 140 152Q136 154 134 160Z" fill="#fbf3e0" stroke-width="1.4"/>
+    <path d="M164 200H196L192 212H168Z" fill="#8a5a3b"/>
+    <path d="M164 200 168 194 172 200 176 193 180 200 184 193 188 200 192 194 196 200" fill="#e7bf57" stroke-width="1.2"/>
+    <ellipse cx="182" cy="196" rx="9" ry="4.5" fill="#fffaf0" stroke-width="1.4"/>
+    <circle cx="172" cy="195" r="3.6" fill="#ecc19a" stroke-width="1.3"/>
+    <path d="M206 212C206 184 210 168 220 162Q230 166 232 186L234 212Z" fill="#8a5a3b"/>
+    <path d="M220 162Q228 170 230 212H234C232 190 230 170 224 162Z" fill="#3d7351"/>
+    <circle cx="220" cy="154" r="8" fill="#dca57a"/>
+    <path d="M213 157Q214 166 220 166Q226 166 227 157Q224 160 220 160Q216 160 213 157Z" fill="#5c3a24" stroke-width="1.2"/>
+    <path d="M240 140V212" fill="none" stroke="#7a4c30" stroke-width="3"/>
+    <path d="M84 212C84 192 88 178 96 172Q104 176 106 194L108 212Z" fill="#c9a36a"/>
+    <circle cx="96" cy="164" r="7.5" fill="#c98b5e"/>
+    <path d="M88 162Q90 152 98 154Q104 156 104 164Q100 158 96 158Q92 158 88 166Z" fill="#c0392b" stroke-width="1.3"/>
+    <path d="M110 150Q114 160 108 212" fill="none" stroke="#7a4c30" stroke-width="2.4"/>
+    <path d="M110 150Q104 144 106 140" fill="none" stroke="#7a4c30" stroke-width="2.4"/>
+    <path d="M270 178Q248 172 244 146Q260 150 272 166ZM280 178Q302 172 306 146Q290 150 278 166Z" fill="#fffaf0"/><path d="M262 168 252 154M288 168 298 154" fill="none" stroke-width="1"/>
+    <path d="M266 212C266 190 268 176 275 168Q282 176 284 194L286 212Z" fill="#fffaf0"/>
+    <circle cx="275" cy="160" r="7.5" fill="#ecc19a"/>
+    <circle cx="275" cy="157" r="12" fill="none" stroke="#e5b642" stroke-width="1.6"/>
+    <!-- cortinas e bambinela -->
+    <path d="M0 0H64Q58 60 70 130Q80 190 56 250H0Z" fill="url(#palco-cortina)"/>
+    <path d="M16 20Q14 120 22 250M36 20Q36 120 42 250" fill="none" stroke="#6e170f" stroke-width="1.4"/>
+    <path d="M360 0H296Q302 60 290 130Q280 190 304 250H360Z" fill="url(#palco-cortina)"/>
+    <path d="M344 20Q346 120 338 250M324 20Q324 120 318 250" fill="none" stroke="#6e170f" stroke-width="1.4"/>
+    <path d="M62 120Q70 126 64 136" fill="none" stroke="#f4c542" stroke-width="4"/>
+    <path d="M298 120Q290 126 296 136" fill="none" stroke="#f4c542" stroke-width="4"/>
+    <path d="M0 0H360V30Q330 44 300 30Q270 44 240 30Q210 44 180 30Q150 44 120 30Q90 44 60 30Q30 44 0 30Z" fill="#a52d22"/>
+    <path d="M0 30Q30 44 60 30Q90 44 120 30Q150 44 180 30Q210 44 240 30Q270 44 300 30Q330 44 360 30" fill="none" stroke="#f4c542" stroke-width="3" stroke-dasharray="1 4"/>
+    <path d="M0 250H360V288H0Z" fill="#3a2a22" stroke="none"/>
+    <!-- plateia -->
+    <g fill="#2a1d16" stroke="none">
+      <circle cx="40" cy="270" r="15"/><circle cx="96" cy="276" r="17"/><circle cx="150" cy="268" r="13"/><circle cx="206" cy="274" r="16"/><circle cx="262" cy="270" r="14"/><circle cx="318" cy="276" r="17"/>
+      <path d="M0 288V282Q40 262 80 288ZM60 288Q96 262 132 288ZM124 288Q150 262 180 288ZM176 288Q206 262 236 288ZM236 288Q262 262 290 288ZM284 288Q318 262 360 284V288Z"/>
+    </g>
+  </g>
+</svg>
