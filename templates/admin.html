@@ -100,7 +100,7 @@
     <div class="lista-topo">
       <h2>Quem vai <span id="contagem">({{ pessoas | length }})</span></h2>
       <div class="lista-ferramentas">
-        <input id="busca" type="search" placeholder="Buscar…" aria-label="Buscar nome ou paróquia" autocomplete="off">
+        <input id="busca" type="search" placeholder="Buscar nome, paróquia ou código" aria-label="Buscar nome ou paróquia" autocomplete="off">
         <select id="ordem" aria-label="Ordenar lista">
           <option value="data">Mais recentes</option>
           <option value="nome">Nome (A–Z)</option>
@@ -111,12 +111,13 @@
     </div>
     {% if pessoas %}
     <ol class="pessoas" id="pessoas">
-      <li class="cab" aria-hidden="true"><span>Nome</span><span>Idade</span><span>Paróquia</span><span>Confirmou</span><span></span></li>
+      <li class="cab" aria-hidden="true"><span>Nome</span><span>Idade</span><span>Paróquia</span><span>Vale-foto</span><span>Confirmou</span><span></span></li>
       {% for p in pessoas %}
-      <li data-nome="{{ p.nome | lower }}" data-paroquia="{{ p.paroquia | lower }}" data-idade="{{ p.idade }}" data-quando="{{ p.quando.timestamp() | int }}">
+      <li data-nome="{{ p.nome | lower }}" data-paroquia="{{ p.paroquia | lower }} {{ p.codigo | lower }}" data-idade="{{ p.idade }}" data-quando="{{ p.quando.timestamp() | int }}">
         <span class="nome">{{ p.nome }}</span>
         <span class="idade">{{ p.idade }} ano{{ '' if p.idade == 1 else 's' }}</span>
         <span class="par">{{ p.paroquia }}</span>
+        <span class="codigo">{{ p.codigo }}</span>
         <span class="quando">{{ p.quando.strftime('%d/%m às %H:%M') }}</span>
         <form method="post" action="{{ url_for('admin_excluir', pessoa_id=p.id) }}" data-confirma="Remover {{ p.nome }} da lista?">
           <input type="hidden" name="csrf" value="{{ csrf }}">

@@ -42,8 +42,8 @@ USA_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 # Regras simples contra pontuação forjada
 NOME_MAX = 30
 PONTOS_MAX = 1_000_000
-PONTOS_POR_SEGUNDO_MAX = 200   # bem acima do que dá para fazer jogando de verdade
-PONTOS_BASE_MAX = 2_000         # folga para partidas muito curtas
+PONTOS_POR_SEGUNDO_MAX = 700   # bem acima do que dá para fazer jogando de verdade (combos e chefões)
+PONTOS_BASE_MAX = 5_000         # folga para partidas muito curtas
 PARTIDA_MAX_SEGUNDOS = 6 * 60 * 60
 
 assinador = URLSafeTimedSerializer(app.config["SECRET_KEY"], salt="partida-natal")
@@ -213,6 +213,17 @@ def criar_tabelas():
                 )
                 """
             )
+        # código do vale-foto de cada presença
+        if USA_POSTGRES:
+            cur.execute("ALTER TABLE presencas ADD COLUMN IF NOT EXISTS codigo VARCHAR(12)")
+        else:
+            cur.execute("PRAGMA table_info(presencas)")
+            if "codigo" not in [c[1] for c in cur.fetchall()]:
+                cur.execute("ALTER TABLE presencas ADD COLUMN codigo TEXT")
+        cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_presencas_codigo ON presencas (codigo)")
+        cur.execute("SELECT id FROM presencas WHERE codigo IS NULL")
+        for (pid,) in cur.fetchall():
+            cur.execute(sql("UPDATE presencas SET codigo = %s WHERE id = %s"), (novo_codigo(), pid))
 
 
 _cache_top = {"quando": 0.0, "linhas": []}
@@ -241,10 +252,6 @@ def _buscar_top(limite):
         return [{"id": i, "nome": n, "pontos": p} for i, n, p in cur.fetchall()]
 
 
-try:
-    criar_tabelas()
-except Exception:  # o site continua no ar mesmo se o banco estiver fora
-    app.logger.exception("Não foi possível criar/verificar as tabelas agora")
 
 
 # ------------------------------------------------------- convite da peça (última página)
@@ -484,6 +491,15 @@ FAIXAS = [  # (rótulo, idade mínima, idade máxima)
 ]
 
 
+_ALFABETO_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sem 0/O, 1/I/L
+
+
+def novo_codigo():
+    """Código do vale-foto, fácil de ler em voz alta: ex. K7M-Q2P."""
+    letras = "".join(secrets.choice(_ALFABETO_CODIGO) for _ in range(6))
+    return f"{letras[:3]}-{letras[3:]}"
+
+
 def limpar_texto(valor, maximo):
     texto = " ".join(str(valor or "").split())[:maximo]
     return "".join(c for c in texto if unicodedata.category(c)[0] != "C")
@@ -526,10 +542,10 @@ def para_local(momento):
 def listar_presencas():
     with conexao() as con:
         cur = con.cursor()
-        cur.execute("SELECT id, nome, idade, paroquia, criado_em FROM presencas ORDER BY criado_em DESC, id DESC")
+        cur.execute("SELECT id, nome, idade, paroquia, criado_em, codigo FROM presencas ORDER BY criado_em DESC, id DESC")
         return [
-            {"id": i, "nome": n, "idade": int(a), "paroquia": p, "quando": para_local(c)}
-            for i, n, a, p, c in cur.fetchall()
+            {"id": i, "nome": n, "idade": int(a), "paroquia": p, "quando": para_local(c), "codigo": cod or "—"}
+            for i, n, a, p, c, cod in cur.fetchall()
         ]
 
 
@@ -602,14 +618,52 @@ def api_presenca():
     if eh_nossa_paroquia(paroquia):
         paroquia = NOSSA_PAROQUIA
 
+    codigo = None
+    for _ in range(5):  # código único (repete no caso raríssimo de colisão)
+        tentativa = novo_codigo()
+        try:
+            with conexao() as con:
+                cur = con.cursor()
+                cur.execute(sql("INSERT INTO presencas (nome, idade, paroquia, codigo) VALUES (%s, %s, %s, %s)"),
+                            (nome, idade, paroquia, tentativa))
+            codigo = tentativa
+            break
+        except Exception as erro:
+            if "unique" in str(erro).lower() or "duplicate" in str(erro).lower():
+                continue
+            app.logger.exception("Erro ao salvar presença")
+            return jsonify({"erro": "Não foi possível confirmar agora. Tente de novo."}), 500
+    if not codigo:
+        return jsonify({"erro": "Não foi possível confirmar agora. Tente de novo."}), 500
+    return jsonify({"ok": True, "nome": nome.split(" ")[0], "codigo": codigo,
+                    "vale": url_for("vale_foto", codigo=codigo)}), 201
+
+
+@app.get("/vale-foto/<codigo>.pdf")
+def vale_foto(codigo):
+    """Vale-foto com o elenco, em PDF, para quem confirmou presença."""
+    if limite_excedido("vale", 40, 10 * 60):
+        return Response("Muitos pedidos. Espere alguns minutos.", status=429, mimetype="text/plain")
+    codigo = codigo.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{3}-[A-Z0-9]{3}", codigo):
+        abort(404)
     try:
         with conexao() as con:
             cur = con.cursor()
-            cur.execute(sql("INSERT INTO presencas (nome, idade, paroquia) VALUES (%s, %s, %s)"), (nome, idade, paroquia))
+            cur.execute(sql("SELECT nome FROM presencas WHERE codigo = %s"), (codigo,))
+            linha = cur.fetchone()
     except Exception:
-        app.logger.exception("Erro ao salvar presença")
-        return jsonify({"erro": "Não foi possível confirmar agora. Tente de novo."}), 500
-    return jsonify({"ok": True, "nome": nome.split(" ")[0]}), 201
+        app.logger.exception("Erro ao buscar vale-foto")
+        abort(500)
+    if not linha:
+        abort(404)
+    from relatorio import gerar_vale_foto
+
+    pdf = gerar_vale_foto(linha[0], codigo, dados_da_peca(), app.static_folder)
+    resp = Response(pdf, mimetype="application/pdf")
+    resp.headers["Content-Disposition"] = f'inline; filename="vale-foto-{codigo}.pdf"'
+    resp.headers["Cache-Control"] = "private, max-age=3600"
+    return resp
 
 
 # ----------------------------------------------------------- painel /admin (só pela URL)
@@ -725,6 +779,13 @@ def admin_pdf():
     nome = f"lista-peca-de-natal-{datetime.now(FUSO):%Y-%m-%d}.pdf"
     return Response(pdf, mimetype="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="{nome}"'})
+
+
+# cria/atualiza as tabelas depois de tudo definido
+try:
+    criar_tabelas()
+except Exception:  # o site continua no ar mesmo se o banco estiver fora
+    app.logger.exception("Não foi possível criar/verificar as tabelas agora")
 
 
 if __name__ == "__main__":

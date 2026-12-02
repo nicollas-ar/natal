@@ -1,0 +1,24 @@
+<dialog id="cartinha" class="cartinha" aria-labelledby="cartinhaTitulo" data-peca="{{ peca.dia_extenso|lower }}, às {{ peca.hora_texto }}">
+  <button type="button" class="eu-vou-fechar" data-fechar aria-label="Fechar">×</button>
+  <form id="cartinhaNome" class="cartinha-nome" novalidate>
+    <div class="envelope" aria-hidden="true"><span class="lacre">N</span></div>
+    <h2 id="cartinhaTitulo">Chegou uma cartinha!</h2>
+    <p>São Nicolau escreveu para você. Para quem é?</p>
+    <label class="campo">Seu nome
+      <input name="nome" maxlength="30" autocomplete="given-name" autocapitalize="words" placeholder="Ex.: Ana" enterkeyhint="go">
+    </label>
+    <button class="gold" type="submit">Abrir a cartinha</button>
+  </form>
+  <article class="carta" id="carta" hidden tabindex="-1">
+    <div class="carta-papel">
+      <span class="lacre lacre-carta" aria-hidden="true">N</span>
+      <div id="cartaTexto"></div>
+      <p class="assinatura">Com carinho e uma bênção,<br><b>São Nicolau</b><small>bispo de Mira</small></p>
+      <p class="carta-ps" id="cartaPs" hidden></p>
+    </div>
+    <div class="eu-vou-acoes">
+      <button type="button" class="gold" data-outra-carta>Receber outra cartinha</button>
+      <button type="button" class="reler" data-fechar>Fechar</button>
+    </div>
+  </article>
+</dialog>

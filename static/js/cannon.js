@@ -9,6 +9,7 @@
     base = { x: W / 2, y: 365 },
     skyline = 310;
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+  const fmt = (n) => Math.round(n).toLocaleString('pt-BR');
   const questions = [
     [
       'Onde Jesus nasceu?',
@@ -59,15 +60,48 @@
       'Maria deitou o Menino numa manjedoura. Ao olhar o presépio, lembre-se de quem tem pouco e pense em algo seu que possa partilhar.'
     ]
   ];
+  // perguntas bônus do modo infinito (a ordem das opções é embaralhada)
+  const bonus = [
+    ['Em que cidade Maria e José moravam?', ['Nazaré', 'Belém', 'Jerusalém'], 0],
+    ['Quantas velas tem a coroa do Advento?', ['Quatro', 'Três', 'Sete'], 0],
+    ['De que cor é a vela do 3º domingo do Advento?', ['Rosa', 'Verde', 'Azul'], 0],
+    ['O que os pastores cuidavam naquela noite?', ['Ovelhas', 'Peixes', 'Camelos'], 0],
+    ['O que guiou os magos até Jesus?', ['Uma estrela', 'Um rio', 'Um mapa'], 0],
+    ['Em que dia celebramos o Natal?', ['25 de dezembro', '1º de janeiro', '6 de janeiro'], 0],
+    ['O que significa o nome Emanuel?', ['Deus conosco', 'Rei dos reis', 'Filho da luz'], 0],
+    ['Quem era o rei da Judeia quando Jesus nasceu?', ['Herodes', 'Davi', 'Salomão'], 0],
+    ['De onde vieram os magos?', ['Do Oriente', 'Do Egito', 'De Roma'], 0],
+    ['Qual era o trabalho de José?', ['Carpinteiro', 'Pescador', 'Soldado'], 0],
+    ['Como se chama a festa dos Reis Magos?', ['Epifania', 'Páscoa', 'Pentecostes'], 0],
+    ['Quem preparou o caminho de Jesus, anunciando sua chegada?', ['João Batista', 'Pedro', 'Paulo'], 0]
+  ];
+  const STORY = questions.length;
+  const MAX_VIDAS = 4;
+  const POWERS = {
+    tripla: { nome: 'Luz tripla', cor: '#f4c542', tempo: 12 },
+    rapida: { nome: 'Luz rápida', cor: '#e8664f', tempo: 9 },
+    calma: { nome: 'Noite calma', cor: '#7fc4d8', tempo: 7 },
+    anjo: { nome: 'Anjo da guarda', cor: '#fff3d6' },
+    cometa: { nome: 'Cometa!', cor: '#b98ae6' }
+  };
+  const SORTEIO = [['tripla', 25], ['rapida', 24], ['calma', 18], ['anjo', 17], ['cometa', 16]];
+
   let phase = 'idle',
     wave = 0,
     score = 0,
     lives = 3,
     hits = 0,
+    streak = 0,
+    shield = 0,
     answers = [];
+  let power = { tripla: 0, rapida: 0, calma: 0 };
   let targets = [],
     shots = [],
     sparks = [],
+    popups = [],
+    banner = null,
+    boss = null,
+    flash = 0,
     angle = 0,
     aim = 0,
     cooldown = 0,
@@ -77,13 +111,30 @@
     last = 0,
     clock = 0,
     session = 0,
-    ticket = null;
+    ticket = null,
+    bonusFila = [],
+    quizTipo = 'story',
+    encerrou = false;
   const keys = new Set(),
-    letterKey = 'natal-canhao-carta-1';
-  const goal = () => 5 + wave;
-  const MAX_TIROS = 2; // luzes no ar ao mesmo tempo
-  const MAX_VIDAS = 4;
+    letterKey = 'natal-canhao-carta-1',
+    RECORDE = 'natal-canhao-recorde';
+  const nivel = () => Math.min(wave, 14);
+  const isBoss = () => wave >= STORY && (wave - STORY) % 4 === 3;
+  const goal = () => (isBoss() ? 1 : Math.min(5 + wave, 14));
+  const mult = () => 1 + Math.min(4, Math.floor(streak / 6));
   const tone = (hz) => bookPage.dispatchEvent(new CustomEvent('chime', { detail: hz }));
+  const guardar = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {}
+  };
+  const ler = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  };
 
   // A vila e o céu são uma única gravura, reaproveitada a cada quadro.
   const background = document.createElement('canvas');
@@ -174,26 +225,30 @@
   ink.fillStyle = fade;
   ink.fillRect(0, 0, W, H);
 
+  // ---------------------------------------------------------------- desenho
   function cloud(o) {
     const palette = {
       cloud: ['#859697', '#495d60'],
       gold: ['#edc876', '#8a6631'],
       green: ['#98b99a', '#486b55'],
       storm: ['#5f6b7a', '#2c3540'],
-      cracked: ['#7d8996', '#3a4652']
+      cracked: ['#7d8996', '#3a4652'],
+      boss: ['#4a5463', '#1f262f']
     };
     const [fill, outline] = palette[o.kind];
     ctx.save();
     ctx.translate(o.x, o.y);
+    if (o.scale) ctx.scale(o.scale, o.scale);
+    if (o.hurt > 0) ctx.translate(Math.sin(clock * 90) * 1.5, 0);
     ctx.beginPath();
     ctx.moveTo(-17, 9);
     ctx.bezierCurveTo(-35, 6, -27, -12, -15, -9);
     ctx.bezierCurveTo(-11, -27, 10, -24, 15, -10);
     ctx.bezierCurveTo(33, -12, 35, 10, 18, 10);
     ctx.closePath();
-    ctx.fillStyle = fill;
+    ctx.fillStyle = o.hurt > 0 ? '#c9d1da' : fill;
     ctx.fill();
-    ctx.lineWidth = 2;
+    ctx.lineWidth = o.scale ? 1.4 : 2;
     ctx.strokeStyle = outline;
     ctx.stroke();
     if (o.kind === 'green') {
@@ -202,8 +257,7 @@
       ctx.fillRect(-6, -6, 12, 4);
     }
     if (o.kind === 'gold') star(ctx, 0, -4, 8, '#fff6cb');
-    if (o.kind === 'storm' || o.kind === 'cracked') {
-      // raio desenhado na nuvem de tempestade
+    if (o.kind === 'storm' || o.kind === 'cracked' || o.kind === 'boss') {
       ctx.beginPath();
       ctx.moveTo(2, -14);
       ctx.lineTo(-5, -1);
@@ -212,24 +266,117 @@
       ctx.lineTo(6, -4);
       ctx.lineTo(0, -4);
       ctx.closePath();
-      ctx.fillStyle = o.kind === 'storm' ? '#f4c542' : '#f7e2a0';
+      ctx.fillStyle = o.kind === 'cracked' ? '#f7e2a0' : '#f4c542';
+      ctx.fill();
+    }
+    if (o.kind === 'boss') {
+      ctx.fillStyle = '#f7e2a0';
+      ctx.beginPath();
+      ctx.arc(-9, -8, 2.2, 0, 7);
+      ctx.arc(9, -8, 2.2, 0, 7);
       ctx.fill();
     }
     ctx.restore();
+  }
+  function orb(o) {
+    const p = POWERS[o.power];
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    const pulse = 1 + Math.sin(clock * 6) * 0.06;
+    ctx.scale(pulse, pulse);
+    const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 24);
+    glow.addColorStop(0, p.cor + 'cc');
+    glow.addColorStop(1, p.cor + '00');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, 7);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, 7);
+    ctx.fillStyle = '#2f3b4a';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = p.cor;
+    ctx.stroke();
+    icone(o.power, 0, 0, 1);
+    ctx.restore();
+  }
+  function icone(tipo, x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    const p = POWERS[tipo];
+    if (tipo === 'tripla') {
+      star(ctx, -6, 3, 5, p.cor);
+      star(ctx, 0, -5, 5, p.cor);
+      star(ctx, 6, 3, 5, p.cor);
+    } else if (tipo === 'rapida') {
+      ctx.beginPath();
+      ctx.moveTo(3, -10);
+      ctx.lineTo(-6, 1);
+      ctx.lineTo(0, 1);
+      ctx.lineTo(-3, 10);
+      ctx.lineTo(7, -2);
+      ctx.lineTo(1, -2);
+      ctx.closePath();
+      ctx.fillStyle = p.cor;
+      ctx.fill();
+    } else if (tipo === 'calma') {
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, 7);
+      ctx.fillStyle = '#fff6cf';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(4, -3, 7, 0, 7);
+      ctx.fillStyle = '#2f3b4a';
+      ctx.fill();
+    } else if (tipo === 'anjo') {
+      ctx.fillStyle = '#fffaf0';
+      ctx.beginPath();
+      ctx.ellipse(-6, 2, 6, 3.4, -0.5, 0, 7);
+      ctx.ellipse(6, 2, 6, 3.4, 0.5, 0, 7);
+      ctx.fill();
+      ctx.strokeStyle = '#f4c542';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(0, -6, 5, 2, 0, 0, 7);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = p.cor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-9, 9);
+      ctx.lineTo(1, -1);
+      ctx.moveTo(-10, 3);
+      ctx.lineTo(-1, -3);
+      ctx.stroke();
+      star(ctx, 3, -3, 7, '#fff1c9');
+    }
+    ctx.restore();
+  }
+  function pill(x, y, w, h, fill) {
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x, y, w, h, h / 2) : ctx.rect(x, y, w, h);
+    ctx.fillStyle = fill;
+    ctx.fill();
   }
   function paint() {
     ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(background, 0, 0, W, H);
+    if (power.calma > 0) {
+      ctx.fillStyle = '#7fc4d822';
+      ctx.fillRect(0, 0, W, H);
+    }
     if (phase === 'idle') cloud({ x: 208, y: 125, kind: 'cloud' });
-    targets.forEach(cloud);
+    for (const o of targets) (o.kind === 'power' ? orb : cloud)(o);
     ctx.lineCap = 'round';
     for (const s of shots) {
       ctx.beginPath();
       ctx.moveTo(s.x - s.vx * 0.021, s.y - s.vy * 0.021);
       ctx.lineTo(s.x, s.y);
       ctx.lineWidth = 5;
-      ctx.strokeStyle = '#c48238';
+      ctx.strokeStyle = power.rapida > 0 ? '#e8664f' : '#c48238';
       ctx.stroke();
       star(ctx, s.x, s.y, 7, '#fff5bd');
     }
@@ -238,11 +385,12 @@
       star(ctx, p.x, p.y, 3.8, p.color);
     }
     ctx.globalAlpha = 1;
+    // canhão
     ctx.save();
     ctx.translate(base.x, base.y);
     ctx.rotate(angle);
     ctx.translate(0, Math.max(0, cooldown - 0.06) * 55);
-    ctx.fillStyle = '#346756';
+    ctx.fillStyle = power.tripla > 0 ? '#5c4a8a' : '#346756';
     ctx.strokeStyle = '#3f4935';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -256,7 +404,6 @@
     ctx.fillStyle = '#c59b55';
     ctx.fillRect(-10, -33, 20, 6);
     ctx.strokeRect(-10, -33, 20, 6);
-    if (cooldown > 0.11) star(ctx, 0, -38, (9 * (cooldown - 0.11)) / 0.05, '#ecc264');
     ctx.restore();
     for (const dx of [-12, 12]) {
       ctx.beginPath();
@@ -268,6 +415,71 @@
       ctx.stroke();
       star(ctx, base.x + dx, base.y + 5, 8, '#dbbb76');
     }
+    // anjo da guarda: auréolas sobre o canhão
+    for (let i = 0; i < shield; i++) {
+      ctx.strokeStyle = '#f4c542';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(base.x, base.y - 46 - i * 9 + Math.sin(clock * 3 + i) * 1.5, 16 - i * 3, 4.5, 0, 0, 7);
+      ctx.stroke();
+    }
+    // textos que sobem
+    ctx.textAlign = 'center';
+    for (const p of popups) {
+      ctx.globalAlpha = Math.min(1, p.life * 2);
+      ctx.font = 'bold ' + (p.big ? 20 : 15) + 'px Georgia, serif';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#fdf6e3';
+      ctx.strokeText(p.text, p.x, p.y);
+      ctx.fillStyle = p.cor || '#8e1f16';
+      ctx.fillText(p.text, p.x, p.y);
+    }
+    ctx.globalAlpha = 1;
+    // combo
+    if (phase !== 'idle' && mult() > 1) {
+      pill(10, 10, 74, 26, '#8e1f16');
+      ctx.fillStyle = '#fff3cf';
+      ctx.font = 'bold 15px Georgia, serif';
+      ctx.fillText('combo x' + mult(), 47, 28);
+    }
+    // power-ups ativos
+    let px = W - 10;
+    for (const k of ['calma', 'rapida', 'tripla']) {
+      if (power[k] <= 0) continue;
+      px -= 58;
+      pill(px, 10, 54, 26, '#2f3b4add');
+      icone(k, px + 15, 23, 0.85);
+      ctx.fillStyle = '#fff3cf';
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillText(Math.ceil(power[k]) + 's', px + 38, 28);
+    }
+    // vida do chefão
+    if (boss) {
+      const bw = 200;
+      pill(W / 2 - bw / 2 - 4, 44, bw + 8, 14, '#2c3540cc');
+      ctx.fillStyle = '#f4c542';
+      ctx.fillRect(W / 2 - bw / 2, 48, (bw * boss.hp) / boss.maxHp, 6);
+    }
+    // faixa de etapa
+    if (banner) {
+      const a = Math.min(1, banner.t * 2, (banner.total - banner.t) * 4);
+      ctx.globalAlpha = Math.max(0, a);
+      pill(W / 2 - 150, 150, 300, banner.sub ? 72 : 52, '#fdf6e3ee');
+      ctx.fillStyle = '#c0392b';
+      ctx.font = 'bold 26px Georgia, serif';
+      ctx.fillText(banner.text, W / 2, 185);
+      if (banner.sub) {
+        ctx.fillStyle = '#1f6b45';
+        ctx.font = '600 14px system-ui, sans-serif';
+        ctx.fillText(banner.sub, W / 2, 208);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (flash > 0) {
+      ctx.fillStyle = 'rgba(255,246,210,' + flash + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.textAlign = 'start';
   }
   function resize() {
     const width = canvas.clientWidth;
@@ -278,12 +490,20 @@
     paint();
   }
   new ResizeObserver(resize).observe(canvas);
+
+  // ---------------------------------------------------------------- regras
   function hud() {
-    $('#wave').textContent = wave + 1 + '/' + questions.length;
-    $('#score').textContent = score;
+    $('#wave').textContent = wave < STORY ? wave + 1 + '/' + STORY : wave + 1 + ' ∞';
+    $('#score').textContent = fmt(score);
     $('#lives').textContent = lives;
-    $('#waveProgress').max = goal();
-    $('#waveProgress').value = hits;
+    const prog = $('#waveProgress');
+    if (boss) {
+      prog.max = boss.maxHp;
+      prog.value = boss.maxHp - boss.hp;
+    } else {
+      prog.max = goal();
+      prog.value = hits;
+    }
   }
   function release() {
     pointer = null;
@@ -295,14 +515,43 @@
     release();
     cancelAnimationFrame(frameId);
   }
+  function popup(x, y, text, cor, big) {
+    popups.push({ x, y, text, cor, big, life: 1.1 });
+  }
   function shoot() {
-    if (cooldown > 0 || shots.length >= MAX_TIROS) return;
-    const dx = Math.sin(angle),
-      dy = -Math.cos(angle);
-    shots.push({ x: base.x + dx * 33, y: base.y + dy * 33, vx: dx * 540, vy: dy * 540 });
-    cooldown = 0.3;
+    const rapida = power.rapida > 0,
+      tripla = power.tripla > 0;
+    const angulos = tripla ? [-0.17, 0, 0.17] : [0];
+    const max = rapida || tripla ? 8 : 2;
+    if (cooldown > 0 || shots.length + angulos.length > max) return;
+    for (const d of angulos) {
+      const a = angle + d,
+        dx = Math.sin(a),
+        dy = -Math.cos(a);
+      shots.push({ x: base.x + dx * 33, y: base.y + dy * 33, vx: dx * 560, vy: dy * 560 });
+    }
+    cooldown = rapida ? 0.12 : 0.3;
+  }
+  function sortearPower() {
+    let r = Math.random() * SORTEIO.reduce((a, [, p]) => a + p, 0);
+    for (const [k, p] of SORTEIO) if ((r -= p) <= 0) return k;
+    return 'tripla';
   }
   function newCloud(first = false) {
+    const L = nivel();
+    if (!first && wave >= 1 && !targets.some((t) => t.kind === 'power') && Math.random() < 0.08) {
+      targets.push({
+        kind: 'power',
+        power: sortearPower(),
+        x: 44 + Math.random() * (W - 88),
+        y: -18,
+        speed: 60 + L * 3,
+        drift: Math.random() * 6.28,
+        sway: 1,
+        hp: 1
+      });
+      return;
+    }
     const r = Math.random();
     let kind = 'cloud';
     if (!first) {
@@ -310,7 +559,7 @@
       else if (r < 0.2) kind = 'gold';
       else if (wave >= 2 && r < 0.2 + Math.min(0.3, wave * 0.05)) kind = 'storm';
     }
-    const speed = 38 + wave * 7.5 + Math.random() * 14;
+    const speed = 38 + L * 7.5 + Math.random() * 14;
     targets.push({
       x: first ? W / 2 : 32 + Math.random() * (W - 64),
       y: first ? 63 : -17,
@@ -321,79 +570,152 @@
       sway: 0.6 + Math.random() * 0.9
     });
   }
-  function burst(o, color) {
-    for (let i = 0; i < 10; i++) {
-      const a = (i * Math.PI) / 5;
-      sparks.push({
-        x: o.x,
-        y: o.y,
-        vx: Math.cos(a) * 65,
-        vy: Math.sin(a) * 65,
-        life: 0.42,
-        color
-      });
+  function spawnBoss() {
+    const ordem = Math.floor((wave - STORY) / 4);
+    const hp = 12 + ordem * 5;
+    boss = { kind: 'boss', boss: true, x: W / 2, y: -36, speed: 9 + ordem * 1.5, hp, maxHp: hp, scale: 2.3, hurt: 0 };
+    targets.push(boss);
+  }
+  function burst(o, color, n = 10, v = 65) {
+    for (let i = 0; i < n; i++) {
+      const a = (i * 2 * Math.PI) / n;
+      sparks.push({ x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.42, color });
     }
+  }
+  function abater(o) {
+    if (!isBoss()) hits++;
+    streak++;
+    const pts = (o.kind === 'gold' ? 30 : o.kind === 'cracked' ? 25 : 10) * mult();
+    score += pts;
+    popup(o.x, o.y - 6, '+' + pts, o.kind === 'gold' ? '#a8781c' : '#8e1f16');
+    if (o.kind === 'green') {
+      lives = Math.min(MAX_VIDAS, lives + 1);
+      popup(o.x, o.y - 26, '+1 vida', '#1f6b45');
+    }
+    if (streak > 0 && streak % 6 === 0 && mult() <= 5) popup(W / 2, 90, 'Combo x' + mult() + '!', '#c0392b', true);
+    burst(o, '#aa7428');
+    tone(580 + (hits % 10) * 46);
+  }
+  function ferirChefe(dano) {
+    boss.hp -= dano;
+    boss.hurt = 0.12;
+    score += 5 * dano * mult();
+    if (boss.hp > 0) return false;
+    const o = boss;
+    targets = targets.filter((t) => t !== o);
+    boss = null;
+    const pts = 300 * mult();
+    score += pts;
+    burst(o, '#f4c542', 24, 140);
+    popup(o.x, o.y, 'Tempestade vencida! +' + pts, '#8e1f16', true);
+    flash = 0.5;
+    tone(990);
+    hits = goal();
+    return true;
+  }
+  function ativar(o) {
+    const p = POWERS[o.power];
+    burst(o, p.cor, 14, 90);
+    popup(o.x, o.y - 10, p.nome, '#2f3b4a', true);
+    tone(990);
+    $('#gameStatus').textContent = p.nome + '!';
+    if (o.power === 'anjo') shield = Math.min(2, shield + 1);
+    else if (o.power === 'cometa') {
+      flash = 0.6;
+      for (const t of [...targets]) {
+        if (t.kind === 'power' || t.boss) continue;
+        targets.splice(targets.indexOf(t), 1);
+        abater(t);
+      }
+      if (boss) ferirChefe(4);
+    } else power[o.power] = p.tempo;
+  }
+  function perder(n) {
+    for (let k = 0; k < n; k++) {
+      if (shield > 0) {
+        shield--;
+        popup(base.x, base.y - 70, 'O anjo protegeu!', '#a8781c', true);
+      } else lives = Math.max(0, lives - 1);
+    }
+    streak = 0;
+    hud();
   }
   function step(dt) {
     clock += dt;
     cooldown = Math.max(0, cooldown - dt);
-    aim = clamp(
-      aim + (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * 2 * dt,
-      -1.37,
-      1.37
-    );
+    flash = Math.max(0, flash - dt * 1.5);
+    for (const k in power) power[k] = Math.max(0, power[k] - dt);
+    if (banner && (banner.t -= dt) <= 0) banner = null;
+    aim = clamp(aim + (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * 2 * dt, -1.37, 1.37);
     angle += (aim - angle) * (1 - Math.exp(-22 * dt));
     if (pointer !== null || keys.has(' ')) shoot();
-    spawn -= dt;
-    if (spawn <= 0) {
-      newCloud();
-      spawn = Math.max(0.62, 1.3 - wave * 0.1) * (0.8 + Math.random() * 0.4);
+    if (!banner) {
+      spawn -= dt;
+      if (spawn <= 0) {
+        newCloud();
+        spawn = Math.max(0.62, 1.3 - nivel() * 0.1) * (0.8 + Math.random() * 0.4) * (boss ? 1.8 : 1);
+      }
     }
+    const lento = power.calma > 0 ? 0.45 : 1;
     for (const o of targets) {
-      o.y += o.speed * dt;
-      o.x = clamp(o.x + Math.sin(clock * 1.7 * o.sway + o.drift) * dt * (14 + wave * 6), 28, W - 28);
+      o.y += o.speed * dt * (o.kind === 'power' ? 1 : lento);
+      if (o.boss) {
+        o.x = W / 2 + Math.sin(clock * 0.55) * 150;
+        o.hurt = Math.max(0, o.hurt - dt);
+      } else
+        o.x = clamp(o.x + Math.sin(clock * 1.7 * o.sway + o.drift) * dt * (14 + nivel() * 6) * lento, 28, W - 28);
     }
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];
       s.x += s.vx * dt;
       s.y += s.vy * dt;
-      const index = targets.findIndex(
-        (o) => ((s.x - o.x) / 25) ** 2 + ((s.y - o.y + 4) / 18) ** 2 <= 1
-      );
-      if (index >= 0 && targets[index].hp > 1) {
-        // primeira luz só racha a nuvem de tempestade
-        const o = targets[index];
+      const index = targets.findIndex((o) => {
+        if (o.kind === 'power') return (s.x - o.x) ** 2 + (s.y - o.y) ** 2 <= 20 ** 2;
+        const k = o.scale || 1;
+        return ((s.x - o.x) / (25 * k)) ** 2 + ((s.y - o.y + 4 * k) / (18 * k)) ** 2 <= 1;
+      });
+      if (index < 0) {
+        if (s.y < -10 || s.x < -10 || s.x > W + 10) shots.splice(i, 1);
+        continue;
+      }
+      const o = targets[index];
+      shots.splice(i, 1);
+      if (o.kind === 'power') {
+        targets.splice(index, 1);
+        ativar(o);
+      } else if (o.boss) {
+        burst({ x: s.x, y: s.y }, '#c9d1da', 6, 50);
+        tone(360);
+        ferirChefe(1);
+      } else if (o.hp > 1) {
         o.hp--;
         o.kind = 'cracked';
         o.speed *= 1.15;
-        shots.splice(i, 1);
         burst(o, '#7d8996');
         tone(420);
-      } else if (index >= 0) {
-        const [o] = targets.splice(index, 1);
-        shots.splice(i, 1);
-        hits++;
-        score += o.kind === 'gold' ? 30 : o.kind === 'cracked' ? 25 : 10;
-        if (o.kind === 'green') lives = Math.min(MAX_VIDAS, lives + 1);
-        burst(o, '#aa7428');
-        tone(580 + hits * 46);
-        hud();
-        if (hits >= goal()) {
-          showQuiz();
-          return;
-        }
-      } else if (s.y < -10 || s.x < -10 || s.x > W + 10) shots.splice(i, 1);
+      } else {
+        targets.splice(index, 1);
+        abater(o);
+      }
+      hud();
+      if (hits >= goal()) return etapaCompleta();
     }
     for (let i = targets.length - 1; i >= 0; i--) {
-      if (targets[i].y < skyline) continue;
-      const [o] = targets.splice(i, 1);
+      const o = targets[i];
+      if (o.y < skyline - (o.boss ? 18 : 0)) continue;
+      targets.splice(i, 1);
+      if (o.kind === 'power') continue;
       burst(o, '#8f4438');
-      lives--;
-      hud();
-      if (!lives) {
-        finish();
-        return;
+      if (o.boss) {
+        boss = null;
+        perder(2);
+        if (!lives) return finish();
+        popup(W / 2, 120, 'A tempestade passou...', '#2c3540', true);
+        hits = goal();
+        return etapaCompleta();
       }
+      perder(1);
+      if (!lives) return finish();
     }
     for (const p of sparks) {
       p.x += p.vx * dt;
@@ -401,6 +723,11 @@
       p.life -= dt;
     }
     sparks = sparks.filter((p) => p.life > 0);
+    for (const p of popups) {
+      p.y -= 32 * dt;
+      p.life -= dt;
+    }
+    popups = popups.filter((p) => p.life > 0);
   }
   function frame(t) {
     if (phase !== 'playing') return;
@@ -414,36 +741,65 @@
     paint();
     if (phase === 'playing') frameId = requestAnimationFrame(frame);
   }
+  function statusEtapa() {
+    if (isBoss()) return 'Vença a grande tempestade antes que ela chegue aos telhados!';
+    if (wave < STORY) return 'Ilumine ' + goal() + ' nuvens para abrir a pergunta ' + (wave + 1) + '.';
+    return 'Noite sem fim: ilumine ' + goal() + ' nuvens. Até onde você chega?';
+  }
   function play() {
     setPhase('playing');
     last = performance.now();
     $('#begin').textContent = 'Pausar';
-    $('#gameStatus').textContent =
-      'Ilumine ' + goal() + ' nuvens para abrir a pergunta ' + (wave + 1) + '.';
+    $('#begin').hidden = false;
+    $('#encerrar').hidden = true;
+    $('#gameStatus').textContent = statusEtapa();
     canvas.focus({ preventScroll: true });
-    if (matchMedia('(max-width:740px)').matches)
-      canvas.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     frameId = requestAnimationFrame(frame);
   }
   function pause() {
     if (phase !== 'playing') return;
     setPhase('paused');
-    $('#begin').textContent = 'Continuar partida';
+    $('#begin').textContent = 'Continuar';
+    $('#encerrar').hidden = false;
     $('#gameStatus').textContent = 'Partida pausada.';
+    paint();
   }
   function nextWave() {
     targets = [];
     shots = [];
     sparks = [];
+    popups = [];
+    boss = null;
     hits = 0;
     spawn = 1.1;
     cooldown = 0;
-    angle = aim = 0;
-    newCloud(true);
+    if (wave >= STORY) {
+      const titulo = wave === STORY ? 'Noite sem fim!' : isBoss() ? 'Grande tempestade!' : 'Etapa ' + (wave + 1);
+      const sub = wave === STORY ? 'Pegue os presentes do céu' : isBoss() ? 'Ela precisa de muitas luzes' : '';
+      banner = { text: titulo, sub, t: 1.8, total: 1.8 };
+      spawn = 1.9;
+    }
+    if (isBoss()) spawnBoss();
+    else newCloud(true);
     hud();
-    play();
+    // se já estamos dentro do laço do jogo, só segue; senão, começa a jogar
+    if (phase === 'playing') $('#gameStatus').textContent = statusEtapa();
+    else play();
   }
-  function showQuiz() {
+  function proximoBonus() {
+    if (!bonusFila.length) bonusFila = [...bonus].sort(() => Math.random() - 0.5);
+    const [q, opts, correct] = bonusFila.pop();
+    const ordem = opts.map((o, i) => [o, i]).sort(() => Math.random() - 0.5);
+    return [q, ordem.map(([o]) => o), ordem.findIndex(([, i]) => i === correct)];
+  }
+  function etapaCompleta() {
+    if (wave < STORY) return showQuiz(questions[wave], 'story');
+    if ((wave - STORY) % 3 === 2) return showQuiz(proximoBonus(), 'bonus');
+    wave++;
+    nextWave();
+  }
+  function showQuiz(pergunta, tipo) {
+    quizTipo = tipo;
     setPhase('quiz');
     canvas.hidden = true;
     $('#begin').hidden = true;
@@ -451,8 +807,9 @@
     $('#gameStatus').textContent = '';
     $('#answerFeedback').textContent = '';
     $('#continueWave').hidden = true;
-    $('#questionNumber').textContent = 'Pergunta ' + (wave + 1) + ' de ' + questions.length;
-    const [q, opts, correct] = questions[wave];
+    $('#questionNumber').textContent =
+      tipo === 'bonus' ? 'Pergunta bônus · vale +100 e uma vida' : 'Pergunta ' + (wave + 1) + ' de ' + STORY;
+    const [q, opts, correct] = pergunta;
     $('#question').textContent = q;
     $('#answers').replaceChildren();
     opts.forEach((option, index) => {
@@ -463,9 +820,19 @@
         if (phase !== 'quiz') return;
         setPhase('answered');
         const right = index === correct;
-        answers.push(right);
-        if (right) score += 50;
-        else lives = Math.max(1, lives - 1);
+        let texto;
+        if (tipo === 'story') {
+          answers.push(right);
+          if (right) score += 50;
+          else lives = Math.max(1, lives - 1);
+          texto = right ? 'Acertou! +50 pontos.' : 'A resposta é ' + opts[correct] + '. Você perdeu uma vida.';
+        } else {
+          if (right) {
+            score += 100;
+            lives = Math.min(MAX_VIDAS, lives + 1);
+          }
+          texto = right ? 'Acertou! +100 pontos e +1 vida.' : 'Quase! A resposta é ' + opts[correct] + '.';
+        }
         tone(right ? 880 : 330);
         hud();
         for (const [i, b] of [...$('#answers').children].entries()) {
@@ -473,12 +840,10 @@
           if (i === correct) b.classList.add('correct');
           else if (i === index) b.classList.add('missed');
         }
-        $('#answerFeedback').textContent = right
-          ? 'Acertou! +50 pontos.'
-          : 'A resposta é ' + opts[correct] + '. Você perdeu uma vida.';
+        $('#answerFeedback').textContent = texto;
         $('#continueWave').hidden = false;
         $('#continueWave').textContent =
-          wave === questions.length - 1 ? 'Abrir minha mensagem de Natal →' : 'Próxima etapa →';
+          tipo === 'story' && wave === STORY - 1 ? 'Continuar: a noite não acaba! →' : 'Próxima etapa →';
         $('#continueWave').focus({ preventScroll: true });
       };
       $('#answers').append(button);
@@ -488,16 +853,12 @@
   $('#continueWave').onclick = () => {
     if (phase !== 'answered') return;
     $('#quiz').hidden = true;
-    $('#begin').hidden = false;
     canvas.hidden = false;
-    if (wave === questions.length - 1) {
-      finish();
-      $('#readLetter').click();
-    } else {
-      wave++;
-      nextWave();
-    }
+    wave++;
+    nextWave();
   };
+
+  // ------------------------------------------------- mensagem do livro e fim
   function letter(result) {
     const count = result.filter(Boolean).length;
     let message =
@@ -509,22 +870,14 @@
     }
     $('#christmasLetter').textContent = message;
     $('#letterScore').textContent = result.length
-      ? 'Você acertou ' +
-        count +
-        ' de ' +
-        result.length +
-        ' ' +
+      ? 'Você acertou ' + count + ' de ' + result.length + ' ' +
         (result.length === 1 ? 'pergunta respondida.' : 'perguntas respondidas.')
       : 'Sua caminhada está começando.';
     $('#letterScore').hidden = false;
   }
   try {
     const saved = JSON.parse(sessionStorage.getItem(letterKey));
-    if (
-      Array.isArray(saved) &&
-      saved.length <= questions.length &&
-      saved.every((v) => typeof v === 'boolean')
-    )
+    if (Array.isArray(saved) && saved.length <= questions.length && saved.every((v) => typeof v === 'boolean'))
       letter(saved);
   } catch {}
   function finish() {
@@ -532,33 +885,50 @@
     targets = [];
     shots = [];
     sparks = [];
+    banner = null;
+    boss = null;
     paint();
     letter(answers);
     try {
       sessionStorage.setItem(letterKey, JSON.stringify(answers));
     } catch {}
+    const anterior = Number(ler(RECORDE)) || 0;
+    const recorde = score > anterior;
+    if (recorde) guardar(RECORDE, String(score));
+    $('#fimTitulo').textContent = recorde && score > 0 ? 'Novo recorde!' : encerrou ? 'Partida encerrada' : 'Fim da aventura!';
+    $('#fimResumo').textContent =
+      'Você chegou à etapa ' + (wave + 1) + ' e fez ' + fmt(score) + ' pontos.' +
+      (recorde || !anterior ? '' : ' Seu recorde: ' + fmt(anterior) + '.');
+    $('#fimJogo').hidden = false;
+    canvas.hidden = true;
+    $('#quiz').hidden = true;
+    $('#waveProgress').hidden = true;
+    $('#begin').hidden = true;
+    $('#encerrar').hidden = true;
     $('#backToScore').hidden = false;
-    $('#begin').hidden = false;
-    $('#begin').textContent = 'Jogar novamente';
-    $('#gameStatus').textContent =
-      (lives ? 'O caminho até Belém está iluminado!' : 'A partida terminou.') +
-      ' Você fez ' +
-      score +
-      ' pontos.';
-    $('#readLetter').hidden = false;
-    $('#saveform').hidden = !ticket;
-    $('#readLetter').focus({ preventScroll: true });
+    $('#saveform').hidden = !ticket || score <= 0;
+    $('#gameStatus').textContent = '';
+    if (!$('#playername').value) $('#playername').value = ler('natal-nome') || '';
+    $('#cartinhaBtn').focus({ preventScroll: true });
   }
   async function start() {
     const current = ++session;
     ticket = null;
+    encerrou = false;
     wave = 0;
     score = 0;
     lives = 3;
+    streak = 0;
+    shield = 0;
+    power = { tripla: 0, rapida: 0, calma: 0 };
     answers = [];
     clock = 0;
+    angle = aim = 0;
+    $('#fimJogo').hidden = true;
+    $('#quiz').hidden = true;
+    $('#waveProgress').hidden = false;
+    canvas.hidden = false;
     $('#backToScore').hidden = true;
-    $('#readLetter').hidden = true;
     $('#saveform').hidden = true;
     $('#saveform button').disabled = false;
     $('#savefeedback').textContent = '';
@@ -569,10 +939,9 @@
       const data = await r.json();
       if (current !== session) return;
       ticket = data.bilhete;
-      if (phase === 'ended') $('#saveform').hidden = !ticket;
+      if (phase === 'ended') $('#saveform').hidden = !ticket || score <= 0;
     } catch {
-      if (current === session)
-        $('#savefeedback').textContent = 'O ranking está indisponível. A aventura continua.';
+      if (current === session) $('#savefeedback').textContent = 'O ranking está indisponível. A aventura continua.';
     }
   }
   $('#begin').onclick = () => {
@@ -580,6 +949,20 @@
     else if (phase === 'paused') play();
     else start();
   };
+  $('#encerrar').onclick = () => {
+    if (phase !== 'paused') return;
+    encerrou = true;
+    finish();
+  };
+  $('#jogarDeNovo').onclick = start;
+  $('#cartinhaBtn').onclick = () =>
+    document.dispatchEvent(
+      new CustomEvent('cartinha', {
+        detail: { nome: $('#playername').value.trim() || ler('natal-nome') || '', pontos: score, etapa: wave + 1 }
+      })
+    );
+
+  // ---------------------------------------------------------------- controles
   function point(e) {
     const r = canvas.getBoundingClientRect();
     const x = ((e.clientX - r.left) * W) / r.width,
@@ -617,12 +1000,22 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });
+
+  // ---------------------------------------------------------------- ranking
+  async function lider() {
+    try {
+      const r = await fetch('/api/ranking?limite=1');
+      const d = await r.json();
+      if (Array.isArray(d) && d[0]) $('#lider').textContent = '1º lugar: ' + d[0].nome + ' · ' + fmt(d[0].pontos) + ' pts';
+    } catch {}
+  }
   $('#saveform').onsubmit = async (e) => {
     e.preventDefault();
     if (!ticket || phase !== 'ended') return;
     const btn = $('#saveform button'),
       s = session;
     btn.disabled = true;
+    guardar('natal-nome', $('#playername').value.trim());
     try {
       const r = await fetch('/api/ranking', {
         method: 'POST',
@@ -632,9 +1025,10 @@
       const d = await r.json();
       if (s !== session) return;
       if (!r.ok) throw Error(d.erro || 'Não foi possível salvar.');
-      $('#savefeedback').textContent = 'Pontuação salva! Posição: ' + d.posicao;
+      $('#savefeedback').textContent = 'Pontuação salva! Você está em ' + d.posicao + 'º lugar.';
       $('#saveform').hidden = true;
       ticket = null;
+      lider();
     } catch (err) {
       if (s === session) {
         $('#savefeedback').textContent = err.message;
@@ -642,6 +1036,7 @@
       }
     }
   };
+  lider();
   paint();
   hud();
 })();

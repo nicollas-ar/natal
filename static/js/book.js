@@ -344,7 +344,7 @@
   $$('[data-goto]').forEach((b) => (b.onclick = () => goSpread(b.dataset.goto)));
 
   // virar a página tocando nela: direita avança, esquerda volta
-  const INTERATIVO = 'button,a,input,select,textarea,label,summary,canvas,form,#quiz,[contenteditable]';
+  const INTERATIVO = 'button,a,input,select,textarea,label,summary,canvas,form,#skyPage,[contenteditable]';
   volume.addEventListener('click', (e) => {
     // conteúdo que muda (respostas, quiz...) pode precisar de novo ajuste
     setTimeout(reajustar, 30);

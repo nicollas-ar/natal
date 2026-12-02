@@ -3,6 +3,7 @@
   <form id="euVouForm" novalidate>
     <span class="eyebrow">{{ peca.titulo|upper }} · {{ peca.dia_extenso }} · {{ peca.hora_texto }}</span>
     <h2 id="euVouTitulo">Que alegria! Quem vem?</h2>
+    <p class="eu-vou-dica">Cada pessoa confirmada ganha um <b>vale-foto com o elenco</b>.</p>
     <label class="campo">Nome
       <input name="nome" autocomplete="name" autocapitalize="words" maxlength="80" required enterkeyhint="next" placeholder="Nome e sobrenome">
     </label>
@@ -27,6 +28,9 @@
     {% include "ilustracoes/estrela.svg" %}
     <h2 id="euVouOkTitulo">Oba!</h2>
     <p>Presença confirmada. Te esperamos {{ peca.dia_extenso|lower }}, às {{ peca.hora_texto }}, na {{ peca.local }}.</p>
+    <a class="vale-baixar" id="valeBaixar" href="#" target="_blank" rel="noopener">
+      <span>Baixar vale-foto (PDF)</span><small id="valeCodigo"></small>
+    </a>
     <div class="eu-vou-acoes">
       <button type="button" class="gold" data-outra>Confirmar outra pessoa</button>
       <a class="ink" href="{{ url_for('convite_ics') }}" download>Salvar na agenda</a>

@@ -127,13 +127,14 @@ def gerar_pdf(pessoas, ind, peca, ordem, gerado_em):
     # lista
     h.append(Paragraph(_esc(f"Pessoas confirmadas ({len(pessoas)}) · {ORDENS.get(ordem, ORDENS['nome'])}"),
                        est["secao"]))
-    dados = [["#", "Nome", "Idade", "Paróquia de origem", "Confirmou em", "Chegou"]]
+    dados = [["#", "Nome", "Idade", "Paróquia de origem", "Vale-foto", "Confirmou", "Chegou"]]
     for n, p in enumerate(pessoas, 1):
         dados.append([str(n), Paragraph(_esc(p["nome"]), est["cel"]), str(p["idade"]),
-                      Paragraph(_esc(p["paroquia"]), est["cel"]), f"{p['quando']:%d/%m %H:%M}", Quadrado()])
+                      Paragraph(_esc(p["paroquia"]), est["cel"]), p.get("codigo", "—"),
+                      f"{p['quando']:%d/%m %H:%M}", Quadrado()])
     if not pessoas:
-        dados.append(["", "Ninguém confirmou ainda.", "", "", "", ""])
-    lista = Table(dados, colWidths=[9 * mm, 58 * mm, 13 * mm, 54 * mm, 26 * mm, 20 * mm], repeatRows=1)
+        dados.append(["", "Ninguém confirmou ainda.", "", "", "", "", ""])
+    lista = Table(dados, colWidths=[8 * mm, 52 * mm, 12 * mm, 46 * mm, 20 * mm, 24 * mm, 18 * mm], repeatRows=1)
     estilo = [
         ("BACKGROUND", (0, 0), (-1, 0), VERMELHO),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
@@ -141,7 +142,8 @@ def gerar_pdf(pessoas, ind, peca, ordem, gerado_em):
         ("FONTSIZE", (0, 0), (-1, -1), 9),
         ("ALIGN", (0, 0), (0, -1), "RIGHT"),
         ("ALIGN", (2, 0), (2, -1), "CENTER"),
-        ("ALIGN", (5, 0), (5, -1), "CENTER"),
+        ("ALIGN", (6, 0), (6, -1), "CENTER"),
+        ("FONTNAME", (4, 1), (4, -1), "Courier-Bold"),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, CREME]),
         ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINHA),
@@ -153,4 +155,173 @@ def gerar_pdf(pessoas, ind, peca, ordem, gerado_em):
 
     marcar = _rodape(gerado_em)
     doc.build(h, onFirstPage=marcar, onLaterPages=marcar)
+    return buf.getvalue()
+
+
+
+# ---------------------------------------------------------------- vale-foto
+def _estrela(c, x, y, r, cor):
+    import math
+    pts = []
+    for i in range(10):
+        a = math.pi / 2 + i * math.pi / 5
+        rr = r if i % 2 == 0 else r * 0.42
+        pts.append((x + rr * math.cos(a), y + rr * math.sin(a)))
+    path = c.beginPath()
+    path.moveTo(*pts[0])
+    for pt in pts[1:]:
+        path.lineTo(*pt)
+    path.close()
+    c.setFillColor(cor)
+    c.setStrokeColor(TINTA)
+    c.setLineWidth(0.8)
+    c.drawPath(path, stroke=1, fill=1)
+
+
+def _camera(c, x, y, w):
+    h = w * 0.62
+    c.setLineWidth(1.2)
+    c.setStrokeColor(TINTA)
+    c.setFillColor(VERMELHO)
+    c.roundRect(x, y, w, h, 2.5, stroke=1, fill=1)
+    c.rect(x + w * 0.3, y + h, w * 0.3, h * 0.2, stroke=1, fill=1)
+    c.setFillColor(CREME)
+    c.circle(x + w / 2, y + h / 2, h * 0.32, stroke=1, fill=1)
+    c.setFillColor(TINTA)
+    c.circle(x + w / 2, y + h / 2, h * 0.16, stroke=0, fill=1)
+    c.setFillColor(OURO)
+    c.circle(x + w * 0.82, y + h * 0.78, h * 0.08, stroke=0, fill=1)
+
+
+def _texto_cabendo(c, texto, fonte, tam, largura, minimo=11):
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    while tam > minimo and stringWidth(texto, fonte, tam) > largura:
+        tam -= 0.5
+    return tam
+
+
+def gerar_vale_foto(nome, codigo, peca, pasta_static):
+    """Vale-foto (A5 deitado) com nome, código e QR para conferir na saída da peça."""
+    import os
+    from reportlab.graphics import renderPDF
+    from reportlab.graphics.barcode.qr import QrCodeWidget
+    from reportlab.graphics.shapes import Drawing
+    from reportlab.lib.pagesizes import A5, landscape
+    from reportlab.pdfgen.canvas import Canvas
+
+    W, H = landscape(A5)
+    buf = BytesIO()
+    c = Canvas(buf, pagesize=(W, H))
+    c.setTitle(f"Vale-foto · {peca['titulo']} · {nome}")
+    c.setAuthor(peca["local"])
+
+    # papel e moldura
+    c.setFillColor(CREME)
+    c.rect(0, 0, W, H, stroke=0, fill=1)
+    m = 7 * mm
+    c.setStrokeColor(VERMELHO)
+    c.setLineWidth(3)
+    c.roundRect(m, m, W - 2 * m, H - 2 * m, 6 * mm, stroke=1, fill=0)
+    c.setStrokeColor(OURO)
+    c.setLineWidth(1.2)
+    c.setDash(2, 3)
+    c.roundRect(m + 3 * mm, m + 3 * mm, W - 2 * m - 6 * mm, H - 2 * m - 6 * mm, 4 * mm, stroke=1, fill=0)
+    c.setDash()
+
+    # canhoto (lado direito) com picote
+    xs = W - 62 * mm
+    c.setStrokeColor(colors.HexColor("#b9a27a"))
+    c.setLineWidth(1)
+    c.setDash(3, 3)
+    c.line(xs, m + 5 * mm, xs, H - m - 5 * mm)
+    c.setDash()
+    c.setFillColor(CREME)
+    for yy in (m, H - m):
+        c.circle(xs, yy, 4 * mm, stroke=0, fill=1)
+
+    # cabeçalho com logo
+    x0 = m + 10 * mm
+    topo = H - m - 12 * mm
+    logo = os.path.join(pasta_static, "img", "logo-paroquia-320.png")
+    if os.path.exists(logo):
+        c.saveState()
+        p = c.beginPath()
+        p.circle(x0 + 9 * mm, topo - 6 * mm, 9 * mm)
+        c.setFillColor(colors.white)
+        c.drawPath(p, stroke=0, fill=1)
+        c.drawImage(logo, x0, topo - 15 * mm, 18 * mm, 18 * mm, mask="auto")
+        c.restoreState()
+    c.setFillColor(VERDE)
+    c.setFont("Helvetica-Bold", 8.5)
+    c.drawString(x0 + 22 * mm, topo - 3 * mm, peca["local"].upper())
+    c.setFillColor(TINTA)
+    c.setFont("Helvetica", 9.5)
+    c.drawString(x0 + 22 * mm, topo - 8.5 * mm, f"{peca['titulo']} · {peca['grupo']}")
+
+    # título
+    _camera(c, x0, topo - 36 * mm, 15 * mm)
+    c.setFillColor(VERMELHO)
+    c.setFont("Helvetica-Bold", 38)
+    c.drawString(x0 + 19 * mm, topo - 33 * mm, "Vale-foto")
+    _estrela(c, x0 + 86 * mm, topo - 20 * mm, 5 * mm, OURO)
+    c.setFillColor(TINTA)
+    c.setFont("Helvetica", 12)
+    c.drawString(x0, topo - 44 * mm, "Este vale dá direito a uma foto com o pessoal da peça.")
+
+    # para
+    c.setFillColor(VERDE)
+    c.setFont("Helvetica-Bold", 8.5)
+    c.drawString(x0, topo - 55 * mm, "PARA")
+    largura = xs - x0 - 8 * mm
+    tam = _texto_cabendo(c, nome, "Helvetica-Bold", 22, largura)
+    c.setFillColor(TINTA)
+    c.setFont("Helvetica-Bold", tam)
+    c.drawString(x0, topo - 63 * mm, nome)
+    c.setStrokeColor(OURO)
+    c.setLineWidth(1.5)
+    c.line(x0, topo - 66 * mm, xs - 8 * mm, topo - 66 * mm)
+
+    # quando e onde
+    c.setFillColor(VERDE)
+    c.setFont("Helvetica-Bold", 8.5)
+    c.drawString(x0, topo - 75 * mm, "QUANDO E ONDE")
+    c.setFillColor(TINTA)
+    c.setFont("Helvetica-Bold", 11.5)
+    c.drawString(x0, topo - 81 * mm, f"{peca['dia_extenso']}, às {peca['hora_texto']}")
+    c.setFont("Helvetica", 10)
+    c.drawString(x0, topo - 86.5 * mm, peca["local"])
+    c.setFont("Helvetica", 8.5)
+    c.setFillColor(colors.HexColor("#6d512a"))
+    c.drawString(x0, topo - 91.5 * mm, peca["endereco"])
+
+    # canhoto: código + QR
+    cx = xs + (W - m - xs) / 2
+    c.setFillColor(VERDE)
+    c.setFont("Helvetica-Bold", 8.5)
+    c.drawCentredString(cx, topo - 3 * mm, "CÓDIGO DO VALE")
+    c.setFillColor(VERMELHO)
+    c.setFont("Courier-Bold", 21)
+    c.drawCentredString(cx, topo - 12 * mm, codigo)
+    lado = 36 * mm
+    qr = QrCodeWidget(f"VALE-FOTO {codigo}")
+    x1, y1, x2, y2 = qr.getBounds()
+    d = Drawing(lado, lado, transform=[lado / (x2 - x1), 0, 0, lado / (y2 - y1), 0, 0])
+    d.add(qr)
+    c.setFillColor(colors.white)
+    c.roundRect(cx - lado / 2 - 2 * mm, topo - 54 * mm, lado + 4 * mm, lado + 4 * mm, 2 * mm, stroke=0, fill=1)
+    renderPDF.draw(d, c, cx - lado / 2, topo - 52 * mm)
+    c.setFillColor(TINTA)
+    c.setFont("Helvetica-Bold", 10)
+    c.drawCentredString(cx, topo - 61 * mm, "1 foto com o elenco")
+    c.setFont("Helvetica", 8.5)
+    c.drawCentredString(cx, topo - 66 * mm, f"Válido em {peca['data']:%d/%m/%Y}")
+    _estrela(c, cx, topo - 78 * mm, 4 * mm, OURO)
+
+    # rodapé
+    c.setFillColor(colors.HexColor("#6d512a"))
+    c.setFont("Helvetica-Oblique", 8.5)
+    c.drawString(x0, m + 8 * mm, "Mostre este vale, no celular ou impresso, ao final da apresentação.")
+
+    c.showPage()
+    c.save()
     return buf.getvalue()

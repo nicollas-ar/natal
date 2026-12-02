@@ -24,8 +24,14 @@ Rotas: /, /jogo, /ranking, /saude, /convite.ics (salvar a peça na agenda), GET 
 
 ## Convite e "Eu vou!"
 Na última página, o botão **Eu vou!** pede nome, idade e paróquia de origem e grava na tabela `presencas` (criada sozinha).
+Cada confirmação gera um código e um **vale-foto em PDF** (`/vale-foto/<código>.pdf`) com QR, que dá direito a uma foto com o elenco. O código aparece no painel e no PDF da lista.
 
 ## Painel /admin
 Não tem link no site: acesse digitando `/admin` no endereço. Pede a senha de `ADMIN_SENHA`.
 Mostra indicadores (total, nossa paróquia × outras, crianças, idade média, faixas etárias, paróquias, confirmações por dia),
 a lista com busca e opção de remover, e gera PDF (`/admin/pdf?ordem=nome|paroquia|idade|data`) com uma coluna para marcar quem chegou.
+
+## Jogo (Canhão de Belém)
+8 etapas com as perguntas do livro e, depois, modo infinito: power-ups (luz tripla, luz rápida, noite calma, anjo da guarda, cometa),
+combo de pontos, perguntas bônus a cada 3 etapas e uma "grande tempestade" (chefão) a cada 4. No fim, a criança pode receber
+uma de 10 cartinhas de São Nicolau (`static/js/cartinha.js`).
