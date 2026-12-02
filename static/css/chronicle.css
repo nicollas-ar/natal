@@ -250,3 +250,40 @@ body.com-dialogo{overflow:hidden}
   .chronicle .identity small{display:none}
   .chronicle .identity img{width:32px;height:32px}
 }
+
+/* ---------- Livro de tamanho fixo: todas as páginas iguais e dentro da tela ---------- */
+:root{--altura-livro:600px}
+.chronicle.js-ready main{padding-bottom:0}
+.chronicle.js-ready .readerbar{margin-bottom:10px}
+.chronicle.js-ready .volume{--largura-livro:min(100%,1120px,calc(var(--altura-livro) * 1.72))}
+.chronicle.js-ready .spread,.chronicle.js-ready .chronicle .spread{height:var(--altura-livro);min-height:0;width:var(--largura-livro);margin:0 auto;grid-template-rows:minmax(0,1fr)}
+.chronicle.js-ready .cover-spread{width:min(100%,calc(var(--largura-livro) / 2));max-width:none;min-height:0}
+.chronicle.js-ready .cover-inner{height:100%;min-height:0;overflow:hidden;justify-content:safe center}
+.chronicle.js-ready .paper{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#c9b88b transparent;overscroll-behavior:contain}
+.chronicle.js-ready .art{justify-content:safe center}
+.chronicle.js-ready #skyPage{width:min(100%,calc((var(--altura-livro) - 250px) * 48 / 41));margin:0 auto}
+.chronicle.js-ready .game-paper canvas{width:100%;height:auto;max-height:none;aspect-ratio:48/41}
+.chronicle.js-ready #quiz{min-height:min(260px,calc(var(--altura-livro) - 250px))}
+.turn-under-layer{position:absolute;z-index:3;pointer-events:none;overflow:hidden}
+.turn-under-layer>.spread,.turn-under-layer>.paper,.turn-face>.spread{display:grid;width:100%;height:100%;margin:0}
+.turn-under-layer>.paper,.turn-face>.paper{display:flex;width:100%;height:100%;overflow:hidden}
+.turn-under-layer>.paper.prose,.turn-face>.paper.prose{display:block}
+.chronicle .turn-cast{z-index:4}.chronicle .turn-sheet{z-index:5}
+@media(max-width:740px){
+  .chronicle.js-ready .volume{--largura-livro:100%}
+  .chronicle.js-ready .spread{grid-template-columns:1fr}
+  .chronicle.js-ready .spread>.paper:not(.visivel){display:none}
+  .chronicle.js-ready .spread>.paper{border-top:0;border-bottom:0}
+  .chronicle.js-ready .cover-spread{width:100%}
+  .chronicle.js-ready .spread:not(.cover-spread)::after{display:none}
+  .chronicle.js-ready .spread:not(.cover-spread)>.paper.visivel::before{display:block;left:auto;right:0;background:linear-gradient(to top left,#7a5a3a 0 2%,#d9c398 2% 50%,#fffaf0 50%,#f1e0b9 85%,#e2cc9d);border-radius:0 0 8px 0;box-shadow:-3px -3px 5px -2px #3b2a2033}
+  .chronicle.js-ready .volume.at-end .spread>.paper::before{display:none}
+  .chronicle.js-ready .paper{padding:20px 18px 32px}
+  .chronicle.js-ready .game-paper{padding:12px 12px 28px}
+  .chronicle.js-ready #skyPage{width:min(100%,calc((var(--altura-livro) - 230px) * 48 / 41))}
+}
+/* margens da folha proporcionais à altura do livro */
+.chronicle.js-ready .paper{padding:clamp(18px,calc(var(--altura-livro) * .055),46px) clamp(20px,3.2vw,44px) clamp(26px,calc(var(--altura-livro) * .06),48px)}
+.chronicle.js-ready .prose h2{margin:clamp(8px,calc(var(--altura-livro) * .02),19px) 0 clamp(10px,calc(var(--altura-livro) * .03),24px)}
+.chronicle.js-ready .ingresso{margin:clamp(14px,calc(var(--altura-livro) * .03),22px) 0 clamp(10px,calc(var(--altura-livro) * .02),16px)}
+@media(max-width:740px){.chronicle.js-ready .paper{padding:18px 18px 30px}.chronicle.js-ready .game-paper{padding:12px 12px 28px}}
