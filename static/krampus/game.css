@@ -73,3 +73,28 @@ body:not(.playing) :is(#controls,#dot,#hud,#pause,#vignette,#flash,#toast,#quest
   #shopToggle { bottom: 70px; }
   #shopToggle:not([hidden]) ~ #questButton:not([hidden]) { bottom: 119px; }
 }
+
+/* Celular: aviso obrigatório de tela cheia + celular deitado */
+#mobileNote { display: none; margin: 0 0 10px; font-size: 12px; color: #f4dfaa; }
+@media (pointer: coarse) { #mobileNote { display: block; } }
+#rotateGate {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 35%, #1d4462f2, #040c1cfb); text-align: center; touch-action: none;
+}
+#rotateGate[hidden] { display: none !important; }
+#rotateGate .gate-card { width: min(380px, 100%); display: grid; justify-items: center; gap: 10px; }
+#rotateGate h2 { margin: 6px 0 0; font: 700 clamp(26px, 7vw, 36px)/1.05 Georgia, 'Times New Roman', serif; color: #fff4d9; }
+#rotateGate p { margin: 0; color: #d6e3ec; line-height: 1.45; font-size: 15px; }
+#rotateGate small { color: #f4dfaa; font-size: 12px; line-height: 1.4; }
+#rotateGate small[hidden], #rotateGate button[hidden] { display: none; }
+#gateFull { width: 100%; min-height: 50px; margin-top: 6px; background: linear-gradient(120deg,#f4d99e,#deae69); color: #211b24; border: 1px solid #ffeac1; border-radius: 10px; font-size: 16px; }
+#gateBack { background: transparent; border: 0; color: #c3d4df; font-size: 13px; text-decoration: underline; padding: 8px; }
+.gate-icon { width: 96px; height: 96px; display: grid; place-items: center; }
+.gate-phone { width: 34px; height: 60px; border: 3px solid #e9f7ff; border-radius: 8px; position: relative; box-shadow: 0 0 22px #77bbff66; }
+.gate-phone::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 8px; height: 3px; margin-left: -4px; border-radius: 2px; background: #e9f7ff; }
+.gate-icon.is-rotate .gate-phone { animation: girar 2.2s ease-in-out infinite; }
+.gate-icon.is-full .gate-phone { width: 64px; height: 38px; animation: none; }
+@keyframes girar { 0%, 25% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .gate-icon.is-rotate .gate-phone { animation: none; transform: rotate(-90deg); } }
+@media (max-height: 420px) { #rotateGate .gate-card { gap: 6px; } .gate-icon { height: 64px; } }

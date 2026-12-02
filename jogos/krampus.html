@@ -12,7 +12,7 @@ body>canvas:not(#map){position:fixed;inset:0;width:100%!important;height:100%!im
 #menu{padding-top:max(50px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
 #shopPanel{max-height:85dvh}#toast{font-size:16px}
 }
-</style><div id="hud"><a href="/#convite">← Livro</a><div id="bar"><div id="fill"></div></div><div id="stats"></div><small id="power"></small><small id="location"></small><small id="wallet"></small><small id="equipped"></small></div><div id="bossHUD" hidden><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div><div id="bossPhase"></div></div><canvas id="map" width="144" height="144" hidden></canvas><div id="vignette"></div><div id="dot">✦</div><div id="toast"></div><div id="flash"></div><button id="pause">Ⅱ</button><div id="controls"><div id="stick"><div id="knob"></div></div><div><button id="aurora">✦ Aurora</button><button id="frost">❆ Cristal</button><button id="cast">❄</button></div></div><button id="shopToggle" hidden>✦ Entrar na loja (F)</button><div id="worldShop" hidden><div id="shopPanel"><div id="shopHeader"><strong>Mercado encantado</strong><button id="closeShop">Voltar à partida</button></div><div id="shopMount"></div></div></div><div id="menu"><div class="menu-card"><p class="edition">Aurora Invernal</p><h1>Papai Noel <i>vs.</i> Krampus</h1><p class="intro">Proteja a vila, encontre os cristais e reacenda as luzes de Natal.</p><p id="record"></p><button id="start" disabled>Carregando…</button><section id="store" hidden><h2>Loja de magia</h2><p id="storeBalance"></p><div id="storeList"></div><small>Equipamentos permanentes neste navegador. Gastar pontos não reduz a pontuação do ranking.</small></section><section id="results" hidden><h2>Ranking do Natal 3D</h2><p id="finalScore"></p><form id="rankForm"><label for="rankName">Seu apelido (não use o nome completo)</label><input id="rankName" maxlength="24" required autocomplete="off" placeholder="Ex.: Noel do Gelo"><button id="saveRank" type="submit">Salvar minha partida</button></form><small id="rankStatus" role="status"></small><ol id="rankRows"></ol><button id="rankRefresh" type="button">Atualizar ranking</button></section><button id="quality">Gráficos: automático</button><small id="qualityInfo"></small><details><summary>Como jogar</summary><p>PC · WASD ou setas para andar, mouse para olhar e clique ou espaço para lançar magia. Q ativa a aurora, E usa o cristal, F abre a loja e T conversa.</p><p>Celular · Mova o joystick, arraste a cena para mirar e toque nos botões de magia. A loja fica a leste, o castelo a oeste e o labirinto ao norte.</p></details><a class="back" href="/#convite">Voltar ao livro</a><p id="error" role="status"></p></div></div><style>#questHud{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:8px;width:min(320px,36vw);background:#10243deb;border:1px solid #ffd77b66;border-radius:10px;padding:7px;color:#ffe4a0;font:12px system-ui;pointer-events:none}#questButton{position:absolute;z-index:5;left:50%;bottom:165px;transform:translateX(-50%);font-size:14px;background:#356b59}#questDialog{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#071527dd;padding:20px}#questDialog section{max-width:420px;background:#17344c;padding:20px;border-radius:16px}#questDialog[hidden],#questButton[hidden],#questHud[hidden]{display:none}@media(pointer:coarse){#questHud{top:auto;bottom:8px;width:35vw;font-size:10px}#questButton{bottom:145px;padding:10px}} </style><link rel="stylesheet" href="/static/krampus/game.css"><script type="module">
+</style><div id="hud"><a href="/#convite">← Livro</a><div id="bar"><div id="fill"></div></div><div id="stats"></div><small id="power"></small><small id="location"></small><small id="wallet"></small><small id="equipped"></small></div><div id="bossHUD" hidden><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div><div id="bossPhase"></div></div><canvas id="map" width="144" height="144" hidden></canvas><div id="vignette"></div><div id="dot">✦</div><div id="toast"></div><div id="flash"></div><div id="rotateGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden><div class="gate-card"><div class="gate-icon"><span class="gate-phone"></span></div><h2 id="gateTitle"></h2><p></p><button id="gateFull" type="button">⛶ Tela cheia e jogar</button><small id="gateTip" hidden>No iPhone, para a tela cheia de verdade: toque em Compartilhar → Adicionar à Tela de Início e abra o jogo por lá.</small><button id="gateBack" type="button">Voltar ao menu</button></div></div><button id="pause">Ⅱ</button><div id="controls"><div id="stick"><div id="knob"></div></div><div><button id="aurora">✦ Aurora</button><button id="frost">❆ Cristal</button><button id="cast">❄</button></div></div><button id="shopToggle" hidden>✦ Entrar na loja (F)</button><div id="worldShop" hidden><div id="shopPanel"><div id="shopHeader"><strong>Mercado encantado</strong><button id="closeShop">Voltar à partida</button></div><div id="shopMount"></div></div></div><div id="menu"><div class="menu-card"><p class="edition">Aurora Invernal</p><h1>Papai Noel <i>vs.</i> Krampus</h1><p class="intro">Proteja a vila, encontre os cristais e reacenda as luzes de Natal.</p><p id="record"></p><button id="start" disabled>Carregando…</button><small id="mobileNote">No celular, o jogo abre em tela cheia e com o celular deitado.</small><section id="store" hidden><h2>Loja de magia</h2><p id="storeBalance"></p><div id="storeList"></div><small>Equipamentos permanentes neste navegador. Gastar pontos não reduz a pontuação do ranking.</small></section><section id="results" hidden><h2>Ranking do Natal 3D</h2><p id="finalScore"></p><form id="rankForm"><label for="rankName">Seu apelido (não use o nome completo)</label><input id="rankName" maxlength="24" required autocomplete="off" placeholder="Ex.: Noel do Gelo"><button id="saveRank" type="submit">Salvar minha partida</button></form><small id="rankStatus" role="status"></small><ol id="rankRows"></ol><button id="rankRefresh" type="button">Atualizar ranking</button></section><button id="quality">Gráficos: automático</button><small id="qualityInfo"></small><details><summary>Como jogar</summary><p>PC · WASD ou setas para andar, mouse para olhar e clique ou espaço para lançar magia. Q ativa a aurora, E usa o cristal, F abre a loja e T conversa.</p><p>Celular · Mova o joystick, arraste a cena para mirar e toque nos botões de magia. A loja fica a leste, o castelo a oeste e o labirinto ao norte.</p></details><a class="back" href="/#convite">Voltar ao livro</a><p id="error" role="status"></p></div></div><style>#questHud{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:8px;width:min(320px,36vw);background:#10243deb;border:1px solid #ffd77b66;border-radius:10px;padding:7px;color:#ffe4a0;font:12px system-ui;pointer-events:none}#questButton{position:absolute;z-index:5;left:50%;bottom:165px;transform:translateX(-50%);font-size:14px;background:#356b59}#questDialog{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#071527dd;padding:20px}#questDialog section{max-width:420px;background:#17344c;padding:20px;border-radius:16px}#questDialog[hidden],#questButton[hidden],#questHud[hidden]{display:none}@media(pointer:coarse){#questHud{top:auto;bottom:8px;width:35vw;font-size:10px}#questButton{bottom:145px;padding:10px}} </style><link rel="stylesheet" href="/static/krampus/game.css"><script type="module">
 import * as T from '/static/krampus/vendor/three-0.160.0.min.js';
 import {batchVillage} from '/static/krampus/geometry.js';
 import {winterSky,villageGround,pine,treeStar,dressBuildings,randomStream} from '/static/krampus/winter-world.js';
@@ -466,11 +466,68 @@ r.domElement.addEventListener('webglcontextrestored',()=>{
   contextLost=false;graphics.apply();graphics.invalidate();last=performance.now();requestPaint();
   $('start').disabled=false;$('error').textContent=paused?'Gráficos recuperados. Você pode continuar a partida.':'';
 });
+// Celular: a partida só roda em tela cheia e com o aparelho deitado (paisagem).
+const gate=$('rotateGate');
+let wantPlay=false,fullFailed=false;
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const standalone=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone===true;
+function canFull(){
+  const el=document.documentElement,enabled=document.fullscreenEnabled??document.webkitFullscreenEnabled??true;
+  return !fullFailed&&enabled!==false&&!!(el.requestFullscreen||el.webkitRequestFullscreen);
+}
+function landscape(){
+  const t=screen.orientation?.type;
+  if(t)return t.startsWith('landscape');
+  if(typeof window.orientation==='number')return Math.abs(window.orientation)===90;
+  return innerWidth>innerHeight;
+}
+// Onde o navegador não permite tela cheia (Safari do iPhone, alguns navegadores de apps), vale só a regra do celular deitado.
+const fullOk=()=>isFull()||standalone()||!canFull();
+const allOk=()=>fullOk()&&landscape();
+async function enterFull(){
+  if(fullOk())return;
+  const el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen;
+  try{await fn.call(el,{navigationUI:'hide'})}catch(e){fullFailed=true}
+}
+async function lockLandscape(){
+  try{await Promise.race([screen.orientation?.lock?.('landscape'),new Promise(ok=>setTimeout(ok,1200))])}catch(e){}
+}
+function renderGate(){
+  const needFull=!fullOk();
+  gate.querySelector('.gate-icon').className='gate-icon '+(needFull?'is-full':'is-rotate');
+  gate.querySelector('h2').textContent=needFull?'Jogo em tela cheia':'Deite o celular';
+  gate.querySelector('p').textContent=needFull
+    ?'Papai Noel vs. Krampus só funciona em tela cheia, com o celular deitado.'
+    :'Gire o celular para a horizontal. A partida começa sozinha.';
+  $('gateFull').hidden=!needFull;
+  $('gateTip').hidden=needFull||canFull()||standalone()||!/iPhone|iPod/.test(navigator.userAgent);
+  gate.hidden=false;
+}
+function checkScreen(){
+  if(!mobile)return;
+  const ok=allOk();
+  if(active&&!ok){pause();$('error').textContent='Jogo pausado: jogue em tela cheia e com o celular deitado.'}
+  if(wantPlay&&ok){wantPlay=false;gate.hidden=true;start();return}
+  if(wantPlay)renderGate();else gate.hidden=true;
+}
+async function tryStart(){
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch(e){}
+  wantPlay=true;
+  await enterFull();
+  if(isFull())await lockLandscape();
+  checkScreen();
+}
+$('start').onclick=()=>mobile?tryStart():start();
+$('gateFull').onclick=tryStart;
+$('gateBack').onclick=()=>{wantPlay=false;gate.hidden=true};
+for(const ev of ['resize','orientationchange'])addEventListener(ev,()=>setTimeout(checkScreen,60));
+screen.orientation?.addEventListener?.('change',()=>setTimeout(checkScreen,60));
+document.addEventListener('fullscreenchange',checkScreen);document.addEventListener('webkitfullscreenchange',checkScreen);
+if(mobile)setInterval(checkScreen,500);
 </script><script>window.addEventListener('error',()=>{const e=document.getElementById('error');if(!e.textContent)e.textContent='Não foi possível carregar o jogo. Verifique a conexão e o suporte a WebGL.'},true)</script><script>
-(function(){const b=document.createElement('button');b.id='fullscreenToggle';b.type='button';b.textContent='⛶ Tela cheia';document.body.appendChild(b);
+(function(){if(matchMedia('(pointer:coarse)').matches)return;const b=document.createElement('button');b.id='fullscreenToggle';b.type='button';b.textContent='⛶ Tela cheia';document.body.appendChild(b);
 async function enter(){if(document.fullscreenElement||document.webkitFullscreenElement)return;const el=document.documentElement;try{const fn=el.requestFullscreen||el.webkitRequestFullscreen;if(fn)await fn.call(el);else b.textContent='Use Adicionar à tela inicial';}catch(e){b.textContent='⛶ Tela cheia';}}
 b.addEventListener('click',async()=>{if(document.fullscreenElement||document.webkitFullscreenElement){const fn=document.exitFullscreen||document.webkitExitFullscreen;if(fn)await fn.call(document);}else await enter();});
-document.getElementById('start').addEventListener('click',()=>{if(matchMedia('(pointer:coarse)').matches)enter();},true);
 function changed(){b.textContent=(document.fullscreenElement||document.webkitFullscreenElement)?'⛶ Sair':'⛶ Tela cheia';requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));}
 document.addEventListener('fullscreenchange',changed);document.addEventListener('webkitfullscreenchange',changed);
 })();
