@@ -821,6 +821,30 @@ def krampus():
     return resp
 
 
+@app.route("/krampus.webmanifest")
+def krampus_manifest():
+    """Manifesto do jogo: no iPhone, "Adicionar à Tela de Início" abre o Krampus em tela cheia, sem a barra do Safari."""
+    dados = {
+        "name": "Papai Noel vs. Krampus · Paróquia Santo Antônio do Limão",
+        "short_name": "Krampus",
+        "lang": "pt-BR",
+        "start_url": "/krampus",
+        "scope": "/krampus",
+        "display": "fullscreen",
+        "orientation": "landscape",
+        "background_color": "#081629",
+        "theme_color": "#081629",
+        "icons": [
+            {"src": url_for("static", filename="img/icons/icon-192.png"), "sizes": "192x192", "type": "image/png"},
+            {"src": url_for("static", filename="img/icons/icon-512.png"), "sizes": "512x512", "type": "image/png"},
+            {"src": url_for("static", filename="img/icons/icon-512-maskable.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+    }
+    resp = jsonify(dados)
+    resp.mimetype = "application/manifest+json"
+    return resp
+
+
 @app.get("/api/peca")
 def api_peca():
     """Data, hora e local da peça para o final da história do jogo."""

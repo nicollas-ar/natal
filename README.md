@@ -60,6 +60,12 @@ Há também **12 enfeites escondidos** (labirinto, torre, loja, pátio do castel
 e conversas dos jovens perto do Danilo. No celular, o jogo só roda em tela cheia e com o aparelho deitado
 (com o celular em pé, a página inteira, menu incluído, mostra "Deite o celular").
 
+### Juan, Henrique e o campinho (`static/krampus/amigos.js`)
+Juan e Henrique foram modelados a partir de fotos, no mesmo estilo do Danilo. Ficam no **campinho**, ao sul da praça:
+o Henrique faz embaixadinhas e o Juan fica no banco (depois da história, ele corre em volta do campo).
+A bola é de verdade: corra nela olhando para o gol para chutar. Cada gol vale 50 pontos e 10 gols dão a conquista *Craque do campinho*.
+A grafia do nome do Juan fica em `NOME_JUAN`, no começo da seção do campinho em `aventuras.js`.
+
 ### Histórias dos personagens
 Personagens com algo para contar ganham um losango azul na cabeça; perto deles aparece o botão **Conversar com…** (tecla C no PC).
 As cenas têm **escolhas** que mudam falas, o diário e o final. O progresso fica salvo neste navegador e aparece no menu em **Personagens**.
@@ -69,5 +75,7 @@ As cenas têm **escolhas** que mudam falas, o diário e o final. O progresso fic
 - **A Maria da peça** (Júlia e Ana): ciúme, comparação com a irmã e o medo de palco da Ana; termina em pedido de desculpas.
 - **As cartas que voaram** (Clara e Bento): a mensageira perdeu as cartinhas; uma delas reconcilia o Bento com o filho.
 - **O peso de liderar** (Danilo): culpa e vontade de largar a liderança; o Lucas mostra o que ele significa para o grupo.
+- **A pelada de Natal** (Juan e Henrique): o Henrique ama futebol e organiza a pelada; o Juan quer emagrecer para ter fôlego,
+  mas fica no banco por causa das piadas (e do apelido do Pedro). Termina com o primeiro gol do Juan.
 - **Nevasco** (história principal): o Rei da Nevasca era um velho amigo da Lumi, excluído da festa. Depois da luta há uma cena de perdão
   com escolha, e ele passa a ficar perto do palco.
