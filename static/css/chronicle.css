@@ -31,4 +31,48 @@ body.chronicle{--ink:#3b2a20;--gold:#f4c542;--paper:#fdf6e3;font-family:"Baloo 2
 .chronicle .game-paper canvas{border-radius:45% 45% 0 0 / 18% 18% 0 0;box-shadow:none;mask-image:linear-gradient(to bottom,#000 96%,transparent 100%)}
 @media(max-width:740px){.chronicle .spread{min-height:0}.chronicle .cover-spread{min-height:500px}.chronicle .paper:first-child,.chronicle .paper:last-child{box-shadow:none}.chronicle .cover-inner{gap:8px}.original-cover-logo{width:85px;height:85px}.cover-tree{font-size:54px}.chronicle .identity{font-size:15px}}
 
-.chronicle .volume{perspective:1800px;transform-style:preserve-3d}.chronicle .js-ready .spread.active,.js-ready .chronicle .spread.active,.chronicle.js-ready .spread.active{animation:book-settle .6s ease-out}@keyframes book-settle{0%{filter:brightness(.91)}100%{filter:brightness(1)}}.turn-sheet{position:absolute;z-index:20;pointer-events:none;transform-style:preserve-3d;will-change:transform;box-shadow:8px 9px 28px #0004}.turn-sheet.forward{transform-origin:left center}.turn-sheet.backward{transform-origin:right center}.turn-front,.turn-back{position:absolute;inset:0;backface-visibility:hidden;overflow:hidden;border-radius:7px}.turn-front{background:#fdf6e3}.turn-front>.paper,.turn-front>.cover-inner{width:100%;height:100%;margin:0}.turn-front:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0002,transparent 30%,#fff4 75%,#0002)}.turn-back{transform:rotateY(180deg);background:linear-gradient(90deg,#c8ad7e,#fdf6e3 20%,#f7e8c5 95%);color:#c0392b55;display:grid;place-items:center;font-size:55px;border:1px solid #cfb88a}.game-spread #waveProgress{width:100%;height:10px;accent-color:#1f6b45;margin:0 0 12px}.game-paper canvas{touch-action:none}.game-stats{gap:10px}.game-stats span{min-width:50px}.game-stats b{font-size:22px}.game-paper small{text-align:center}@media(prefers-reduced-motion:reduce){.chronicle.js-ready .spread.active{animation:none}.turn-sheet{display:none}}
+.chronicle .volume { perspective: 1600px; }
+.chronicle.js-ready .spread.active { animation: none; }
+.chronicle.js-ready .spread.turn-under {
+  display: grid; position: absolute; inset: 0 0 auto; z-index: 2;
+  pointer-events: none; backface-visibility: hidden;
+}
+.turn-sheet { position: absolute; z-index: 3; pointer-events: none; transform-style: preserve-3d; }
+.turn-sheet.forward { transform-origin: left center; }
+.turn-sheet.backward { transform-origin: right center; }
+.turn-face { position: absolute; inset: 0; backface-visibility: hidden; overflow: hidden; background: #fdf6e3; }
+.turn-face.back { transform: rotateY(180deg); }
+.turn-face > .paper { width: 100%; height: 100%; }
+.turn-face::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg,#70512826,transparent 24%,#fff6 74%,#70512828);
+}
+.chronicle .game-paper { padding: clamp(19px, 3vw, 38px); gap: 10px; }
+.game-ledger { width: 100%; display: flex; justify-content: space-between; padding: 0 4px 6px; border-bottom: 1px solid #ba9c66; font-size: .88rem; color: #694e32; }
+.game-ledger b { color: #81382b; font-variant-numeric: tabular-nums; }
+#skyPage { width: 100%; position: relative; }
+.chronicle .game-paper canvas { width: 100%; height: auto; max-width: none; aspect-ratio: 48/41; border-radius: 0; mask-image: none; cursor: crosshair; touch-action: none; }
+#quiz { min-height: 260px; display: grid; align-content: center; gap: 11px; padding: 12px 4px; text-align: center; }
+#quiz h3 { margin: 0; font: bold clamp(21px, 2.3vw, 30px)/1.15 Georgia,serif; color: #78372a; }
+#quiz p, #savefeedback { margin: 0; }
+#quiz .choices { flex-direction: column; }
+#quiz .choices button { min-height: 42px; }
+#answers .correct { background: #dce9cf; border-color: #427650; color:#214f30; }
+#answers .missed { text-decoration: line-through; }
+#continueWave { justify-self: center; }
+#answerFeedback:empty, #savefeedback:empty { display:none; }
+#waveProgress { width: 100%; height: 7px; accent-color: #32704b; }
+.game-paper .annotation { font-size: 15px; min-height: 0; }
+.game-paper form { justify-content: center; }
+#christmasLetter { max-width: 32ch; margin: 0 auto 12px; line-height: 1.55; }
+.letter-score { color: #6d512a; font-size: .95rem; margin: 0; }
+@media(max-width:740px) {
+  .chronicle .cannon-story { padding-bottom: 20px; }
+  .chronicle .game-paper { padding: 16px; }
+  .chronicle .game-paper canvas { max-height: 53svh; }
+  #skyPage { width: min(100%, 62svh); }
+}
+
+@media (max-width: 740px) {
+  #mensagem:has(#letterScore:not([hidden])) .final-art { grid-row: 1; }
+}

@@ -13,7 +13,8 @@ Render: build `pip install -r requirements.txt`, start `gunicorn app:app`. Confi
 - templates/index.html: livro, história e atividades.
 - templates/jogo.html: mesmo livro, aberto na aventura.
 - static/css/chronicle.css: estilo editorial responsivo.
-- static/js/book.js: navegação, interações e jogo Canvas.
+- static/js/book.js: navegação, virada de folhas e atividades de leitura.
+- static/js/cannon.js: canhão, oito perguntas e mensagem de Natal baseada nas respostas.
 - static/css/style.css: estilos compartilhados das demais rotas.
 - app.py: rotas, API e persistência.
 
