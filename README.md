@@ -35,3 +35,8 @@ a lista com busca e opção de remover, e gera PDF (`/admin/pdf?ordem=nome|paroq
 8 etapas com as perguntas do livro e, depois, modo infinito: power-ups (luz tripla, luz rápida, noite calma, anjo da guarda, cometa),
 combo de pontos, perguntas bônus a cada 3 etapas e uma "grande tempestade" (chefão) a cada 4. No fim, a criança pode receber
 uma de 10 cartinhas de São Nicolau (`static/js/cartinha.js`).
+
+## Jogo bônus: Papai Noel vs. Krampus (3D)
+Trazido do repositório `nicollas-ar/pe-a`. Fica em `/krampus` (HTML em `jogos/krampus.html`, arquivos em `static/krampus/`,
+three.js 0.160 com licença MIT em `static/krampus/vendor/`). O ranking dele usa a tabela `natal3d_ranking` neste mesmo banco.
+O botão "Caçar o Krampus" fica na última página do livro.

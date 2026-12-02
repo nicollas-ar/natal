@@ -26,6 +26,11 @@
       <a class="ink" href="{{ peca.mapa }}" target="_blank" rel="noopener">Como chegar</a>
       <button id="share" class="ink" data-texto="{{ peca.texto_convite }}">Enviar o convite</button>
     </div>
+    <a class="krampus-btn" href="{{ url_for('krampus') }}">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#163a5c"/><path d="M14 30c0-7 4-12 10-12s10 5 10 12c-3 4-17 4-20 0Z" fill="#50334f" stroke="#0b1a2b" stroke-width="1.5"/><path d="M17 20 12 8l9 9M31 20l5-12-9 9" fill="#cbb79c" stroke="#0b1a2b" stroke-width="1.5" stroke-linejoin="round"/><circle cx="20" cy="25" r="1.8" fill="#ffcc55"/><circle cx="28" cy="25" r="1.8" fill="#ffcc55"/><path d="M38 34l2-2m-2 0 2 2M9 13l2-2m-2 0 2 2M37 13h3m-1.5-1.5v3" stroke="#bfe6ff" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span><small>JOGO BÔNUS EM 3D</small><b>Caçar o Krampus</b></span>
+      <i aria-hidden="true">→</i>
+    </a>
     <p id="shareText" class="annotation" role="status"></p>
     <button data-goto="0" class="reler">Ler o livro de novo</button>
   </section>

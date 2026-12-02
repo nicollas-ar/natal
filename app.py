@@ -213,6 +213,34 @@ def criar_tabelas():
                 )
                 """
             )
+        # ranking do jogo 3D "Papai Noel vs. Krampus"
+        if USA_POSTGRES:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS natal3d_ranking (
+                    id SERIAL PRIMARY KEY,
+                    partida VARCHAR(80) UNIQUE NOT NULL,
+                    apelido VARCHAR(24) NOT NULL,
+                    pontos INTEGER NOT NULL,
+                    onda INTEGER NOT NULL,
+                    criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+                """
+            )
+        else:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS natal3d_ranking (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    partida TEXT UNIQUE NOT NULL,
+                    apelido TEXT NOT NULL,
+                    pontos INTEGER NOT NULL,
+                    onda INTEGER NOT NULL,
+                    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+        cur.execute("CREATE INDEX IF NOT EXISTS natal3d_pontos_idx ON natal3d_ranking (pontos DESC, onda DESC, id)")
         # código do vale-foto de cada presença
         if USA_POSTGRES:
             cur.execute("ALTER TABLE presencas ADD COLUMN IF NOT EXISTS codigo VARCHAR(12)")
@@ -378,7 +406,7 @@ def robots():
 
 @app.route("/sitemap.xml")
 def sitemap():
-    urls = [url_for(r, _external=True) for r in ("index", "jogo", "ranking")]
+    urls = [url_for(r, _external=True) for r in ("index", "jogo", "ranking", "krampus")]
     corpo = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
     xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{corpo}</urlset>'
     return Response(xml, mimetype="application/xml")
@@ -779,6 +807,82 @@ def admin_pdf():
     nome = f"lista-peca-de-natal-{datetime.now(FUSO):%Y-%m-%d}.pdf"
     return Response(pdf, mimetype="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="{nome}"'})
+
+
+# ------------------------------------------- jogo 3D "Papai Noel vs. Krampus" (/krampus)
+KRAMPUS_HTML = os.path.join(app.root_path, "jogos", "krampus.html")
+KRAMPUS_ENGINE = "three-0.160.0.min.js"
+
+
+@app.get("/krampus")
+def krampus():
+    resp = send_from_directory(os.path.dirname(KRAMPUS_HTML), os.path.basename(KRAMPUS_HTML), mimetype="text/html")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.get(f"/static/krampus/vendor/{KRAMPUS_ENGINE}")
+def krampus_engine():
+    """Entrega o three.js comprimido (brotli) quando o navegador aceita: carrega bem mais rápido."""
+    encoding = request.accept_encodings.best_match(("br", "identity"), default="identity")
+    arquivo = KRAMPUS_ENGINE + ".br" if encoding == "br" else KRAMPUS_ENGINE
+    resp = send_from_directory(os.path.join(app.static_folder, "krampus", "vendor"), arquivo,
+                               mimetype="text/javascript", max_age=31536000)
+    if encoding == "br":
+        resp.headers["Content-Encoding"] = "br"
+    resp.vary.add("Accept-Encoding")
+    resp.cache_control.immutable = True
+    return resp
+
+
+@app.route("/api/natal3d/ranking", methods=["GET", "POST"])
+def natal3d_ranking():
+    if request.method == "GET":
+        try:
+            with conexao() as con:
+                cur = con.cursor()
+                cur.execute("SELECT apelido, pontos, onda FROM natal3d_ranking "
+                            "ORDER BY pontos DESC, onda DESC, id ASC LIMIT 10")
+                return jsonify([{"apelido": a, "pontos": p, "onda": o} for a, p, o in cur.fetchall()])
+        except Exception:
+            app.logger.exception("Erro ao carregar ranking do Krampus")
+            return jsonify({"erro": "Ranking indisponível agora."}), 503
+
+    if limite_excedido("krampus", 10, 60):
+        return jsonify({"erro": "Muitas tentativas. Espere um minutinho."}), 429
+    if request.content_length is not None and request.content_length > 2048:
+        return jsonify({"erro": "Dados muito grandes"}), 413
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"erro": "Dados inválidos"}), 400
+    apelido, pontos, onda, partida = data.get("apelido"), data.get("pontos"), data.get("onda"), data.get("partida")
+    if not isinstance(apelido, str) or not 1 <= len(apelido.strip()) <= 24:
+        return jsonify({"erro": "Informe um apelido de 1 a 24 caracteres"}), 400
+    apelido = limpar_texto(apelido, 24)
+    if not apelido:
+        return jsonify({"erro": "Apelido inválido"}), 400
+    if apelido_improprio(apelido):
+        return jsonify({"erro": "Escolha um apelido mais gentil, por favor."}), 400
+    if type(pontos) is not int or not 0 <= pontos <= 1_000_000_000:
+        return jsonify({"erro": "Pontuação inválida"}), 400
+    if type(onda) is not int or not 1 <= onda <= 100_000:
+        return jsonify({"erro": "Onda inválida"}), 400
+    if (not isinstance(partida, str) or not 16 <= len(partida) <= 80
+            or not all(c.isascii() and (c.isalnum() or c in "-_") for c in partida)):
+        return jsonify({"erro": "Identificador inválido"}), 400
+    try:
+        with conexao() as con:
+            cur = con.cursor()
+            if USA_POSTGRES:
+                cur.execute("INSERT INTO natal3d_ranking (partida, apelido, pontos, onda) VALUES (%s, %s, %s, %s) "
+                            "ON CONFLICT (partida) DO NOTHING", (partida, apelido, pontos, onda))
+            else:
+                cur.execute("INSERT OR IGNORE INTO natal3d_ranking (partida, apelido, pontos, onda) VALUES (?, ?, ?, ?)",
+                            (partida, apelido, pontos, onda))
+    except Exception:
+        app.logger.exception("Erro ao salvar ranking do Krampus")
+        return jsonify({"erro": "Não foi possível salvar agora."}), 500
+    return jsonify({"salvo": True}), 201
 
 
 # cria/atualiza as tabelas depois de tudo definido
