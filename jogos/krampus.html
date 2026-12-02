@@ -12,13 +12,14 @@ body>canvas:not(#map){position:fixed;inset:0;width:100%!important;height:100%!im
 #menu{padding-top:max(50px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
 #shopPanel{max-height:85dvh}#toast{font-size:16px}
 }
-</style><div id="hud"><a href="/#convite">← Livro</a><div id="bar"><div id="fill"></div></div><div id="stats"></div><small id="power"></small><small id="location"></small><small id="wallet"></small><small id="equipped"></small></div><div id="bossHUD" hidden><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div><div id="bossPhase"></div></div><canvas id="map" width="144" height="144" hidden></canvas><div id="vignette"></div><div id="dot">✦</div><div id="toast"></div><div id="flash"></div><button id="pause">Ⅱ</button><div id="controls"><div id="stick"><div id="knob"></div></div><div><button id="aurora">✦ Aurora</button><button id="frost">❆ Cristal</button><button id="cast">❄</button></div></div><button id="shopToggle" hidden>✦ Entrar na loja (F)</button><div id="worldShop" hidden><div id="shopPanel"><div id="shopHeader"><strong>Mercado encantado</strong><button id="closeShop">Voltar à partida</button></div><div id="shopMount"></div></div></div><div id="menu"><div class="menu-card"><p class="edition">Aurora Invernal</p><h1>Papai Noel <i>vs.</i> Krampus</h1><p class="intro">Proteja a vila, encontre os cristais e reacenda as luzes de Natal.</p><p id="record"></p><button id="start" disabled>Carregando…</button><section id="store" hidden><h2>Loja de magia</h2><p id="storeBalance"></p><div id="storeList"></div><small>Equipamentos permanentes neste navegador. Gastar pontos não reduz a pontuação do ranking.</small></section><section id="results" hidden><h2>Ranking do Natal 3D</h2><p id="finalScore"></p><form id="rankForm"><label for="rankName">Seu apelido (não use o nome completo)</label><input id="rankName" maxlength="24" required autocomplete="off" placeholder="Ex.: Noel do Gelo"><button id="saveRank" type="submit">Salvar minha partida</button></form><small id="rankStatus" role="status"></small><ol id="rankRows"></ol><button id="rankRefresh" type="button">Atualizar ranking</button></section><button id="quality">Gráficos: automático</button><small id="qualityInfo"></small><details><summary>Como jogar</summary><p>PC · WASD ou setas para andar, mouse para olhar e clique ou espaço para lançar magia. Q ativa a aurora, E usa o cristal, F abre a loja e T conversa.</p><p>Celular · Mova o joystick, arraste a cena para mirar e toque nos botões de magia. A loja fica a leste, o castelo a oeste e o labirinto ao norte.</p></details><a class="back" href="/#convite">Voltar ao livro</a><p id="error" role="status"></p></div></div><style>#questHud{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:8px;width:min(320px,36vw);background:#10243deb;border:1px solid #ffd77b66;border-radius:10px;padding:7px;color:#ffe4a0;font:12px system-ui;pointer-events:none}#questButton{position:absolute;z-index:5;left:50%;bottom:165px;transform:translateX(-50%);font-size:14px;background:#356b59}#questDialog{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#071527dd;padding:20px}#questDialog section{max-width:420px;background:#17344c;padding:20px;border-radius:16px}#questDialog[hidden],#questButton[hidden],#questHud[hidden]{display:none}@media(pointer:coarse){#questHud{top:auto;bottom:8px;width:35vw;font-size:10px}#questButton{bottom:145px;padding:10px}} </style><link rel="stylesheet" href="/static/krampus/game.css"><script type="module">
+</style><div id="hud"><a href="/#convite">← Livro</a><div id="bar"><div id="fill"></div></div><div id="stats"></div><small id="power"></small><small id="location"></small><small id="wallet"></small><small id="equipped"></small></div><div id="bossHUD" hidden><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div><div id="bossPhase"></div></div><canvas id="map" width="144" height="144" hidden></canvas><div id="vignette"></div><div id="dot">✦</div><div id="toast"></div><div id="flash"></div><div id="deiteGate"><div class="gate-card"><div class="gate-icon is-rotate"><span class="gate-phone"></span></div><h2>Deite o celular</h2><p>Papai Noel vs. Krampus só pode ser jogado com o celular deitado. Gire o aparelho para a horizontal.</p><small>A tela não girou? Desative o bloqueio de rotação do celular e tente de novo.</small><a href="/#convite">← Voltar ao livro</a></div></div><div id="rotateGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden><div class="gate-card"><div class="gate-icon"><span class="gate-phone"></span></div><h2 id="gateTitle"></h2><p></p><button id="gateFull" type="button">⛶ Tela cheia e jogar</button><small id="gateTip" hidden>No iPhone, para a tela cheia de verdade: toque em Compartilhar → Adicionar à Tela de Início e abra o jogo por lá.</small><button id="gateBack" type="button">Voltar ao menu</button></div></div><button id="pause">Ⅱ</button><div id="controls"><div id="stick"><div id="knob"></div></div><div><button id="aurora">✦ Aurora</button><button id="frost">❆ Cristal</button><button id="cast">❄</button></div></div><button id="shopToggle" hidden>✦ Entrar na loja (F)</button><div id="worldShop" hidden><div id="shopPanel"><div id="shopHeader"><strong>Mercado encantado</strong><button id="closeShop">Voltar à partida</button></div><div id="shopMount"></div></div></div><div id="menu"><div class="menu-card"><p class="edition">Aurora Invernal</p><h1>Papai Noel <i>vs.</i> Krampus</h1><p class="intro">Proteja a vila, encontre os cristais e reacenda as luzes de Natal.</p><p id="record"></p><button id="start" disabled>Carregando…</button><small id="mobileNote">No celular, o jogo abre em tela cheia e com o celular deitado.</small><section id="store" hidden><h2>Loja de magia</h2><p id="storeBalance"></p><div id="storeList"></div><small>Equipamentos permanentes neste navegador. Gastar pontos não reduz a pontuação do ranking.</small></section><section id="results" hidden><h2>Ranking do Natal 3D</h2><p id="finalScore"></p><form id="rankForm"><label for="rankName">Seu apelido (não use o nome completo)</label><input id="rankName" maxlength="24" required autocomplete="off" placeholder="Ex.: Noel do Gelo"><button id="saveRank" type="submit">Salvar minha partida</button></form><small id="rankStatus" role="status"></small><ol id="rankRows"></ol><button id="rankRefresh" type="button">Atualizar ranking</button></section><button id="quality">Gráficos: automático</button><small id="qualityInfo"></small><details><summary>Como jogar</summary><p>PC · WASD ou setas para andar, mouse para olhar e clique ou espaço para lançar magia. Q ativa a aurora, E usa o cristal, F abre a loja e T conversa.</p><p>Celular · Mova o joystick, arraste a cena para mirar e toque nos botões de magia. A loja fica a leste, o castelo a oeste e o labirinto ao norte.</p></details><a class="back" href="/#convite">Voltar ao livro</a><p id="error" role="status"></p></div></div><style>#questHud{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:8px;width:min(320px,36vw);background:#10243deb;border:1px solid #ffd77b66;border-radius:10px;padding:7px;color:#ffe4a0;font:12px system-ui;pointer-events:none}#questButton{position:absolute;z-index:5;left:50%;bottom:165px;transform:translateX(-50%);font-size:14px;background:#356b59}#questDialog{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#071527dd;padding:20px}#questDialog section{max-width:420px;background:#17344c;padding:20px;border-radius:16px}#questDialog[hidden],#questButton[hidden],#questHud[hidden]{display:none}@media(pointer:coarse){#questHud{top:auto;bottom:8px;width:35vw;font-size:10px}#questButton{bottom:145px;padding:10px}} </style><link rel="stylesheet" href="/static/krampus/game.css?v=20261202c"><script type="module">
 import * as T from '/static/krampus/vendor/three-0.160.0.min.js';
 import {batchVillage} from '/static/krampus/geometry.js';
 import {winterSky,villageGround,pine,treeStar,dressBuildings,randomStream} from '/static/krampus/winter-world.js';
 import {krampusRenderer,winterWand} from '/static/krampus/krampus-models.js';
 import {renderSettings,magicParticles,collisionGrid} from '/static/krampus/render-settings.js';
 import {criarDanilo,criarJovem,criarGaiola} from '/static/krampus/danilo.js';
+import {criarAventuras} from '/static/krampus/aventuras.js?v=20261202c';
 const $=id=>document.getElementById(id), scene=new T.Scene();
 scene.background=new T.Color(0x8195ab);scene.fog=new T.FogExp2(0x879eaf,.017);
 const cam=new T.PerspectiveCamera(72,innerWidth/innerHeight,.085,280);
@@ -94,7 +95,7 @@ for(let x of [-1.4,1.4]){mesh(shape(T.BoxGeometry,.2,3.2,.35),0xd64d4e,x,1.6,-22
 const treasure=new T.Group();treasure.position.set(tx,.1,tz);maze.add(treasure);mesh(shape(T.BoxGeometry,.85,.65,.65),0xb92d45,0,.4,0,treasure);mesh(shape(T.BoxGeometry,.12,.69,.69),0xffd166,0,.4,0,treasure);mesh(shape(T.BoxGeometry,.89,.69,.12),0xffd166,0,.4,0,treasure);glow(treasure,0,.6,0,0xffd166,2.2);let mazeClaimed=false,wasInside=false;const discovered=new Set();
 function insideMaze(p){return Math.abs(p.x)<7&&p.z<-23&&p.z>-37}
 function blockedForEnemy(x,z,rad=.4){return inRect(x,z,shopBounds,rad+.2)||inRect(x,z,castleBounds,rad+.2)||(Math.abs(x)<7.7+rad&&z<-22.1+rad&&z>-37.7-rad)||!safe(x,z,rad)}
-function mapDraw(){let c=$('map');c.hidden=false;let m=c.getContext('2d'),s=24,off=12;if(!wasInside){m.clearRect(0,0,144,144);m.fillStyle='#102438';m.fillRect(0,0,144,144);let p=(x,z)=>[72+x*1.43,72+z*1.43];for(let [b,col] of [[shopBounds,'#66d5a4'],[castleBounds,'#d3b06c'],[{x1:-7,x2:7,z1:-37,z2:-23},'#84b8ef']]){let [x,z]=p(b.x1,b.z1);m.fillStyle=col;m.fillRect(x,z,(b.x2-b.x1)*1.43,(b.z2-b.z1)*1.43)}m.fillStyle='#b7d1dd';m.font='10px system-ui';m.fillText('N',69,10);for(let e of enemies){let [x,z]=p(e.position.x,e.position.z);m.fillStyle=e.userData.flying?'#b5a4ed':'#c97c87';m.fillRect(x-1,z-1,3,3)}let [x,z]=p(cam.position.x,cam.position.z);m.fillStyle='#fff';m.beginPath();m.arc(x,z,3,0,Math.PI*2);m.fill();m.strokeStyle='#fff';m.beginPath();m.moveTo(x,z);m.lineTo(x-Math.sin(yaw)*7,z-Math.cos(yaw)*7);m.stroke();return}m.clearRect(0,0,144,144);m.fillStyle='#102438';m.fillRect(0,0,144,144);m.lineWidth=2;for(let i of discovered){let x=off+i%N*s,z=off+Math.floor(i/N)*s;m.fillStyle='#29475b';m.fillRect(x,z,s,s);m.strokeStyle='#92b8c9';const w=cells[i];for(let d=0;d<4;d++)if(w[d]){m.beginPath();let p=[[x,z,x+s,z],[x+s,z,x+s,z+s],[x,z+s,x+s,z+s],[x,z,x,z+s]][d];m.moveTo(p[0],p[1]);m.lineTo(p[2],p[3]);m.stroke()}}let px=off+(cam.position.x-MX)/CELL*s,pz=off+(cam.position.z-MZ)/CELL*s;m.fillStyle='#8affdf';m.beginPath();m.arc(px,pz,3.8,0,Math.PI*2);m.fill();m.strokeStyle='#8affdf';m.beginPath();m.moveTo(px,pz);m.lineTo(px-Math.sin(yaw)*8,pz-Math.cos(yaw)*8);m.stroke();m.fillStyle='#ffd17b';m.fillRect(off+2*s+8,off+5*s-3,8,4)}
+function mapDraw(){let c=$('map');c.hidden=false;let m=c.getContext('2d'),s=24,off=12;if(!wasInside){m.clearRect(0,0,144,144);m.fillStyle='#102438';m.fillRect(0,0,144,144);let p=(x,z)=>[72+x*1.43,72+z*1.43];for(let [b,col] of [[shopBounds,'#66d5a4'],[castleBounds,'#d3b06c'],[{x1:-7,x2:7,z1:-37,z2:-23},'#84b8ef']]){let [x,z]=p(b.x1,b.z1);m.fillStyle=col;m.fillRect(x,z,(b.x2-b.x1)*1.43,(b.z2-b.z1)*1.43)}m.fillStyle='#b7d1dd';m.font='10px system-ui';m.fillText('N',69,10);for(let e of enemies){let [x,z]=p(e.position.x,e.position.z);m.fillStyle=e.userData.flying?'#b5a4ed':'#c97c87';m.fillRect(x-1,z-1,3,3)}for(const a of aventura.alvosMapa()){let [x,z]=p(Math.max(-48,Math.min(48,a.x)),Math.max(-48,Math.min(48,a.z)));m.fillStyle=a.cor;m.beginPath();m.arc(x,z,3.3,0,7);m.fill();m.strokeStyle='#0008';m.stroke()}let [x,z]=p(cam.position.x,cam.position.z);m.fillStyle='#fff';m.beginPath();m.arc(x,z,3,0,Math.PI*2);m.fill();m.strokeStyle='#fff';m.beginPath();m.moveTo(x,z);m.lineTo(x-Math.sin(yaw)*7,z-Math.cos(yaw)*7);m.stroke();return}m.clearRect(0,0,144,144);m.fillStyle='#102438';m.fillRect(0,0,144,144);m.lineWidth=2;for(let i of discovered){let x=off+i%N*s,z=off+Math.floor(i/N)*s;m.fillStyle='#29475b';m.fillRect(x,z,s,s);m.strokeStyle='#92b8c9';const w=cells[i];for(let d=0;d<4;d++)if(w[d]){m.beginPath();let p=[[x,z,x+s,z],[x+s,z,x+s,z+s],[x,z+s,x+s,z+s],[x,z,x,z+s]][d];m.moveTo(p[0],p[1]);m.lineTo(p[2],p[3]);m.stroke()}}let px=off+(cam.position.x-MX)/CELL*s,pz=off+(cam.position.z-MZ)/CELL*s;m.fillStyle='#8affdf';m.beginPath();m.arc(px,pz,3.8,0,Math.PI*2);m.fill();m.strokeStyle='#8affdf';m.beginPath();m.moveTo(px,pz);m.lineTo(px-Math.sin(yaw)*8,pz-Math.cos(yaw)*8);m.stroke();m.fillStyle='#ffd17b';m.fillRect(off+2*s+8,off+5*s-3,8,4)}
 // Vila expandida: loja física e castelo com superfícies caminháveis em vários níveis.
 const world=new T.Group();scene.add(world);const surfaces=[];let feet=0,viewFeet=0,castleClaimed=false;
 function box(w,y,d,c,x,h,z,p=world){return mesh(shape(T.BoxGeometry,w,y,d),c,x,h,z,p)}
@@ -202,7 +203,9 @@ function bossResistance(e,damage){let u=e.userData;if(!u.kind||!u.aura?.visible)
 function updateBossHUD(){let e=enemies.find(e=>e.userData.boss);$('bossHUD').hidden=!e||!active;if(!e)return;let u=e.userData;$('bossName').textContent=u.kind.name+' • '+Math.max(0,Math.ceil(u.hp))+'/'+u.maxHp;$('bossFill').style.width=Math.max(0,Math.min(100,u.hp/u.maxHp*100))+'%';$('bossFill').style.background='#'+u.kind.accent.toString(16).padStart(6,'0');$('bossPhase').textContent=u.stun>0?'Magia congelante':u.phaseLabel||'Magia normal'}
 function spawn(){wave++;next=0;life=Math.min(100,life+10);let selected=bossForWave(wave);notice(selected?'Onda '+wave+' • '+selected.name:'Onda '+wave);sound(950,.35);for(let i=0;i<Math.min(4+wave*2,26);i++){let x,z,ok=false;for(let k=0;k<80;k++){let a=Math.random()*6.28,dist=14+Math.random()*9;x=cam.position.x+dist*Math.cos(a);z=cam.position.z+dist*Math.sin(a);if(!blockedForEnemy(x,z,1)){ok=true;break}}if(!ok){for(let k=0;k<100;k++){x=Math.random()*78-39;z=Math.random()*78-39;if(!blockedForEnemy(x,z,1)&&Math.hypot(x-cam.position.x,z-cam.position.z)>10){ok=true;break}}}if(!ok)continue;let g=new T.Group(),boss=!!selected&&i===0,kind=boss?selected:null,flying=boss?kind.id==='phantom':wave>=3&&i%5===2,fast=!flying&&!boss&&wave>=3&&i%4===1,scale=boss?kind.scale:flying?.87:fast?.75:1,col=boss?kind.color:flying?0x424c86:fast?0x386f7c:0x50334f;g.scale.setScalar(scale);g.position.set(x,0,z);scene.add(g);g.position.y=flying?2:0;let hp=boss?kind.hp+Math.floor((wave-1)/20)*5:flying?2:fast?1:wave>6?3:2;g.userData={boss,kind,fast,flying,scale,hp,maxHp:hp,stride:0,phase:Math.random()*6,stun:0,cycle:0,phaseLabel:'Magia normal'};if(boss)bossDecor(g,kind);enemies.push(g)}}
 function burst(p){particles.burst(p)}
-function drop(e){let p=e.position.clone();burst(p.clone().add(new T.Vector3(0,1,0)));let idx=enemies.indexOf(e);if(idx<0)return;scene.remove(e);enemies.splice(idx,1);combo=comboTime>0?combo+1:1;comboTime=3;earn((e.userData.boss?e.userData.kind.reward:100)*Math.min(5,combo));if(e.userData.boss){notice(e.userData.kind.name+' superado!');$('bossHUD').hidden=true;}sound(880);if(e.userData.boss||Math.random()<.2){let g=new T.Group();g.position.set(p.x,0,p.z);scene.add(g);mesh(shape(T.BoxGeometry,.65,.65,.65),0xb92d45,0,.5,0,g);mesh(shape(T.BoxGeometry,.12,.68,.68),0xffd166,0,.5,0,g);mesh(shape(T.BoxGeometry,.68,.68,.12),0xffd166,0,.5,0,g);gifts.push({g,t:22})}}
+function drop(e){let p=e.position.clone();burst(p.clone().add(new T.Vector3(0,1,0)));let idx=enemies.indexOf(e);if(idx<0)return;scene.remove(e);enemies.splice(idx,1);aventura.derrotou(e);combo=comboTime>0?combo+1:1;comboTime=3;earn((e.userData.boss?e.userData.kind.reward:100)*Math.min(5,combo));if(e.userData.boss){notice(e.userData.kind.name+' superado!');$('bossHUD').hidden=true;}sound(880);if(e.userData.boss||Math.random()<.2)presente(p.x,p.z)}
+function presente(x,z,t=22){let g=new T.Group();g.position.set(x,0,z);scene.add(g);mesh(shape(T.BoxGeometry,.65,.65,.65),0xb92d45,0,.5,0,g);mesh(shape(T.BoxGeometry,.12,.68,.68),0xffd166,0,.5,0,g);mesh(shape(T.BoxGeometry,.68,.68,.12),0xffd166,0,.5,0,g);gifts.push({g,t});return g}
+function novoKrampus(x,z,{kind=null,flying=false,fast=false,hp,scale,extra={}}={}){const boss=!!kind,g=new T.Group();scale=scale??(boss?kind.scale:flying?.87:fast?.75:1);g.scale.setScalar(scale);g.position.set(x,flying?2:0,z);scene.add(g);hp=hp??(boss?kind.hp:flying?2:fast?1:wave>6?3:2);g.userData={boss,kind,fast,flying,scale,hp,maxHp:hp,stride:0,phase:Math.random()*6,stun:0,cycle:0,phaseLabel:'Magia normal',...extra};if(boss)bossDecor(g,kind);enemies.push(g);return g}
 const orbGeometry=new T.IcosahedronGeometry(1,1), orbPool=new Map();
 function recycleOrb(orb){orb.o.removeFromParent();orbPool.get(orb.kit).push(orb)}
 function magic(){
@@ -221,7 +224,7 @@ function magic(){
 function aurora(){if(!active||power>0||insideShop(cam.position))return;power=16;notice('Aurora mágica!');sound(1100,.5);burst(cam.position);for(let e of [...enemies])if(e.position.distanceTo(cam.position)<10){e.userData.stun=2;e.userData.hp-=3;if(e.userData.hp<=0)drop(e)}}
 function iceCrystal(){if(!active||frost>0||insideShop(cam.position))return;frost=9;notice('Cristal de gelo!');sound(1350,.35);const p=cam.position.clone();p.y=.35;for(let e of enemies){if(e.position.distanceTo(cam.position)<7)e.userData.stun=Math.max(e.userData.stun,4)}particles.ring(p)}
 function reset(){keys={};held=false;drag=null;if(sid!==null&&$('stick').hasPointerCapture(sid)){try{$('stick').releasePointerCapture(sid)}catch(e){}}sid=null;stick={x:0,y:0};$('knob').style.transform=''}
-function start(){hudTimer=0;last=performance.now();graphics.resetSamples();graphics.invalidate();requestPaint();shopOpen=false;$('worldShop').hidden=true;$('error').textContent='';$('results').hidden=true;$('store').hidden=true;++rankRequest;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch(e){}if(!paused){questIndex=0;lastQuest=-1;questTalking=false;questDialog.hidden=true;resetDanilo();partida=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2);lastRun=null;rankBusy=false;for(const e of enemies)e.removeFromParent();for(const g of gifts)g.g.removeFromParent();for(const o of orbs)recycleOrb(o);enemies=[];orbs=[];gifts=[];particles.clear();life=100;score=wave=combo=comboTime=power=frost=cool=next=0;mazeClaimed=false;castleClaimed=false;beacon.visible=true;feet=viewFeet=0;wasInside=false;discovered.clear();$('map').hidden=true;treasure.visible=true;yaw=pitch=0;cam.position.set(0,1.65,0);spawn()}paused=false;active=true;reset();$('menu').style.display='none';lockCamera()}
+function start(){hudTimer=0;last=performance.now();graphics.resetSamples();graphics.invalidate();requestPaint();shopOpen=false;$('worldShop').hidden=true;$('error').textContent='';$('results').hidden=true;$('store').hidden=true;++rankRequest;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch(e){}if(!paused){questIndex=0;lastQuest=-1;questTalking=false;questDialog.hidden=true;resetDanilo();aventura.novaPartida();partida=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2);lastRun=null;rankBusy=false;for(const e of enemies)e.removeFromParent();for(const g of gifts)g.g.removeFromParent();for(const o of orbs)recycleOrb(o);enemies=[];orbs=[];gifts=[];particles.clear();life=100;score=wave=combo=comboTime=power=frost=cool=next=0;mazeClaimed=false;castleClaimed=false;beacon.visible=true;feet=viewFeet=0;wasInside=false;discovered.clear();$('map').hidden=true;treasure.visible=true;yaw=pitch=0;cam.position.set(0,1.65,0);spawn()}paused=false;active=true;reset();$('menu').style.display='none';lockCamera()}
 function pause(){if(!active)return;$('bossHUD').hidden=true;$('shopToggle').hidden=true;$('results').hidden=true;$('map').hidden=true;active=false;paused=true;reset();document.exitPointerLock?.();$('menu').style.display='flex';$('start').textContent='Continuar';$('error').textContent='Jogo pausado'}
 $('record').textContent='Recorde: '+record+' pontos';$('start').disabled=false;$('start').textContent='Começar aventura';$('start').onclick=start;$('pause').onclick=pause;$('aurora').onclick=aurora;$('frost').onclick=iceCrystal;$('cast').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);held=true;magic()};$('cast').onpointerup=$('cast').onpointercancel=$('cast').onlostpointercapture=()=>held=false;onkeydown=e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&active){e.preventDefault();magic()}if(e.code==='KeyQ')aurora();if(e.code==='KeyE'&&!e.repeat)iceCrystal();if(e.code==='KeyF'&&!e.repeat)openShop();if(e.code==='Escape'&&!e.repeat){if(shopOpen)closeShop();else pause()}};onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=pause;document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});let wasLocked=false;document.addEventListener('pointerlockchange',()=>{let locked=document.pointerLockElement===r.domElement;if(wasLocked&&!locked&&active&&!mobile)pause();wasLocked=locked});
 let sid=null;function joystick(e){let b=$('stick').getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,r=b.width*.35,l=Math.hypot(x,y);if(l>r){x*=r/l;y*=r/l}stick={x:x/r,y:y/r};$('knob').style.transform='translate('+x+'px,'+y+'px)'}$('stick').onpointerdown=e=>{sid=e.pointerId;e.currentTarget.setPointerCapture(sid);joystick(e)};$('stick').onpointermove=e=>{if(e.pointerId===sid)joystick(e)};$('stick').onpointerup=$('stick').onpointercancel=$('stick').onlostpointercapture=()=>{sid=null;stick={x:0,y:0};$('knob').style.transform=''};
@@ -232,7 +235,7 @@ const questDefs=[
 {name:'Estela, a artesã',x:14,z:2,color:0xd6a65c,title:'A artesã do inverno',goal:'Converse com Estela no mercado a leste.',dialog:'Um cristal está escondido no labirinto ao norte. Encontre-o e procure o guardião.'},
 {name:'Bento, o guardião',x:0,z:-20,color:0x648ddd,title:'O segredo do labirinto',goal:'Recupere o tesouro do labirinto e fale com Bento na entrada.',dialog:'Você recuperou a primeira luz! Suba a torre do castelo a oeste e encontre seu cristal.'},
 {name:'Clara, a mensageira',x:-16,z:0,color:0xbc78cb,title:'A luz da torre',goal:'Recupere o cristal da torre e fale com Clara perto do castelo.',dialog:'As duas luzes voltaram! Retorne a Lumi para celebrar.'},
-{name:'Lumi, o elfo',x:3,z:3,color:0x40b890,title:'O Natal restaurado',goal:'Volte a Lumi na vila.',dialog:'Você restaurou a luz do Natal! A vila agradece. Continue explorando se quiser.'}
+{name:'Lumi, o elfo',x:3,z:3,color:0x40b890,title:'O Natal restaurado',goal:'Volte a Lumi na vila.',dialog:'Você restaurou a luz do Natal! Mas... está ouvindo? O Danilo está gritando lá do palco da peça. Aconteceu alguma coisa com o presépio!'}
 ];
 let questIndex=0,questTalking=false;
 const questHud=document.createElement('div');questHud.id='questHud';document.body.appendChild(questHud);
@@ -284,7 +287,7 @@ function animarDanilo(dt,t){
 
 // ===================== cenas (cutscenes) =====================
 const cine=document.createElement('div');cine.id='cine';cine.hidden=true;
-cine.innerHTML='<div class="barra topo"></div><div class="barra base"></div><div class="legenda"><b></b><p></p><small>Toque para continuar</small></div><button class="pular" type="button">Pular cena ▸▸</button>';
+cine.innerHTML='<div class="barra topo"></div><div class="barra base"></div><div class="legenda"><b></b><p></p><div class="escolhas"></div><small>Toque para continuar</small></div><button class="pular" type="button">Pular cena ▸▸</button>';
 document.body.appendChild(cine);
 const cineStyle=document.createElement('style');cineStyle.textContent=`
 #cine{position:fixed;inset:0;z-index:20;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -298,6 +301,11 @@ const cineStyle=document.createElement('style');cineStyle.textContent=`
 #cine .legenda small{display:block;text-align:right;color:#9fc2e0;font:600 11px system-ui;margin-top:6px;animation:piscar 1.4s infinite}
 #cine .pular{position:absolute;top:calc(11vh + 10px);right:12px;background:#ffffff22;border:1px solid #ffffff44;color:#fff;font:700 13px system-ui;padding:8px 12px;border-radius:999px}
 @keyframes piscar{50%{opacity:.35}}
+#cine .escolhas{display:grid;gap:7px;margin-top:10px}#cine .escolhas:empty{display:none}
+#cine .escolhas button{font:700 14px/1.3 system-ui;text-align:left;padding:11px 14px;border-radius:11px;background:#1d4466;border:1px solid #9fd0ff66;color:#fff;cursor:pointer}
+#cine .escolhas button:hover,#cine .escolhas button:focus-visible{background:#2b628f;outline:none}
+#cine .legenda small[hidden]{display:none}
+@media(max-height:480px){#cine .escolhas{gap:5px;margin-top:6px}#cine .escolhas button{font-size:13px;padding:8px 11px}}
 @media(max-height:480px){#cine .barra{height:7vh}#cine .legenda{bottom:calc(7vh + 8px);padding:9px 14px 7px}#cine .legenda p{font-size:15px;min-height:2.6em}#cine .legenda small{margin-top:2px}#cine .pular{top:calc(7vh + 6px)}}
 body.cinema #hud,body.cinema #controls,body.cinema #pause,body.cinema #map,body.cinema #dot,body.cinema #questHud,body.cinema #questButton,body.cinema #fullscreenToggle,body.cinema #shopToggle,body.cinema #bossHUD{visibility:hidden}
 `;document.head.appendChild(cineStyle);
@@ -338,6 +346,7 @@ function proximoPasso(){
  cena.i++;
  if(cena.i>=cena.passos.length)return encerrarCena();
  const p=cena.passo=cena.passos[cena.i];cena.t=0;p.acao?.();
+ cine.querySelector('.escolhas').replaceChildren();cine.querySelector('.legenda small').hidden=false;
  cine.querySelector('b').textContent=p.quem;cine.querySelector('p').textContent='';
  sound(p.quem==='Danilo'?520:760,.08);
 }
@@ -351,19 +360,23 @@ function encerrarCena(){
 }
 function tocarCena(){
  if(!cena)return;const p=cena.passo,txt=cine.querySelector('p');
- if(txt.textContent.length<p.fala.length){txt.textContent=p.fala;cena.t=Math.max(cena.t,1.4);return}
+ if(txt.textContent.length<p.fala.length){txt.textContent=p.fala;cena.t=Math.max(cena.t,1.4);if(p.escolhas)mostrarEscolhas(p);return}
+ if(p.escolhas)return;
  proximoPasso();
 }
+function mostrarEscolhas(p){const box=cine.querySelector('.escolhas');if(box.childElementCount||!p.escolhas)return;cine.querySelector('.legenda small').hidden=true;p.escolhas.forEach((e,k)=>{const b=document.createElement('button');b.type='button';b.textContent=e.texto;b.onclick=ev=>{ev.stopPropagation();escolher(k)};box.append(b)});sound(900,.06)}
+function escolher(k){if(!cena)return;const p=cena.passo,e=p?.escolhas?.[k];if(!e||!cine.querySelector('.escolhas').childElementCount)return;e.acao?.();const extra=e.passos?.()||[];cena.passos.splice(cena.i+1,0,...extra);proximoPasso()}
 cine.addEventListener('click',e=>{if(e.target.closest('.pular'))return;tocarCena()});
-cine.querySelector('.pular').addEventListener('click',e=>{e.stopPropagation();if(!cena)return;cena.passos.slice(cena.i+1).forEach(p=>p.acao?.());encerrarCena()});
-addEventListener('keydown',e=>{if(!cena)return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();tocarCena()}else if(e.code==='Escape')cine.querySelector('.pular').click()});
+cine.querySelector('.pular').addEventListener('click',e=>{e.stopPropagation();if(!cena)return;const j=cena.passos.findIndex((q,i)=>i>=cena.i&&q.escolhas);if(j===cena.i){tocarCena();return}if(j>cena.i){cena.passos.slice(cena.i+1,j).forEach(p=>p.acao?.());cena.i=j-1;proximoPasso();return}cena.passos.slice(cena.i+1).forEach(p=>p.acao?.());encerrarCena()});
+addEventListener('keydown',e=>{if(!cena)return;if(/^Digit[1-4]$/.test(e.code)){escolher(+e.code.slice(5)-1);return}if(e.code==='Space'||e.code==='Enter'){if(e.target.closest?.('.escolhas'))return;e.preventDefault();tocarCena()}else if(e.code==='Escape')cine.querySelector('.pular').click()});
 function tickCena(dt){
  const p=cena.passo;if(!p)return;cena.t+=dt;
  const k=Math.min(1,cena.t/1.4),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
  cam.position.lerpVectors(cena.de.cam,p.cam,e);olharTmp.lerpVectors(cena.de.olhar,p.olhar,e);cam.lookAt(olharTmp);
  const txt=cine.querySelector('p'),n=Math.min(p.fala.length,Math.floor(Math.max(0,cena.t-.25)*48));
  if(txt.textContent.length<n)txt.textContent=p.fala.slice(0,n);
- if(p.duracao&&cena.t>=p.duracao+p.fala.length/48)proximoPasso();
+ if(p.escolhas&&txt.textContent.length>=p.fala.length)mostrarEscolhas(p);
+ if(p.duracao&&!p.escolhas&&cena.t>=p.duracao+p.fala.length/48)proximoPasso();
 }
 
 // ===================== missões =====================
@@ -383,8 +396,9 @@ function questTick(){
     questNPCs.forEach((npc,i)=>npc.userData.marker.visible=!!q&&q.lumi!==undefined&&i===(q.lumi===4?0:q.lumi));
     lastQuest=questIndex;
   }
-  if(!q){questHud.textContent='✓ História concluída';questButton.hidden=true;return}
+  if(!q){questHud.textContent='✓ História concluída · modo livre';questButton.hidden=true;return}
   const titulo='Missão '+(questIndex+1)+'/'+quests.length+' · '+q.titulo+' — ';
+  if(q.tick){q.tick(titulo);return}
   if(q.resgate){
     let perto=null,dist=1e9;for(const j of jovens){if(j.estado!=='preso')continue;const d=Math.hypot(cam.position.x-j.casa.x,cam.position.z-j.casa.z);if(d<dist){dist=d;perto=j}}
     questHud.textContent=titulo+'Liberte os jovens das gaiolas de gelo ('+livres()+'/5)'+(perto?' • '+perto.nome+' a '+Math.round(dist)+' m':'');
@@ -393,7 +407,8 @@ function questTick(){
     questButton.hidden=!active||!alvoJovem;
     return;
   }
-  questHud.textContent=titulo+(q.pronto&&!q.pronto()&&q.danilo?'Os jovens estão chegando...':q.objetivo);
+  const longe=Math.hypot(cam.position.x-q.x,cam.position.z-q.z);
+  questHud.textContent=titulo+(q.pronto&&!q.pronto()&&q.danilo?'Os jovens estão chegando...':q.objetivo)+(longe>4?' • '+Math.round(longe)+' m':'');
   questButton.textContent='Conversar';
   questButton.hidden=!active||!questReady()||Math.hypot(cam.position.x-q.x,cam.position.z-q.z)>3;
 }
@@ -401,7 +416,7 @@ function concluirMissao(pts,msg){questIndex++;earn(pts);notice(msg);lastQuest=-1
 questButton.onclick=()=>{
  if(!active||questButton.hidden)return;const q=quests[questIndex];
  if(q.resgate){const j=alvoJovem;if(!j)return;iniciarCena(CENAS.resgate(j),()=>{earn(250);notice(j.nome+' está livre! +250 pontos');if(livres()===5)concluirMissao(500,'Todos os jovens livres! +500 pontos')});return}
- if(q.cena){iniciarCena(CENAS[q.cena](),()=>{if(q.cena==='intro'){poseDanilo='normal';concluirMissao(200,'Missão aceita! Siga os feixes de luz')}else{poseDanilo='acena';concluirMissao(800,'Grupo de jovens salvo! +800 pontos')}});return}
+ if(q.cena){iniciarCena(typeof q.cena==='function'?q.cena():CENAS[q.cena](),()=>{if(q.fim)return q.fim();if(q.cena==='intro'){poseDanilo='normal';concluirMissao(200,'Missão aceita! Siga os feixes de luz')}else{poseDanilo='acena';concluirMissao(800,'Grupo de jovens salvo! +800 pontos')}});return}
  questTalking=true;active=false;reset();document.exitPointerLock?.();questDialog.querySelector('h2').textContent=q.nome;questDialog.querySelector('p').textContent=q.fala;questDialog.hidden=false;questButton.hidden=true;
 };
 questDialog.querySelector('button').onclick=()=>{if(!questTalking)return;questTalking=false;questDialog.hidden=true;questIndex++;const fimHistoria=questIndex===quests.length;earn(fimHistoria?1000:150);active=true;reset();last=performance.now();graphics.resetSamples();requestPaint();lockCamera();lastQuest=-1;questTick();notice(fimHistoria?'História concluída! +1000 pontos':'Missão concluída! +150 pontos');};
@@ -412,6 +427,14 @@ const titleKrampus=new T.Group();
 titleKrampus.position.set(6.0,.025,8.3);titleKrampus.rotation.y=Math.atan2(-2,7.2);
 titleKrampus.userData={scale:1.46,phase:1,stride:.46};
 const titleCast=[titleKrampus];
+function pausaLeve(){active=false;reset();document.exitPointerLock?.();questButton.hidden=true}
+function retomaLeve(){active=true;reset();last=performance.now();graphics.resetSamples();requestPaint();lockCamera()}
+const jogo=Object.defineProperties({},{
+  active:{get:()=>active},cena:{get:()=>cena},enemies:{get:()=>enemies},score:{get:()=>score},wave:{get:()=>wave},combo:{get:()=>combo},
+  questIndex:{get:()=>questIndex,set:v=>{questIndex=v;lastQuest=-1}},mazeClaimed:{get:()=>mazeClaimed},feet:{get:()=>feet},poseDanilo:{set:v=>{poseDanilo=v}}
+});
+const aventura=criarAventuras({T,scene,cam,mesh,shape,glow,glowTex,bossGlow,particles,sound,notice,earn,spot,V3,jogo,D,frenteD,ladoD,jovens,quests,questHud,questButton,questNPCs,
+  concluirMissao,novoKrampus,presente,blockedForEnemy,safe,sun,pausaLeve,retomaLeve,iniciarCena,mobile,flash:v=>{flash=v}});
 function frameTitle(){
   cam.position.set(4,cam.aspect<.85?2.25:2.9,15.5);
   if(cam.aspect<.85)cam.lookAt(5.92,1.25,8.3);
@@ -433,14 +456,14 @@ function loop(t){
   if(active){
     graphics.sample(rawDt);
     hudTimer-=dt;time+=dt;cool=Math.max(0,cool-dt);power=Math.max(0,power-dt);frost=Math.max(0,frost-dt);comboTime-=dt;toast-=dt;if(flash>0||$('flash').style.opacity!=='0'){flash=Math.max(0,flash-dt*2);$('flash').style.opacity=flash}if(toast<=0&&$('toast').textContent)$('toast').textContent='';cam.rotation.set(pitch,yaw,0);let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-stick.y,s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,l=Math.hypot(f,s);if(l>1){f/=l;s/=l}move(cam,(-Math.sin(yaw)*f+Math.cos(yaw)*s)*dt*6,(-Math.cos(yaw)*f-Math.sin(yaw)*s)*dt*6,.42);viewFeet+=(feet-viewFeet)*Math.min(1,dt*18);cam.position.y=1.65+viewFeet+(l>.1?Math.sin(time*10)*.035:0);wand.position.z*=Math.exp(-15*dt);wand.position.y=Math.sin(time*4)*.009;wand.position.x=Math.min(0,(cam.aspect-.98)*.32);crystal.rotation.y=time*.55;if(held||keys[' '])magic();let inside=insideMaze(cam.position),inCastle=insideCastle(cam.position),inShop=insideShop(cam.position),protectedArea=inside||inCastle||inShop;$('shopToggle').hidden=!nearShop();if(inCastle&&!castleClaimed&&feet>11.8&&Math.hypot(cam.position.x+26.8,cam.position.z+7)<1.0){castleClaimed=true;beacon.visible=false;earn(1200);life=Math.min(100,life+35);notice('Cristal da torre! +1.200 pontos');sound(1450,.4)}if(inside&&!wasInside)notice('Casa do Labirinto • zona protegida');if(!inside&&wasInside)notice('De volta à vila');wasInside=inside;if(inside){let cx=Math.floor((cam.position.x-MX)/CELL),cz=Math.floor((cam.position.z-MZ)/CELL);if(cx>=0&&cx<N&&cz>=0&&cz<N)discovered.add(cz*N+cx);interiorLight.position.set(cam.position.x,2.9,cam.position.z)}if(!mazeClaimed&&inside&&Math.hypot(cam.position.x-tx,cam.position.z-tz)<.85){mazeClaimed=true;treasure.visible=false;earn(750);life=Math.min(100,life+35);power=frost=0;notice('Tesouro encontrado! +750 pontos');sound(1500,.4)}treasure.rotation.y+=dt;
-for(let e of enemies){let u=e.userData,dx=cam.position.x-e.position.x,dz=cam.position.z-e.position.z,l=Math.hypot(dx,dz);e.rotation.y=Math.atan2(dx,dz);u.stun=Math.max(0,u.stun-dt);bossTick(e,dt,protectedArea);let speed=((u.flying?3:u.fast?2.6:u.boss?1.3:1.5)+Math.min(wave*.13,1.8))*(u.stun>0?.3:1);if(!protectedArea){if(l>1.3*u.scale){let x=dx/Math.max(l,.01)*dt*speed,z=dz/Math.max(l,.01)*dt*speed,rad=.4*u.scale,p=e.position;let moves=[[x,z],[-z,x],[z,-x]];for(let [mx,mz] of moves){let ox=p.x,oz=p.z;if(!blockedForEnemy(p.x+mx,p.z,rad))p.x+=mx;if(!blockedForEnemy(p.x,p.z+mz,rad))p.z+=mz;if(Math.hypot(ox-p.x,oz-p.z)>.001)break}for(let other of enemies){if(other===e||other.userData.flying!==u.flying)continue;let sx=p.x-other.position.x,sz=p.z-other.position.z,distSq=sx*sx+sz*sz;if(distSq<=.0001||distSq>=.4225)continue;let ds=Math.sqrt(distSq);if(!blockedForEnemy(p.x+sx/ds*dt*.6,p.z+sz/ds*dt*.6,rad)){p.x+=sx/ds*dt*.6;p.z+=sz/ds*dt*.6}}}else if(u.stun===0){life-=dt*(u.boss?17:7);flash=.6}}let bob=time*speed*3+u.phase;u.stride=bob;if(u.flying){let target=(l<4?.65:2.2)+Math.sin(time*3+u.phase)*(u.kind?.id==='phantom'&&u.aura.visible?.85:.45);e.position.y+=(target-e.position.y)*Math.min(1,dt*3)}else e.position.y=Math.abs(Math.sin(bob))*.06}
+for(let e of enemies){let u=e.userData,dx=cam.position.x-e.position.x,dz=cam.position.z-e.position.z,l=Math.hypot(dx,dz);e.rotation.y=Math.atan2(dx,dz);u.stun=Math.max(0,u.stun-dt);bossTick(e,dt,protectedArea);let speed=((u.flying?3:u.fast?2.6:u.boss?1.3:1.5)+Math.min(wave*.13,1.8))*(u.stun>0?.3:1)*(u.vel||1)*aventura.ritmo;if(u.foge){dx=-dx;dz=-dz;e.rotation.y=Math.atan2(dx,dz)}if(!protectedArea){if(u.foge||l>1.3*u.scale){let x=dx/Math.max(l,.01)*dt*speed,z=dz/Math.max(l,.01)*dt*speed,rad=.4*u.scale,p=e.position;let moves=[[x,z],[-z,x],[z,-x]];for(let [mx,mz] of moves){let ox=p.x,oz=p.z;if(!blockedForEnemy(p.x+mx,p.z,rad))p.x+=mx;if(!blockedForEnemy(p.x,p.z+mz,rad))p.z+=mz;if(Math.hypot(ox-p.x,oz-p.z)>.001)break}for(let other of enemies){if(other===e||other.userData.flying!==u.flying)continue;let sx=p.x-other.position.x,sz=p.z-other.position.z,distSq=sx*sx+sz*sz;if(distSq<=.0001||distSq>=.4225)continue;let ds=Math.sqrt(distSq);if(!blockedForEnemy(p.x+sx/ds*dt*.6,p.z+sz/ds*dt*.6,rad)){p.x+=sx/ds*dt*.6;p.z+=sz/ds*dt*.6}}}else if(u.stun===0){life-=dt*(u.boss?17:7);flash=.6}}let bob=time*speed*3+u.phase;u.stride=bob;if(u.flying){let target=(l<4?.65:2.2)+Math.sin(time*3+u.phase)*(u.kind?.id==='phantom'&&u.aura.visible?.85:.45);e.position.y+=(target-e.position.y)*Math.min(1,dt*3)}else e.position.y=Math.abs(Math.sin(bob))*.06}
 for(let i=orbs.length-1;i>=0;i--){let o=orbs[i];o.o.position.addScaledVector(o.v,dt);o.t-=dt;let p=o.o.position,wallHit=grid.wallAt(p);
 let target=wallHit?null:enemies.find(e=>{const scale=e.userData.scale,dx=p.x-e.position.x,dy=p.y-e.position.y-1.2*scale,dz=p.z-e.position.z;return dx*dx+dy*dy+dz*dz<.81*scale*scale});if(target){target.userData.hp-=bossResistance(target,o.damage||1);target.userData.stun=.22;burst(p);if(target.userData.hp<=0)drop(target)}if(target||o.t<=0||p.y<0||wallHit||Math.abs(p.x)>48||Math.abs(p.z)>48){recycleOrb(o);orbs.splice(i,1)}}
 for(let i=gifts.length-1;i>=0;i--){let g=gifts[i];g.t-=dt;g.g.rotation.y+=dt*2;g.g.position.y=Math.sin(time*3)*.1;if(g.g.position.distanceTo(cam.position)<2&&safe(g.g.position.x,g.g.position.z,.05)){life=Math.min(100,life+20);earn(50);power=Math.max(0,power-3);notice('Presente mágico: +20 energia');sound(1200);g.t=0}if(g.t<=0){scene.remove(g.g);gifts.splice(i,1)}}
-if(!protectedArea&&!enemies.length){if(next===0)next=3;else{next-=dt;if(next<=0)spawn()}}if(hudTimer<=0){hudTimer=mobile?.16:.10;questTick();$('fill').style.width=Math.max(0,life)+'%';$('stats').textContent='Energia '+Math.max(0,Math.ceil(life))+' | Onda '+wave+' | '+score+' pts';$('power').textContent=(next>0?'Próxima onda: '+Math.ceil(next)+'s':enemies.length+' Krampus • '+enemies.filter(e=>e.userData.flying).length+' voadores')+' • '+(power>0?'Aurora '+Math.ceil(power)+'s':'Aurora pronta')+(comboTime>0&&combo>1?' • ×'+Math.min(5,combo):'');$('aurora').disabled=power>0;$('frost').disabled=frost>0;$('frost').textContent=frost>0?'❆ '+Math.ceil(frost)+'s':'❆ Cristal';$('power').textContent+=' • Cristal '+(frost>0?Math.ceil(frost)+'s':'pronto');
+aventura.tick(dt,time,protectedArea);if(!protectedArea&&!enemies.length){if(next===0)next=3;else{next-=dt;if(next<=0)spawn()}}if(hudTimer<=0){hudTimer=mobile?.16:.10;questTick();$('fill').style.width=Math.max(0,life)+'%';$('stats').textContent='Energia '+Math.max(0,Math.ceil(life))+' | Onda '+wave+' | '+score+' pts';$('power').textContent=(next>0?'Próxima onda: '+Math.ceil(next)+'s':enemies.length+' Krampus • '+enemies.filter(e=>e.userData.flying).length+' voadores')+' • '+(power>0?'Aurora '+Math.ceil(power)+'s':'Aurora pronta')+(comboTime>0&&combo>1?' • ×'+Math.min(5,combo):'');$('aurora').disabled=power>0;$('frost').disabled=frost>0;$('frost').textContent=frost>0?'❆ '+Math.ceil(frost)+'s':'❆ Cristal';$('power').textContent+=' • Cristal '+(frost>0?Math.ceil(frost)+'s':'pronto');
 $('wallet').textContent='Saldo: '+fmt(wallet)+' pontos';$('location').textContent=inside?(mazeClaimed?'Labirinto • tesouro encontrado':'Labirinto • explore os corredores'):inShop?(nearShop()?'Loja • F para comprar ou equipar':'Loja de magia • aproxime-se do balcão'):inCastle?'Castelo • altitude '+feet.toFixed(1)+' m'+(castleClaimed?' • cristal encontrado':''):'Norte: labirinto • Leste: loja • Oeste: castelo';mapDraw();updateBossHUD()}if(life<=0){$('bossHUD').hidden=true;$('shopToggle').hidden=true;$('map').hidden=true;active=false;paused=false;reset();document.exitPointerLock?.();record=Math.max(record,score);try{localStorage.setItem('natal3d-best',record)}catch(e){}$('record').textContent='Recorde: '+record+' pontos';$('menu').style.display='flex';$('start').textContent='Jogar novamente';$('error').textContent='Onda '+wave+' • Pontuação: '+score;finishRank()}}
   if(!active){questHud.hidden=true;questButton.hidden=true;document.body.classList.remove('playing');}
-  if(active||cena){if(!active)time+=dt;animarDanilo(dt,time);if(cena)tickCena(dt)}
+  if(active||cena){if(!active)time+=dt;animarDanilo(dt,time);aventura.anima(dt,time);if(cena)tickCena(dt)}
   if(active||cena||graphics.dirty){
     if(graphics.dirty){ground.setDetailed(r.shadowMap.enabled);villageDetail(r.shadowMap.enabled);}
     const title=wave===0;
@@ -451,7 +474,7 @@ $('wallet').textContent='Saldo: '+fmt(wallet)+' pontos';$('location').textConten
       if(daniloMarker.visible){daniloMarker.rotation.y=time*2;daniloMarker.position.y=2.3+Math.sin(time*2.7)*.045}
       particles.update(dt,graphics.height);
     }
-    drawEnemies(title?titleCast:cena?[]:enemies,cam,time,graphics.detail);
+    drawEnemies(title?titleCast:cena?(cena.passo?.mostrar?.()||[]):aventura.extras.length?enemies.concat(aventura.extras):enemies,cam,time,graphics.detail);
     weather.update(time+5,cam.position);
     graphics.shadows(t/1000,cam.position);r.render(scene,cam);graphics.painted();
   }
@@ -466,11 +489,68 @@ r.domElement.addEventListener('webglcontextrestored',()=>{
   contextLost=false;graphics.apply();graphics.invalidate();last=performance.now();requestPaint();
   $('start').disabled=false;$('error').textContent=paused?'Gráficos recuperados. Você pode continuar a partida.':'';
 });
+// Celular: a partida só roda em tela cheia e com o aparelho deitado (paisagem).
+const gate=$('rotateGate');
+let wantPlay=false,fullFailed=false;
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const standalone=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone===true;
+function canFull(){
+  const el=document.documentElement,enabled=document.fullscreenEnabled??document.webkitFullscreenEnabled??true;
+  return !fullFailed&&enabled!==false&&!!(el.requestFullscreen||el.webkitRequestFullscreen);
+}
+function landscape(){
+  const t=screen.orientation?.type;
+  if(t)return t.startsWith('landscape');
+  if(typeof window.orientation==='number')return Math.abs(window.orientation)===90;
+  return innerWidth>innerHeight;
+}
+// Onde o navegador não permite tela cheia (Safari do iPhone, alguns navegadores de apps), vale só a regra do celular deitado.
+const fullOk=()=>isFull()||standalone()||!canFull();
+const allOk=()=>fullOk()&&landscape();
+async function enterFull(){
+  if(fullOk())return;
+  const el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen;
+  try{await fn.call(el,{navigationUI:'hide'})}catch(e){fullFailed=true}
+}
+async function lockLandscape(){
+  try{await Promise.race([screen.orientation?.lock?.('landscape'),new Promise(ok=>setTimeout(ok,1200))])}catch(e){}
+}
+function renderGate(){
+  const needFull=!fullOk();
+  gate.querySelector('.gate-icon').className='gate-icon '+(needFull?'is-full':'is-rotate');
+  gate.querySelector('h2').textContent=needFull?'Jogo em tela cheia':'Deite o celular';
+  gate.querySelector('p').textContent=needFull
+    ?'Papai Noel vs. Krampus só funciona em tela cheia, com o celular deitado.'
+    :'Gire o celular para a horizontal. A partida começa sozinha.';
+  $('gateFull').hidden=!needFull;
+  $('gateTip').hidden=needFull||canFull()||standalone()||!/iPhone|iPod/.test(navigator.userAgent);
+  gate.hidden=false;
+}
+function checkScreen(){
+  if(!mobile)return;
+  const ok=allOk();
+  if(active&&!ok){pause();$('error').textContent='Jogo pausado: jogue em tela cheia e com o celular deitado.'}
+  if(wantPlay&&ok){wantPlay=false;gate.hidden=true;start();return}
+  if(wantPlay)renderGate();else gate.hidden=true;
+}
+async function tryStart(){
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch(e){}
+  wantPlay=true;
+  await enterFull();
+  if(isFull())await lockLandscape();
+  checkScreen();
+}
+$('start').onclick=()=>mobile?tryStart():start();
+$('gateFull').onclick=tryStart;
+$('gateBack').onclick=()=>{wantPlay=false;gate.hidden=true};
+for(const ev of ['resize','orientationchange'])addEventListener(ev,()=>setTimeout(checkScreen,60));
+screen.orientation?.addEventListener?.('change',()=>setTimeout(checkScreen,60));
+document.addEventListener('fullscreenchange',checkScreen);document.addEventListener('webkitfullscreenchange',checkScreen);
+if(mobile)setInterval(checkScreen,500);
 </script><script>window.addEventListener('error',()=>{const e=document.getElementById('error');if(!e.textContent)e.textContent='Não foi possível carregar o jogo. Verifique a conexão e o suporte a WebGL.'},true)</script><script>
-(function(){const b=document.createElement('button');b.id='fullscreenToggle';b.type='button';b.textContent='⛶ Tela cheia';document.body.appendChild(b);
+(function(){if(matchMedia('(pointer:coarse)').matches)return;const b=document.createElement('button');b.id='fullscreenToggle';b.type='button';b.textContent='⛶ Tela cheia';document.body.appendChild(b);
 async function enter(){if(document.fullscreenElement||document.webkitFullscreenElement)return;const el=document.documentElement;try{const fn=el.requestFullscreen||el.webkitRequestFullscreen;if(fn)await fn.call(el);else b.textContent='Use Adicionar à tela inicial';}catch(e){b.textContent='⛶ Tela cheia';}}
 b.addEventListener('click',async()=>{if(document.fullscreenElement||document.webkitFullscreenElement){const fn=document.exitFullscreen||document.webkitExitFullscreen;if(fn)await fn.call(document);}else await enter();});
-document.getElementById('start').addEventListener('click',()=>{if(matchMedia('(pointer:coarse)').matches)enter();},true);
 function changed(){b.textContent=(document.fullscreenElement||document.webkitFullscreenElement)?'⛶ Sair':'⛶ Tela cheia';requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));}
 document.addEventListener('fullscreenchange',changed);document.addEventListener('webkitfullscreenchange',changed);
 })();

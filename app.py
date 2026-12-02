@@ -821,6 +821,13 @@ def krampus():
     return resp
 
 
+@app.get("/api/peca")
+def api_peca():
+    """Data, hora e local da peça para o final da história do jogo."""
+    p = dados_da_peca()
+    return jsonify({k: p[k] for k in ("titulo", "grupo", "local", "dia_extenso", "hora_texto")})
+
+
 @app.get(f"/static/krampus/vendor/{KRAMPUS_ENGINE}")
 def krampus_engine():
     """Entrega o three.js comprimido (brotli) quando o navegador aceita: carrega bem mais rápido."""
