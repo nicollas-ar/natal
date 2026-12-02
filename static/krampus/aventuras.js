@@ -3,7 +3,7 @@
 // enfeites escondidos, conquistas e conversas dos jovens.
 // O jogo principal (jogos/krampus.html) passa em `c` tudo o que este módulo precisa.
 
-import {criarJuan, criarHenrique, criarBola} from './amigos.js?v=20261202';
+import {criarRuan, criarHenrique, criarNicollas, criarThabata, criarBola} from './amigos.js?v=20261202b';
 
 export function criarAventuras(c) {
   const {T, scene, cam, mesh, shape, glow, glowTex, particles, sound, notice, earn, spot, V3, jogo,
@@ -754,9 +754,9 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     falaTimer -= dt; if (falaTimer <= 0) { notice(pick(FALAS)); falaTimer = 6; sound(760, .06); }
   }
 
-  // ------------------------------------------------------------------ campinho, Juan e Henrique
-  // Para mudar a grafia do nome do Juan no jogo inteiro, altere só aqui.
-  const NOME_JUAN = 'Juan';
+  // ------------------------------------------------------------------ campinho, Ruan e Henrique
+  // Para mudar a grafia do nome do Ruan no jogo inteiro, altere só aqui.
+  const NOME_RUAN = 'Ruan';
   const CAMPO = {x: 0, z: 13, meiaL: 3.6, meioC: 5.5, gol: 1.2, altGol: 1.15};   // campo ao longo de z, ao sul da praça
   const campo = new T.Group(); campo.position.set(CAMPO.x, 0, CAMPO.z); scene.add(campo);
   {
@@ -785,7 +785,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
       const teto = new T.Mesh(new T.PlaneGeometry(CAMPO.gol * 2, .7), redeM); teto.rotation.x = Math.PI / 2; teto.position.set(0, CAMPO.altGol, z + s * .35); campo.add(teto);
       for (const x of [-CAMPO.gol, CAMPO.gol]) { const l = new T.Mesh(new T.PlaneGeometry(.7, CAMPO.altGol), redeM); l.rotation.y = Math.PI / 2; l.position.set(x, CAMPO.altGol / 2, z + s * .35); campo.add(l); }
     }
-    // banco do Juan
+    // banco do Ruan
     mesh(shape(T.BoxGeometry, .5, .08, 1.8), 0x9a6a42, -L2 - 1.05, .46, -.5, campo);
     for (const t of [-1, 1]) mesh(shape(T.BoxGeometry, .4, .44, .08), 0x6b4a33, -L2 - 1.05, .22, -.5 + t * .75, campo);
   }
@@ -794,13 +794,13 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   const golsSalvar = () => gravar('natal3d-gols', gols);
   function bolaNoMeio() { bola.position.set(CAMPO.x + rnd(-.6, .6), .22, CAMPO.z + rnd(-.6, .6)); bolaV.set(0, 0, 0); }
   bolaNoMeio();
-  const juan = criarJuan(), henrique = criarHenrique(); scene.add(juan.root, henrique.root);
+  const ruan = criarRuan(), henrique = criarHenrique(); scene.add(ruan.root, henrique.root);
   const BANCO = {x: CAMPO.x - CAMPO.meiaL - 1.05, z: CAMPO.z - .5};
   const LADO_H = {x: CAMPO.x + CAMPO.meiaL + 1.1, z: CAMPO.z + .6};
-  let estadoJuan = 'banco', voltaJuan = 0, festaH = 0, festaJ = 0;
+  let estadoRuan = 'banco', voltaRuan = 0, festaH = 0, festaJ = 0;
   const bolinha = criarBola(.15); scene.add(bolinha);   // a bola de embaixadinhas do Henrique
   function posicionarAmigos() {
-    juan.root.position.set(BANCO.x, 0, BANCO.z); juan.root.rotation.y = Math.PI / 2;
+    ruan.root.position.set(BANCO.x, 0, BANCO.z); ruan.root.rotation.y = Math.PI / 2;
     henrique.root.position.set(LADO_H.x, 0, LADO_H.z); henrique.root.rotation.y = -Math.PI / 2;
   }
   posicionarAmigos();
@@ -818,7 +818,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     gols++; golsSalvar(); earn(50); festaH = 2.2;
     notice(pick(['GOOOL! ', 'Golaço! ', 'Que chute! ']) + `(${gols} ${gols === 1 ? 'gol' : 'gols'} no campinho) +50`);
     if (gols >= 10) conquistar('craque');
-    if (estadoJuan === 'banco' && Math.random() < .5) festaJ = 1.5;
+    if (estadoRuan === 'banco' && Math.random() < .5) festaJ = 1.5;
   }
   function fisicaBola(dt) {
     if (golEspera > 0) { golEspera -= dt; if (golEspera <= 0) bolaNoMeio(); }
@@ -853,10 +853,10 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   function tickCampo(dt) {
     chutar(dt);
     if (bolaParada > 25 && distXZ(cam.position, bola.position.x, bola.position.z) > 6) { bolaNoMeio(); bolaParada = 0; }
-    if (estadoJuan === 'corre') {
-      const alvo = VOLTA[voltaJuan], p = juan.root.position, dx = alvo.x - p.x, dz = alvo.z - p.z, l = Math.hypot(dx, dz);
-      if (l < .2) voltaJuan = (voltaJuan + 1) % VOLTA.length;
-      else { const v = Math.min(l, dt * 2.2); p.x += dx / l * v; p.z += dz / l * v; juan.root.rotation.y = Math.atan2(dx, dz); }
+    if (estadoRuan === 'corre') {
+      const alvo = VOLTA[voltaRuan], p = ruan.root.position, dx = alvo.x - p.x, dz = alvo.z - p.z, l = Math.hypot(dx, dz);
+      if (l < .2) voltaRuan = (voltaRuan + 1) % VOLTA.length;
+      else { const v = Math.min(l, dt * 2.2); p.x += dx / l * v; p.z += dz / l * v; ruan.root.rotation.y = Math.atan2(dx, dz); }
     }
     if (distXZ(cam.position, LADO_H.x, LADO_H.z) < 5.5) { falaCampo -= dt; if (falaCampo <= 0) { notice(pick(FALAS_CAMPO)); falaCampo = 7; } }
     else falaCampo = Math.min(falaCampo, 1.5);
@@ -864,18 +864,71 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   function animarAmigos(dt, t) {
     festaH = Math.max(0, festaH - dt); festaJ = Math.max(0, festaJ - dt);
     const passo = jogo.cena?.passo;
-    let pj = passo?.pj || (festaJ > 0 ? 'torce' : estadoJuan === 'banco' ? 'sentado' : estadoJuan === 'corre' && jogo.active ? 'correr' : 'normal');
+    let pj = passo?.pj || (festaJ > 0 ? 'torce' : estadoRuan === 'banco' ? 'sentado' : estadoRuan === 'corre' && jogo.active ? 'correr' : 'normal');
     let ph = passo?.ph || (festaH > 0 ? 'comemora' : 'embaixadinha');
-    juan.animar(t, pj); henrique.animar(t, ph);
+    ruan.animar(t, pj); henrique.animar(t, ph);
     const hp = henrique.root.position, r = henrique.root.rotation.y;
     bolinha.visible = ph === 'embaixadinha';
     if (bolinha.visible) bolinha.position.set(hp.x + Math.sin(r) * .35, .2 + Math.abs(Math.sin(t * 6)) * .55, hp.z + Math.cos(r) * .35);
     bolinha.rotation.x = t * 5;
   }
-  // câmeras de conversa: o Juan olha para o campo (+x) e o Henrique também (-x)
+  // câmeras de conversa: o Ruan olha para o campo (+x) e o Henrique também (-x)
   function planoAmigo(alvo, perto, altura) {
     const p = alvo.root.position, r = alvo.root.rotation.y, f = {x: Math.sin(r), z: Math.cos(r)}, lado = {x: f.z, z: -f.x}, d = perto ? 1.5 : 2.4;
     return {cam: V3(p.x + f.x * d + lado.x * .5, altura + .1, p.z + f.z * d + lado.z * .5), olhar: V3(p.x, altura - .3, p.z)};
+  }
+
+  // ------------------------------------------------------------------ Nicollas e Thabata
+  // Nicollas cuida da mesa de luz da peça (notebook ao lado do palco); Thabata enfeita a árvore da praça.
+  const nicollas = criarNicollas(), thabata = criarThabata(); scene.add(nicollas.root, thabata.root);
+  const NIC = palcoMundo(-4.6, 0, .55), MESA = palcoMundo(-4.6, 0, 1.25), THA_ARVORE = {x: 5.6, z: -5.6}, THA_MESA = palcoMundo(-3.75, 0, 1.75);
+  const anguloPalco = Math.atan2(fS.x, fS.z);
+  {
+    const mesa = new T.Group(); mesa.position.copy(MESA); mesa.rotation.y = anguloPalco; scene.add(mesa);
+    mesh(shape(T.BoxGeometry, 1.2, .06, .6), 0x7a5236, 0, .74, 0, mesa);
+    for (const x of [-.52, .52]) for (const z of [-.24, .24]) mesh(shape(T.BoxGeometry, .06, .72, .06), 0x5a3c2a, x, .36, z, mesa);
+    mesh(shape(T.BoxGeometry, .42, .02, .3), 0x2b2f36, 0, .78, -.02, mesa);
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160;
+    const q = cv.getContext('2d'); q.fillStyle = '#0d1420'; q.fillRect(0, 0, 256, 160);
+    const cores = ['#7ee787', '#79c0ff', '#ff7eb6', '#d2a8ff', '#ffa657'];
+    for (let i = 0; i < 12; i++) { q.fillStyle = cores[i % cores.length]; q.fillRect(14 + (i % 3) * 14, 12 + i * 12, 40 + ((i * 53) % 150), 6); }
+    const tela = new T.Mesh(new T.PlaneGeometry(.4, .25), new T.MeshBasicMaterial({map: new T.CanvasTexture(cv), toneMapped: false}));
+    tela.material.map.colorSpace = T.SRGBColorSpace;
+    tela.position.set(0, .92, .14); tela.rotation.set(-.25, Math.PI, 0); mesa.add(tela);
+    mesh(shape(T.BoxGeometry, .42, .27, .015), 0x2b2f36, 0, .92, .15, mesa).rotation.x = -.25;
+    glow(mesa, 0, .95, .05, 0x79c0ff, .9);
+  }
+  // luzes rosa e telão "Feliz Natal, Thabata" (a surpresa do Nicollas)
+  const rosa = new T.Group(); palco.add(rosa); rosa.visible = false;
+  {
+    for (let i = 0; i < 15; i++) glow(rosa, -2.8 + i * .4, 3.72 - Math.sin(i / 14 * Math.PI) * .25, -1.05, 0xff7eb6, .9);
+    for (const [x, y, z, s] of [[-2.2, 2.6, .4, 3.4], [2.2, 2.6, .4, 3.4], [0, 1.4, .8, 4.6]]) glow(rosa, x, y, z, 0xff5fa8, s);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112;
+    const q = cv.getContext('2d'); q.fillStyle = '#2a0f22'; q.fillRect(0, 0, 512, 112);
+    q.strokeStyle = '#ff7eb6'; q.lineWidth = 6; q.strokeRect(4, 4, 504, 104);
+    q.fillStyle = '#ffd1e6'; q.font = 'bold 44px Georgia'; q.textAlign = 'center'; q.fillText('Feliz Natal, Thabata ♥', 256, 72);
+    const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;
+    const telao = new T.Mesh(new T.PlaneGeometry(3.2, .7), new T.MeshBasicMaterial({map: tx, toneMapped: false})); telao.position.set(0, 3.05, -1.47); rosa.add(telao);
+  }
+  // a árvore da praça piscando em rosa (depois da surpresa)
+  const arvoreRosa = new T.Group(); arvoreRosa.visible = false; scene.add(arvoreRosa);
+  const matRosa = new T.SpriteMaterial({map: glowTex, color: 0xff6fb0, transparent: true, depthWrite: false, blending: T.AdditiveBlending});
+  for (let i = 0; i < 22; i++) {
+    const a = i * 2.1, h = 1.6 + i * .27, r = 2.15 - i * .075;
+    const sp = new T.Sprite(matRosa); sp.position.set(8 + Math.sin(a) * r, h, -8 + Math.cos(a) * r); sp.scale.setScalar(1.35); arvoreRosa.add(sp);
+  }
+  let casalJunto = false;
+  function posicionarCasal() {
+    nicollas.root.position.copy(NIC); nicollas.root.rotation.y = anguloPalco;
+    if (casalJunto) { thabata.root.position.copy(THA_MESA); thabata.root.rotation.y = Math.atan2(NIC.x - THA_MESA.x, NIC.z - THA_MESA.z) + .6; }
+    else { thabata.root.position.set(THA_ARVORE.x, 0, THA_ARVORE.z); thabata.root.rotation.y = Math.atan2(-THA_ARVORE.x, -THA_ARVORE.z); }
+  }
+  posicionarCasal();
+  function animarCasal(t) {
+    const passo = jogo.cena?.passo;
+    nicollas.animar(t, passo?.pn || (casalJunto ? 'normal' : 'digita'));
+    thabata.animar(t, passo?.pt || 'normal');
+    arvoreRosa.visible = casalJunto; if (casalJunto) matRosa.opacity = .55 + .45 * Math.sin(t * 3);
   }
 
   // ------------------------------------------------------------------ histórias dos personagens
@@ -897,8 +950,10 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     lucas: {nome: 'Lucas', jovem: 'Lucas', alt: 2.05}, julia: {nome: 'Júlia', jovem: 'Júlia', alt: 2.05},
   };
   for (const q of Object.values(QUEM)) if (q.jovem) q.pos = () => jovem(q.jovem).g.position;
-  QUEM.juan = {nome: NOME_JUAN, pos: () => juan.root.position, alt: 2.2, plano: perto => planoAmigo(juan, perto, estadoJuan === 'banco' ? 1.3 : 1.65)};
+  QUEM.ruan = {nome: NOME_RUAN, pos: () => ruan.root.position, alt: 2.2, plano: perto => planoAmigo(ruan, perto, estadoRuan === 'banco' ? 1.3 : 1.65)};
   QUEM.henrique = {nome: 'Henrique', pos: () => henrique.root.position, alt: 2.2, plano: perto => planoAmigo(henrique, perto, 1.65)};
+  QUEM.nicollas = {nome: 'Nicollas', pos: () => nicollas.root.position, alt: 2.2, plano: perto => planoAmigo(nicollas, perto, 1.65)};
+  QUEM.thabata = {nome: 'Thabata', pos: () => thabata.root.position, alt: 2.0, plano: perto => planoAmigo(thabata, perto, 1.45)};
   function posH() { henrique.root.position.set(LADO_H.x, 0, LADO_H.z); henrique.root.rotation.y = -Math.PI / 2; }
   let onde0 = cam.position.clone();
   // Nas conversas, o jovem dá um passo à frente do grupo (assim a câmera não fica atrás de ninguém).
@@ -1051,25 +1106,25 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     {id: 'campo', titulo: 'A pelada de Natal', libera: jovensJuntos, premio: 700, etapas: [
       {com: 'henrique', obj: 'Converse com o Henrique, no campinho ao sul da praça', cena: () => [
         L('henrique', 'Ô, Papai Noel! Sabe fazer embaixadinha? Eu faço cem sem deixar cair. ...Tá, oitenta e sete. Mas faço!', {ph: 'embaixadinha'}),
-        L('henrique', `Depois da peça vai ter pelada de Natal aqui no campinho. O problema é o ${NOME_JUAN}: ele nunca joga. Fica ali no banco, só olhando.`, {perto: true, ph: 'normal'}),
+        L('henrique', `Depois da peça vai ter pelada de Natal aqui no campinho. O problema é o ${NOME_RUAN}: ele nunca joga. Fica ali no banco, só olhando.`, {perto: true, ph: 'normal'}),
         L('henrique', 'Ele diz que é ruim de bola, mas acho que é outra coisa. Vai lá falar com ele? Comigo ele só faz piada.', {ph: 'normal'}),
       ]},
-      {com: 'juan', obj: `Converse com o ${NOME_JUAN}, no banco do campinho`, cena: () => [
-        L('juan', 'Oi... Veio me chamar pra jogar? Não, valeu. Eu fico de goleiro do banco mesmo.', {pj: 'sentado'}),
-        L('juan', 'É que eu canso rápido, sabe? Tô querendo emagrecer, comecei a caminhar de manhã. Mas no campo todo mundo olha, e sempre sai piada.', {perto: true, pj: 'sentado'}),
-        L('juan', `O Pedro me chama de "${NOME_JUAN} Panetone". Ele acha engraçado. Eu rio junto... mas não tem graça nenhuma.`, {perto: true, pj: 'sentado', escolhas: [
-          {texto: '“Cuidar da saúde é ótimo. Mas você não precisa mudar nada pra jogar com a gente.”', acao: () => { E('campo').escolha.juan = 'aceito'; },
-            passos: () => [L('juan', 'Ninguém nunca tinha falado assim comigo. ...É, eu quero emagrecer por mim, pra ter fôlego. Não pra ser aceito.', {perto: true, pj: 'sentado'})]},
-          {texto: '“Bora treinar junto? Começa devagar, no seu ritmo.”', acao: () => { E('campo').escolha.juan = 'treino'; },
-            passos: () => [L('juan', 'No meu ritmo... É, correr do lado de alguém deve ser menos pior que correr sozinho.', {perto: true, pj: 'sentado'})]},
+      {com: 'ruan', obj: `Converse com o ${NOME_RUAN}, no banco do campinho`, cena: () => [
+        L('ruan', 'Oi... Veio me chamar pra jogar? Não, valeu. Eu fico de goleiro do banco mesmo.', {pj: 'sentado'}),
+        L('ruan', 'É que eu canso rápido, sabe? Tô querendo emagrecer, comecei a caminhar de manhã. Mas no campo todo mundo olha, e sempre sai piada.', {perto: true, pj: 'sentado'}),
+        L('ruan', `O Pedro me chama de "${NOME_RUAN} Panetone". Ele acha engraçado. Eu rio junto... mas não tem graça nenhuma.`, {perto: true, pj: 'sentado', escolhas: [
+          {texto: '“Cuidar da saúde é ótimo. Mas você não precisa mudar nada pra jogar com a gente.”', acao: () => { E('campo').escolha.ruan = 'aceito'; },
+            passos: () => [L('ruan', 'Ninguém nunca tinha falado assim comigo. ...É, eu quero emagrecer por mim, pra ter fôlego. Não pra ser aceito.', {perto: true, pj: 'sentado'})]},
+          {texto: '“Bora treinar junto? Começa devagar, no seu ritmo.”', acao: () => { E('campo').escolha.ruan = 'treino'; },
+            passos: () => [L('ruan', 'No meu ritmo... É, correr do lado de alguém deve ser menos pior que correr sozinho.', {perto: true, pj: 'sentado'})]},
         ]}),
-        L('juan', 'Faz uma coisa? Mostra que esse golzinho não é bicho de sete cabeças. Faz uns gols aí que eu tô olhando.', {pj: 'normal'}),
+        L('ruan', 'Faz uma coisa? Mostra que esse golzinho não é bicho de sete cabeças. Faz uns gols aí que eu tô olhando.', {pj: 'normal'}),
       ]},
       {tipo: 'contar', meta: 3, obj: `Faça 3 gols no campinho (corra na bola olhando para o gol)`, inicio: s => { s.base = gols; }, progresso: s => gols - (s.base ?? gols)},
       {com: 'pedro', obj: 'Fale com o Pedro sobre o apelido', cena: () => [
-        L('pedro', `O ${NOME_JUAN} falou isso? Caramba... Eu achei que ele achava graça.`, {perto: true}),
+        L('pedro', `O ${NOME_RUAN} falou isso? Caramba... Eu achei que ele achava graça.`, {perto: true}),
         L('pedro', 'Sabe por que eu faço piada de tudo? Porque, se eu rir primeiro, ninguém ri de mim. Não percebi que tava fazendo com ele o que eu morro de medo que façam comigo.', {perto: true, escolhas: [
-          {texto: `“Então pede desculpa pro ${NOME_JUAN}.”`, acao: () => { E('campo').escolha.pedro = 'desculpa'; },
+          {texto: `“Então pede desculpa pro ${NOME_RUAN}.”`, acao: () => { E('campo').escolha.pedro = 'desculpa'; },
             passos: () => [L('pedro', 'Vou pedir. Agora. E chega de apelido.', {perto: true})]},
           {texto: '“Que tal chamar ele pro seu time?”', acao: () => { E('campo').escolha.pedro = 'time'; },
             passos: () => [L('pedro', 'Melhor ainda: ele vai ser meu parceiro de ataque. E sem apelido nenhum.', {perto: true})]},
@@ -1081,22 +1136,76 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
         const vista = {cam: V3(CAMPO.x - .4, 1.65, CAMPO.z - 3.5), olhar: V3(CAMPO.x - .2, 1.2, CAMPO.z - .3)};
         const golV = {cam: V3(CAMPO.x - 3, 2.4, CAMPO.z - 1.5), olhar: V3(CAMPO.x, .8, CAMPO.z + CAMPO.meioC)};
         return [
-          {...vista, quem: 'Pedro', fala: `${NOME_JUAN}... desculpa pelo apelido. Foi idiota. ${E('campo').escolha.pedro === 'time' ? 'Joga no meu time? Você no ataque comigo.' : 'Não vai se repetir.'}`, pj: 'normal', ph: 'normal',
+          {...vista, quem: 'Pedro', fala: `${NOME_RUAN}... desculpa pelo apelido. Foi idiota. ${E('campo').escolha.pedro === 'time' ? 'Joga no meu time? Você no ataque comigo.' : 'Não vai se repetir.'}`, pj: 'normal', ph: 'normal',
             acao: () => {
-              estadoJuan = 'campo'; juan.root.position.set(CAMPO.x - .2, 0, CAMPO.z - .3); juan.root.rotation.y = Math.PI;
+              estadoRuan = 'campo'; ruan.root.position.set(CAMPO.x - .2, 0, CAMPO.z - .3); ruan.root.rotation.y = Math.PI;
               pedro.g.position.set(CAMPO.x - 1.45, 0, CAMPO.z - .2); pedro.g.rotation.y = Math.PI - .5;
               henrique.root.position.set(CAMPO.x + 1.1, 0, CAMPO.z - .1); henrique.root.rotation.y = Math.PI + .5;
               golEspera = 0; bola.position.set(CAMPO.x - .2, .22, CAMPO.z + .35); bolaV.set(0, 0, 0);
             }},
-          {...vista, quem: NOME_JUAN, fala: 'Só se você não reclamar quando eu errar.', pj: 'normal', ph: 'normal'},
-          {...vista, quem: 'Henrique', fala: `Então bora! ${NOME_JUAN}, chuta aí!`, pj: 'normal', ph: 'torce'},
-          {...golV, quem: NOME_JUAN, fala: 'Lá vai...', pj: 'chutar', ph: 'torce', acao: () => { juan.root.rotation.y = 0; bolaV.set(.3, 2.2, 9.5); sound(220, .12); }},
-          {...vista, quem: NOME_JUAN, fala: 'GOOOL! Eu fiz um gol! Vocês viram?! Eu fiz um gol!', pj: 'comemora', ph: 'comemora', acao: () => { juan.root.rotation.y = Math.PI; }},
-          {...vista, quem: 'Henrique', fala: E('campo').escolha.juan === 'treino'
-            ? `Pelada de Natal confirmada! E amanhã cedo tem corrida em volta do campinho: eu e o ${NOME_JUAN}, no ritmo dele.`
-            : `Pelada de Natal confirmada! E ninguém fica no banco. Nem o ${NOME_JUAN}, nem ninguém.`, pj: 'torce', ph: 'comemora'},
+          {...vista, quem: NOME_RUAN, fala: 'Só se você não reclamar quando eu errar.', pj: 'normal', ph: 'normal'},
+          {...vista, quem: 'Henrique', fala: `Então bora! ${NOME_RUAN}, chuta aí!`, pj: 'normal', ph: 'torce'},
+          {...golV, quem: NOME_RUAN, fala: 'Lá vai...', pj: 'chutar', ph: 'torce', acao: () => { ruan.root.rotation.y = 0; bolaV.set(.3, 2.2, 9.5); sound(220, .12); }},
+          {...vista, quem: NOME_RUAN, fala: 'GOOOL! Eu fiz um gol! Vocês viram?! Eu fiz um gol!', pj: 'comemora', ph: 'comemora', acao: () => { ruan.root.rotation.y = Math.PI; }},
+          {...vista, quem: 'Henrique', fala: E('campo').escolha.ruan === 'treino'
+            ? `Pelada de Natal confirmada! E amanhã cedo tem corrida em volta do campinho: eu e o ${NOME_RUAN}, no ritmo dele.`
+            : `Pelada de Natal confirmada! E ninguém fica no banco. Nem o ${NOME_RUAN}, nem ninguém.`, pj: 'torce', ph: 'comemora'},
         ];
-      }, fim: () => { estadoJuan = 'corre'; voltaJuan = 0; juan.root.position.set(VOLTA[0].x, 0, VOLTA[0].z); posH(); bolaNoMeio(); }},
+      }, fim: () => { estadoRuan = 'corre'; voltaRuan = 0; ruan.root.position.set(VOLTA[0].x, 0, VOLTA[0].z); posH(); bolaNoMeio(); }},
+    ]},
+    {id: 'casal', titulo: 'Programando o Natal', libera: jovensJuntos, premio: 700, etapas: [
+      {com: 'thabata', obj: 'Converse com a Thabata, perto da árvore da praça', cena: () => [
+        L('thabata', 'Oi! Você viu o Nicollas por aí? Desde ontem ele não larga aquele notebook do lado do palco.'),
+        L('thabata', 'Ele prometeu que ia pendurar comigo os meus enfeites da Hello Kitty na árvore. Tudo rosa, tudo combinando... e nada dele.', {perto: true}),
+        L('thabata', 'Às vezes eu acho que ele gosta mais de programar do que de mim. Eu sei que é bobeira... Vai lá ver o que ele tanto faz?', {perto: true, pt: 'preocupado'}),
+      ]},
+      {com: 'nicollas', obj: 'Veja o que o Nicollas está programando, ao lado do palco', cena: () => [
+        L('nicollas', 'Shhh! Fala baixo... Ela tá olhando pra cá?', {pn: 'digita'}),
+        L('nicollas', 'Tô programando uma surpresa pra Thabata: à meia-noite, as luzes do palco ficam rosa e aparece "Feliz Natal, Thabata" no telão. Ela ama rosa.', {perto: true, pn: 'normal'}),
+        L('nicollas', 'Só que a tempestade espalhou os módulos de luz pela vila, e o programa não roda sem eles. São três. Me ajuda a achar?', {pn: 'normal'}),
+        L('nicollas', 'E... eu sei que sumi. Eu sou melhor com código do que com palavras. Quando gosto de alguém, eu faço alguma coisa em vez de falar.', {perto: true, pn: 'normal', escolhas: [
+          {texto: '“Às vezes ela só precisa ouvir isso de você.”', acao: () => { E('casal').escolha.jeito = 'falar'; },
+            passos: () => [L('nicollas', 'É... vou tentar. Falar é mais difícil que programar, mas vou tentar. Primeiro os módulos.', {perto: true, pn: 'normal'})]},
+          {texto: '“Fazer também é um jeito de dizer.”', acao: () => { E('casal').escolha.jeito = 'fazer'; },
+            passos: () => [L('nicollas', 'Valeu. Só espero que ela entenda o recado.', {perto: true, pn: 'normal'})]},
+        ]}),
+      ]},
+      {tipo: 'itens', nome: 'módulo de luz', obj: 'Ache os 3 módulos de luz que caíram pela vila',
+        onde: () => [spot(-22, 30, .5), spot(31, -17, .5), spot(19, 27, .5)]},
+      {com: 'nicollas', obj: 'Leve os módulos de luz para o Nicollas', cena: () => [
+        L('nicollas', 'Os três! Conecta aqui... compila... RODOU! De primeira! Isso NUNCA acontece!', {pn: 'comemora'}),
+        L('nicollas', 'Agora ela precisa ir até o palco. Mas, se eu chamar, ela desconfia. Conto pra ela o que eu tava fazendo, ou deixo ser surpresa?', {perto: true, pn: 'normal', escolhas: [
+          {texto: '“Conta. Ela está achando que você esqueceu dela.”', acao: () => { E('casal').escolha.aviso = 'contou'; },
+            passos: () => [L('nicollas', 'Você tem razão. Vou mandar mensagem: "Desculpa o sumiço, era por você. Vem pro palco."', {perto: true, pn: 'digita'})]},
+          {texto: '“Deixa ser surpresa. Eu levo ela até o palco.”', acao: () => { E('casal').escolha.aviso = 'surpresa'; },
+            passos: () => [L('nicollas', 'Combinado. Eu fico aqui, com o dedo no Enter.', {perto: true, pn: 'digita'})]},
+        ]}),
+      ]},
+      {com: 'thabata', obj: 'Leve a Thabata até o palco', cena: () => {
+        const s = E('casal').escolha, ladoA = palcoMundo(-3.05, 0, 2.7), ladoB = palcoMundo(-2.2, 0, 2.7);
+        const costas = {cam: palcoMundo(-2.6, 1.9, 6.4), olhar: palcoMundo(-.6, 2.5, -1.4)};
+        const rostos = {cam: palcoMundo(-2.6, 1.55, 1.25), olhar: palcoMundo(-2.62, 1.3, 2.7)};
+        const juntos = () => {
+          const ang = Math.atan2(-fS.x, -fS.z);
+          thabata.root.position.copy(ladoA); thabata.root.rotation.y = ang - .25;
+          nicollas.root.position.copy(ladoB); nicollas.root.rotation.y = ang + .25;
+        };
+        return [
+          L('thabata', s.aviso === 'contou'
+            ? 'Ele me mandou mensagem! "Desculpa o sumiço, era por você." Era POR MIM? Vamos lá!'
+            : 'O Nicollas quer que eu vá até o palco? Agora? ...Tá. Mas se for pra ver ele programando, eu volto.', {pt: s.aviso === 'contou' ? 'comemora' : 'normal'}),
+          {...costas, quem: 'Nicollas', fala: 'Três, dois, um... Enter!', pn: 'normal', pt: 'normal',
+            acao: () => { juntos(); rosa.visible = true; [659, 784, 988, 1319].forEach((f, i) => setTimeout(() => sound(f, .3), i * 140)); particles.ring(palcoMundo(0, .4, 0)); }},
+          {...rostos, quem: 'Thabata', fala: 'Rosa... "Feliz Natal, Thabata"... Foi você que fez isso?!', pt: 'comemora', pn: 'normal'},
+          {...rostos, quem: 'Nicollas', fala: s.jeito === 'falar'
+            ? 'Fui eu. E desculpa ter sumido. Eu devia ter falado antes: você é mais importante pra mim do que qualquer código.'
+            : 'Fui eu. Eu não sei falar bonito... então eu programei.', pn: 'normal', pt: 'normal'},
+          {...rostos, quem: 'Thabata', fala: s.jeito === 'falar'
+            ? 'Seu bobo. Isso foi mais bonito que o telão. ...Mas o telão também ficou lindo.'
+            : 'Seu bobo... Da próxima vez, fala também, tá? Mas eu amei.', pt: 'comemora', pn: 'comemora'},
+          {...rostos, quem: 'Nicollas', fala: 'Agora vamos pendurar os seus enfeites na árvore. E depois eu faço a árvore piscar em rosa também.', pn: 'acena', pt: 'comemora'},
+        ];
+      }, fim: () => { casalJunto = true; posicionarCasal(); }},
     ]},
     {id: 'danilo', titulo: 'O peso de liderar', libera: depoisCap(3), premio: 600, etapas: [
       {com: 'danilo', obj: 'O Danilo quer conversar a sós', cena: () => [
@@ -1130,7 +1239,8 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   const HIST_ID = Object.fromEntries(HIST.map(h => [h.id, h]));
   const etapaAtual = h => { const s = E(h.id); return s.feito ? null : h.etapas[s.etapa]; };
   const disponivel = h => !E(h.id).feito && h.libera();
-  let seguida = null, alvoFala = null, itemObj = null, itemDe = null, alvoLado = null;
+  let seguida = null, alvoFala = null, itemObj = null, itemDe = null, alvoLado = null, itensDe = null;
+  const itensObjs = [];
   const resolver = passos => passos.map(p => typeof p === 'function' ? p() : p);
 
   // marcadores azuis sobre quem tem algo para contar
@@ -1173,10 +1283,10 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
   falarBtn.onclick = conversar;
   addEventListener('keydown', e => { if (e.code === 'KeyC' && !e.repeat && !falarBtn.hidden && !jogo.cena) conversar(); });
 
-  function objetoItem(nome) {
+  function objetoItem(nome, cor = 0xffd36e) {
     const g = new T.Group();
-    const m = mesh(shape(T.TorusGeometry, .16, .045, 8, 18), 0xffd36e, 0, 0, 0, g);
-    m.material = new T.MeshStandardMaterial({color: 0xffd36e, emissive: 0xffb43a, emissiveIntensity: .8, metalness: .6, roughness: .3});
+    const m = mesh(shape(T.TorusGeometry, .16, .045, 8, 18), cor, 0, 0, 0, g);
+    m.material = new T.MeshStandardMaterial({color: cor, emissive: cor, emissiveIntensity: .8, metalness: .6, roughness: .3});
     mesh(shape(T.SphereGeometry, .07, 8, 6), 0x9fd8ff, 0, 0, 0, g); glow(g, 0, 0, 0, 0xffe7a0, 1.3);
     const f = new T.Mesh(feixeGeo, feixeMat); f.scale.set(.45, .55, .45); f.position.y = 4.9; g.add(f); g.userData.nome = nome;
     return g;
@@ -1194,6 +1304,19 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
         vis[et.com] = true;
         const p = QUEM[et.com].pos(), d = distXZ(cam.position, p.x, p.z);
         if (d < 2.6 && (!alvoFala || d < alvoFala.d)) alvoFala = {h, et, d};
+      } else if (tipo === 'itens') {
+        s.pegos = Array.isArray(s.pegos) ? s.pegos : [];
+        if (itensDe !== h.id) {
+          for (const o of itensObjs) o.removeFromParent(); itensObjs.length = 0;
+          et.onde().forEach((o, i) => { const g = objetoItem(et.nome, 0x7ee787); g.position.set(o.x, .9, o.z); g.userData.i = i; g.visible = !s.pegos.includes(i); scene.add(g); itensObjs.push(g); });
+          itensDe = h.id;
+        }
+        for (const g of itensObjs) {
+          if (!g.visible || jogo.feet > 1 || distXZ(cam.position, g.position.x, g.position.z) > 1.5) continue;
+          g.visible = false; s.pegos.push(g.userData.i); salvarEst(); particles.ring(g.position.clone().setY(.4)); sound(1500 + s.pegos.length * 120, .3);
+          notice(`Você achou um ${et.nome}! (${s.pegos.length}/${itensObjs.length})`);
+          if (s.pegos.length >= itensObjs.length) { for (const o of itensObjs) o.removeFromParent(); itensObjs.length = 0; itensDe = null; avancar(h); }
+        }
       } else if (tipo === 'item') {
         if (itemDe !== h.id) { itemObj?.removeFromParent(); const o = et.onde(); itemObj = objetoItem(et.nome); itemObj.position.set(o.x, .9, o.z); scene.add(itemObj); itemDe = h.id; }
         if (distXZ(cam.position, itemObj.position.x, itemObj.position.z) < 1.5 && jogo.feet < 1) {
@@ -1224,6 +1347,7 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
     let txt = `📜 ${dica.titulo} — ${et.obj}`;
     if (s.etapa === 0 && tipo === 'falar' && dica.id !== seguida) txt = `💬 ${QUEM[et.com].nome} quer conversar com você`;
     let alvo = tipo === 'falar' ? QUEM[et.com].pos() : tipo === 'item' && itemObj ? itemObj.position : tipo === 'ir' ? et.onde() : null;
+    if (tipo === 'itens') { let d = 1e9; for (const g of itensObjs) if (g.visible) { const k = distXZ(cam.position, g.position.x, g.position.z); if (k < d) { d = k; alvo = g.position; } } txt += ` (${(s.pegos || []).length}/3)`; }
     if (alvo) { alvoLado = {x: alvo.x, z: alvo.z}; txt += ` • ${Math.round(distXZ(cam.position, alvo.x, alvo.z))} m`; }
     if (tipo === 'contar') txt += ` (${Math.min(et.meta, Math.max(0, et.progresso(s)))}/${et.meta})`;
     ladoHud.textContent = txt; ladoHud.hidden = false;
@@ -1241,8 +1365,13 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
     if (k.feito) out.push(L('clara', k.escolha.fim === 'leu' ? 'O Bento me contou que você leu a carta pra ele. O Rafael e a netinha chegam amanhã!' : 'O Bento me abraçou! O Bento! O Rafael e a netinha chegam amanhã.', {festa: true}));
     const cp = E('campo');
     if (cp.feito) {
-      out.push(L('juan', 'Primeiro gol da minha vida, e foi no Natal! ' + (cp.escolha.juan === 'treino' ? 'Amanhã cedo tem treino com o Henrique.' : 'E ninguém mais me chama de panetone.'), {pj: 'comemora', festa: true}));
+      out.push(L('ruan', 'Primeiro gol da minha vida, e foi no Natal! ' + (cp.escolha.ruan === 'treino' ? 'Amanhã cedo tem treino com o Henrique.' : 'E ninguém mais me chama de panetone.'), {pj: 'comemora', festa: true}));
       out.push(L('henrique', 'Pelada de Natal depois da peça! Todo mundo joga, sem banco!', {ph: 'comemora', festa: true}));
+    }
+    const cs = E('casal');
+    if (cs.feito) {
+      out.push(L('thabata', 'A árvore da praça agora pisca em rosa. O Nicollas programou... e pendurou os enfeites comigo!', {pt: 'comemora', festa: true}));
+      out.push(L('nicollas', cs.escolha.jeito === 'falar' ? 'Aprendi uma coisa hoje: tem coisa que não dá pra programar. Tem que falar.' : 'Tem gente que escreve carta. Eu escrevo código. Mas agora eu também falo.', {pn: 'acena', festa: true}));
     }
     if (d.feito) out.push(L('danilo', d.escolha.inicio === 'divide' ? 'Ano que vem o grupo tem três líderes: eu, a Ana e o Pedro. Ninguém carrega tudo sozinho.' : 'E eu continuo líder. Errei, mas aprendi: o grupo é maior do que os meus erros.', {pose: 'acena', festa: true, perto: true}));
     onde0 = cam.position.clone();
@@ -1262,7 +1391,7 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
         d.feito && (d.escolha.inicio === 'divide' ? 'Decidiu continuar, dividindo a liderança com a Ana e o Pedro.' : 'Decidiu continuar: errar não é motivo para desistir.')]],
       ['Ana', ['Parece a mais corajosa do grupo. Vai ser a Maria da peça.', passou(j, 1) && 'Tem pavor de palco: trocaria o papel com a Júlia se pudesse.', j.feito && 'Fez as pazes com a Júlia: agora são dupla.']],
       ['Pedro', ['O piadista do grupo.', passou(p, 0) && 'Disse que não faria a peça. Na verdade, o pai perdeu o emprego e não havia dinheiro para o figurino.',
-        passou(E('campo'), 3) && 'Percebeu que o apelido que deu ao ' + NOME_JUAN + ' machucava, e pediu desculpas.',
+        passou(E('campo'), 3) && 'Percebeu que o apelido que deu ao ' + NOME_RUAN + ' machucava, e pediu desculpas.',
         p.feito && (p.escolha.fim === 'contou' ? 'Você contou ao Danilo, e o grupo se juntou para ajudar a família dele.' : 'Você guardou o segredo. Um dia ele mesmo vai contar.')]],
       ['Bia', ['A mais desconfiada do grupo.', passou(b, 0) && 'Entrou no grupo pela avó, que morreu em março. Perdeu a medalha dela na gaiola de gelo.',
         b.feito && (b.escolha.fim === 'vo' ? 'Vai fazer a peça pela avó, e um pouco por ela mesma.' : 'Descobriu que dá para ter fé e dúvida ao mesmo tempo.')]],
@@ -1270,10 +1399,14 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
         l.feito && 'Ensaiou com você no palco e riu de verdade pela primeira vez.']],
       ['Júlia', ['Sonha em brilhar no palco.', passou(j, 0) && 'Ficou com ciúme quando a Ana ganhou o papel de Maria. Em casa, vive sendo comparada com a irmã.',
         j.feito && (j.escolha.fim === 'anjo' ? 'Pediu desculpas à Ana e vai ser o anjo que abre a peça.' : 'Pediu desculpas e descobriu que a Ana também tinha medo.')]],
-      [NOME_JUAN, ['Do grupo de jovens. Sempre fica no banco do campinho.', passou(E('campo'), 1) && 'Quer emagrecer para ter mais fôlego e começou a caminhar de manhã. O apelido que o Pedro deu machucava.',
-        E('campo').feito && (E('campo').escolha.juan === 'treino' ? 'Fez o primeiro gol na pelada e agora corre em volta do campinho com o Henrique, no ritmo dele.' : 'Fez o primeiro gol na pelada. Entendeu que cuidar da saúde é por ele, não para ser aceito.')]],
-      ['Henrique', ['Apaixonado por futebol. Diz que faz cem embaixadinhas (na verdade, oitenta e sete).', passou(E('campo'), 0) && 'Organiza a pelada de Natal e percebeu que o ' + NOME_JUAN + ' nunca jogava.',
-        E('campo').feito && 'Virou parceiro de treino do ' + NOME_JUAN + '. Na pelada dele, ninguém fica no banco.']],
+      [NOME_RUAN, ['Do grupo de jovens. Sempre fica no banco do campinho.', passou(E('campo'), 1) && 'Quer emagrecer para ter mais fôlego e começou a caminhar de manhã. O apelido que o Pedro deu machucava.',
+        E('campo').feito && (E('campo').escolha.ruan === 'treino' ? 'Fez o primeiro gol na pelada e agora corre em volta do campinho com o Henrique, no ritmo dele.' : 'Fez o primeiro gol na pelada. Entendeu que cuidar da saúde é por ele, não para ser aceito.')]],
+      ['Henrique', ['Apaixonado por futebol. Diz que faz cem embaixadinhas (na verdade, oitenta e sete).', passou(E('campo'), 0) && 'Organiza a pelada de Natal e percebeu que o ' + NOME_RUAN + ' nunca jogava.',
+        E('campo').feito && 'Virou parceiro de treino do ' + NOME_RUAN + '. Na pelada dele, ninguém fica no banco.']],
+      ['Nicollas', ['Programador do grupo: cuida da mesa de luz da peça e só larga o notebook pra comer.', passou(E('casal'), 1) && 'Sumiu por dois dias preparando uma surpresa para a namorada. Diz que é melhor com código do que com palavras.',
+        E('casal').feito && (E('casal').escolha.jeito === 'falar' ? 'Acendeu o palco de rosa para a Thabata e, pela primeira vez, disse com palavras o que sente.' : 'Acendeu o palco de rosa para a Thabata: o jeito dele de dizer "eu te amo".')]],
+      ['Thabata', ['Namorada do Nicollas. Ama rosa e Hello Kitty.', passou(E('casal'), 0) && 'Achou que o Nicollas gostava mais de programar do que dela.',
+        E('casal').feito && (E('casal').escolha.aviso === 'contou' ? 'Recebeu a mensagem do Nicollas e correu para o palco.' : 'Foi até o palco desconfiada e ganhou a surpresa.') + ' Agora a árvore da praça pisca em rosa.']],
       ['Estela', ['Artesã do mercado. Emprestou o presépio esculpido pelo avô dela.', passou(p, 1) && 'Fechou a loja por um ano quando ficou viúva. O grupo de jovens a ajudou a reabrir.']],
       ['Clara', ['A mensageira da vila.', passou(k, 0) && 'Perdeu a bolsa de cartinhas na tempestade e pensou em parar de trabalhar.', passou(k, 2) && 'Achou uma carta do filho do Bento no meio das cartinhas.']],
       ['Bento', ['O guardião rabugento do labirinto.', passou(k, 2) && 'Brigou com o filho, Rafael, há seis anos.', k.feito && 'Construiu o labirinto para o filho. Vai passar o Natal com ele e conhecer a neta.']],
@@ -1311,7 +1444,8 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
     }
   }
 
-  estadoJuan = E('campo').feito ? 'corre' : 'banco';
+  estadoRuan = E('campo').feito ? 'corre' : 'banco';
+  casalJunto = E('casal').feito; rosa.visible = casalJunto; posicionarCasal();
   atualizarMenu();
   return {
     get extras() { return nevascoAmigo ? [nevasco] : []; },
@@ -1320,7 +1454,7 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
       salvarCapitulo(); tickHistoria(dt); tickEnfeites(); tickCampo(dt); tickPersonagens(dt); tickEventos(dt, t, protegido); tickConversa(dt); verConquistas();
     },
     anima(dt, t) {
-      fisicaBola(Math.min(dt, .05)); animarAmigos(dt, t);
+      fisicaBola(Math.min(dt, .05)); animarAmigos(dt, t); animarCasal(t);
       clima(dt); tickFogos(dt);
       if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) conqToast.classList.remove('on'); }
       for (const p of PECAS) if (p.estado === 'mundo') { p.obj.rotation.y = t * .8; p.obj.position.y = .15 + Math.sin(t * 2 + p.slot[0]) * .08; }
@@ -1344,7 +1478,8 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
       eventoHud.hidden = true; fimEl.hidden = true; cartaBox.hidden = true;
       nevascoAmigo = cap >= 5; if (nevascoAmigo) nevascoNoPalco(); lumiViva.visible = false;
       itemObj?.removeFromParent(); itemObj = null; itemDe = null; seguida = null;
-      estadoJuan = E('campo').feito ? 'corre' : 'banco'; voltaJuan = 0; posicionarAmigos(); if (estadoJuan === 'corre') juan.root.position.set(VOLTA[0].x, 0, VOLTA[0].z); bolaNoMeio();
+      casalJunto = E('casal').feito; rosa.visible = casalJunto; posicionarCasal(); for (const o of itensObjs) o.removeFromParent(); itensObjs.length = 0; itensDe = null;
+      estadoRuan = E('campo').feito ? 'corre' : 'banco'; voltaRuan = 0; posicionarAmigos(); if (estadoRuan === 'corre') ruan.root.position.set(VOLTA[0].x, 0, VOLTA[0].z); bolaNoMeio();
     },
     derrotou(e) {
       const u = e.userData;
