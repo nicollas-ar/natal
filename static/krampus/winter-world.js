@@ -131,7 +131,7 @@ function snowField(random) {
       varying float strength;
       void main(){
         float id=position.z, fall=mix(.95,2.1,id);
-        vec3 p=vec3(position.x*44.,mod(position.y*29.-clock*fall,29.),id*44.);
+        vec3 p=vec3(position.x*44.,mod(position.y*29.-clock*fall,29.)+max(0.,eye.y-1.65),id*44.);
         p.x+=.31*clock+.34*sin(p.y*.45+id*36.);
         p.xz=mod(p.xz-eye.xz+22.,44.)-22.+eye.xz;
         vec4 mv=modelViewMatrix*vec4(p,1.);
@@ -164,13 +164,15 @@ export async function winterSky(scene) {
   const [night,curtain]=await Promise.all([loadSkyMap('ceu-invernal.webp'),loadSkyMap('cortina-boreal.webp')]);
   const random=randomStream(1291), sky=skyDome(night), lights=northernLights(curtain), starField=stars(random), snow=snowField(random), smoke=chimneySmoke();
   const horizon=new T.Group();
+  // Montanhas do horizonte: acompanham o jogador (ficam sempre na linha do horizonte, além do mundo aberto).
   horizon.add(mountainRing(122,9,30,52,[0x586c91,0x7387a5,0xb8c6d5]),
-    mountainRing(94,3,21,125,[0x344d68,0x4d6981,0x90a9bd]),forestLine(random));
-  const apron=new T.Mesh(new T.PlaneGeometry(290,290),new T.MeshLambertMaterial({color:0x859fb7}));
-  apron.rotation.x=-Math.PI/2;apron.position.y=-.12;horizon.add(apron);
+    mountainRing(94,3,21,125,[0x344d68,0x4d6981,0x90a9bd]));
+  horizon.scale.set(1.7,1.25,1.7);
+  const apron=new T.Mesh(new T.PlaneGeometry(900,900),new T.MeshLambertMaterial({color:0x859fb7}));
+  apron.rotation.x=-Math.PI/2;apron.position.y=-3;scene.add(apron);
   scene.add(sky,lights,starField,horizon,snow,smoke);
   return {
-    objects:[sky,lights,starField,horizon,snow,smoke],
+    objects:[sky,lights,starField,horizon,snow,smoke,apron],
     configure(count,height,ratio){
       snow.geometry.setDrawRange(0,Math.min(count,1550));
       snow.material.uniforms.pixelHeight.value=height;smoke.material.uniforms.height.value=height;
@@ -178,6 +180,7 @@ export async function winterSky(scene) {
     },
     update(time,eye){
       sky.position.copy(eye);starField.position.copy(eye);lights.position.copy(eye);
+      horizon.position.set(eye.x,Math.max(0,eye.y-1.65)*.6,eye.z);
       lights.material.uniforms.clock.value=time;smoke.material.uniforms.clock.value=time;
       snow.material.uniforms.clock.value=time;snow.material.uniforms.eye.value.copy(eye);
     }

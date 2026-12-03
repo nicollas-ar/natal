@@ -3,7 +3,7 @@
 // mesma forma, menos polígonos e peças fundidas por parte do corpo (poucas chamadas de desenho no celular).
 import * as T from './vendor/three-0.160.0.min.js';
 import {mergeParts} from './geometry.js';
-import {criarFigurante} from './figurantes.js?v=20261203m';
+import {criarFigurante} from './figurantes.js?v=20261203r';
 
 const SPHERE = new T.SphereGeometry(1, 18, 12);
 const LOW_SPHERE = new T.SphereGeometry(1, 12, 8);

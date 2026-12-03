@@ -57,8 +57,8 @@ export function renderSettings(renderer,camera,sun,weather,mobile) {
     nextShadow=t+(profile.shadow===2048?.075:.12);
     // Quantizing the shadow camera keeps edges steady while the player moves.
     const step=56/profile.shadow;
-    const x=Math.round(eye.x/step)*step, z=Math.round(eye.z/step)*step;
-    sun.target.position.set(x,0,z);sun.position.set(x-18,35,z-17);
+    const x=Math.round(eye.x/step)*step, z=Math.round(eye.z/step)*step, y=Math.max(-1,Math.round((eye.y-1.7)*2)/2);
+    sun.target.position.set(x,y,z);sun.position.set(x-18,35+y,z-17);
     sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;
   }
   apply();
@@ -133,9 +133,9 @@ export function magicParticles(scene) {
   };
 }
 
-export function collisionGrid(obstacles,walls) {
+export function collisionGrid(obstacles,walls,limit=45) {
   const span=8, cells=new Map(), empty={circles:[],rects:[]};
-  const key=(i,j)=>i+64*j;
+  const key=(i,j)=>i+1000*j;
   function add(object,w,d,type) {
     // All actor radii fit in this margin, so each query looks in exactly one cell.
     const x=object.x,z=object.z,pad=2;
@@ -150,7 +150,7 @@ export function collisionGrid(obstacles,walls) {
   function lookup(x,z){return cells.get(key(Math.floor(x/span),Math.floor(z/span)))||empty;}
   return {
     safe(x,z,r){
-      if(Math.abs(x)>=45-r||Math.abs(z)>=45-r)return false;
+      if(Math.abs(x)>=limit-r||Math.abs(z)>=limit-r)return false;
       const {circles,rects}=lookup(x,z);
       for(const o of circles)if((o.x-x)**2+(o.z-z)**2<(o.r+r)**2)return false;
       for(const w of rects)if(Math.abs(w.x-x)<w.w/2+r&&Math.abs(w.z-z)<w.d/2+r)return false;

@@ -442,7 +442,7 @@ export function krampusRenderer(scene, capacity) {
       if (!frustum.intersectsSphere(bound)) continue;
       const type = u.kind?.id || (u.flying ? 'flying' : u.fast ? 'fast' : 'normal'), batches = forVariant(type);
       const sway = u.stride || 0;
-      root.position.set(p.x, .045, p.z); root.rotation.set(0, e.rotation.y, 0);
+      root.position.set(p.x, (u.chao ?? 0) + .045, p.z); root.rotation.set(0, e.rotation.y, 0);
       const footprint = size * (u.flying ? 1.16 : 1.42);
       root.scale.set(footprint, 1, footprint * .77); root.updateMatrix();
       contact.setMatrixAt(contact.count++, root.matrix);

@@ -36,7 +36,7 @@ a lista com busca e opção de remover, e gera PDF (`/admin/pdf?ordem=nome|paroq
 combo de pontos, perguntas bônus a cada 3 etapas e uma "grande tempestade" (chefão) a cada 4. No fim, a criança pode receber
 uma de 10 cartinhas de São Nicolau (`static/js/cartinha.js`).
 
-## Jogo bônus: Papai Noel vs. Krampus (3D)
+## Jogo bônus: Papai Noel vs. Krampus (3D) · RPG de mundo aberto
 Trazido do repositório `nicollas-ar/pe-a`. Fica em `/krampus` (HTML em `jogos/krampus.html`, arquivos em `static/krampus/`,
 three.js 0.160 com licença MIT em `static/krampus/vendor/`). O ranking dele usa a tabela `natal3d_ranking` neste mesmo banco.
 O botão "Caçar o Krampus" fica na última página do livro.
@@ -51,7 +51,60 @@ O botão "Caçar o Krampus" fica na última página do livro.
   rosto, gorros e chapéus. O mesmo arquivo tem o presépio (Maria, José e a manjedoura), o trenó com Papai Noel e renas e o saco do ladrão.
 - **Vila**: casas com telhado de duas águas coberto de neve, chaminé, porta com guirlanda e janelas iluminadas; postes vitorianos; presentes com laço;
   gaiolas de gelo cristalinas; enfeites dos chefões (armadura de rocha, cristais, véu de aurora e capa real).
-- Os módulos do jogo são importados com `?v=...` em `jogos/krampus.html`: ao mudar um deles, troque a versão (os arquivos estáticos ficam um ano em cache).
+- Os módulos do jogo são importados com `?v=...` (hoje `20261203r`) em `jogos/krampus.html` e entre os próprios módulos: ao mudar um deles, troque a versão em todos os lugares (os arquivos estáticos ficam um ano em cache).
+
+### RPG de mundo aberto: Terras do Limão
+A vila original continua no centro, igualzinha (história, ondas, minigames). Em volta dela agora existe um mundo aberto
+de cerca de 300 × 300 m, com relevo, cinco regiões e um sistema de RPG completo. O progresso do RPG fica salvo neste
+navegador (`localStorage`, chave `natal3d-rpg-v1`) e continua de uma partida para a outra; o ranking não mudou.
+
+**Arquivos novos** (em `static/krampus/`):
+- `mundo.js`: terreno com relevo (`altura(x, z)` é usada pelo jogo inteiro), regiões, estradas com postes, florestas e rochas
+  instanciadas em blocos (somem quando a neblina já as esconde), lago congelado, portais da vila e todas as construções novas,
+  nós de coleta, baús, altares de luz, fogueiras e o Covil. Mapa do mundo desenhado a partir do próprio terreno.
+- `criaturas.js`: modelos novos (lobo de gelo, Lobo Alfa, boneco de neve bravo, duende travesso, yeti, golem de gelo,
+  Golem Ancestral e ovelha), com pernas, braços e cauda animados e desenho instanciado.
+- `rpg-dados.js`: atributos, talentos, itens, equipamentos, receitas, inimigos, acampamentos, personagens, falas e missões.
+- `rpg.js`: a lógica (nível, combate, IA, chefes, projéteis, saque, missões, viagem, salvar). `rpg-ui.js`: as telas.
+
+**Regiões** (saída pelos 4 portões da vila):
+- Norte, **Bosque dos Pinheiros Sussurrantes** (nível 2–7): Cabana do Lenhador, Árvore Ancestral, Clareira do Uivo.
+- Sul, **Campos de Belém** (3–7): Largo do Viajante (logo depois do portão sul), Acampamento dos Pastores, curral, moinho e Gruta de Belém.
+- Leste, **Lago Espelhado** (6–11): Vila dos Pescadores, píer, buracos de pesca no gelo (que escorrega) e Toca do Yeti.
+- Oeste, **Montes Gelados** (9–15): Observatório do Pico, Mina de Cristal, Circo de Pedra e três faróis de cristal.
+- Noroeste, **Covil do Krampus** (18–20): muralha de rochas e um portão que só abre com os 3 selos.
+Cada região tem neblina e cor própria. O nível dos inimigos cresce do portão da vila até a borda do mapa.
+
+**Personagem**: experiência e nível (até 25), 3 pontos de atributo por nível (Magia, Vigor, Agilidade e Fé) e 1 ponto de talento.
+Três ramos de talentos (Gelo, Luz e Fé), cada um terminando num **Especial** (Nevasca, Chuva de estrelas ou Coro de anjos).
+**Esquiva** com invencibilidade curta. Energia máxima, dano, crítico, defesa, velocidade e regeneração vêm dos atributos e do equipamento.
+
+**Equipamento e mochila**: 5 espaços (cabeça, pescoço, mãos, pés e amuleto), raridades de Comum a Lendário, 6 lendários únicos.
+Os inimigos soltam moedas, materiais e equipamentos (os itens voam até você). 30 espaços na mochila.
+Comidas e itens: chocolate quente, biscoito de gengibre, peixe assado, panetone da Vó, chá de erva-doce e vela abençoada.
+
+**Largo do Viajante** (zona segura): **Vó Neve** (cozinha), **Seu Bartô** (carroça: compra, vende e equipamentos que mudam a cada
+10 min), **Íris** (mural de caçadas, sempre com 3 caçadas novas), oficina (equipamentos, chave de gelo, vela) e o altar da vila.
+
+**Coleta e baús**: troncos (madeira), arbustos (frutinhas), erva-doce, cristais, pedra estelar e farinha do moinho, que voltam a
+crescer depois de alguns minutos. 20 baús (os congelados pedem uma Chave de gelo). Pescaria no gelo (minigame) com 3 tipos de peixe.
+
+**Altares de luz**: acenda para viajar entre eles pelo mapa (com inimigos atrás de você não dá). Ao desmaiar, você renasce no
+último altar aceso e deixa 10% das moedas (ou encerra a partida e vai para o ranking, como antes). Fogueiras curam e são seguras.
+
+**Missões novas (17)**, com falas e escolhas, das quais 4 levam a chefes com padrões de ataque, sinais no chão e reforços:
+- Íris: *Além da vila* (acender os altares). Vó Neve: *A receita da Vó* e *Chocolate para o grupo*.
+- Seu Joaquim: *Lenha para a Missa do Galo*, *Uivos na mata*, *O Lobo Alfa Prateado*.
+- Dona Cida: *Pescaria de Natal*, *Bonecos bagunceiros*, *O Yeti do Lago*.
+- Pastor Davi: *As ovelhas perdidas* (as ovelhas seguem você até o curral), *Os duendes ladrões*, *A luz da gruta*.
+- Frei Tomás: *Os Selos do Inverno*, *Cristais para o telescópio*, *Seguindo a estrela* (3 faróis em 3 minutos), *O Golem Ancestral* e
+  *O Krampus Ancião*, a luta final no Covil, que termina com o convite da peça (data e hora de `PECA`, no `app.py`).
+Os três guardiões (Alfa, Yeti e Golem) dão os selos que abrem o Covil. Também há bênçãos, títulos e um bestiário.
+
+**Controles novos**: PC: Shift esquiva, R Especial, 1–4 comidas, F interage, Tab/I diário, M mapa, J missões, K talentos.
+Celular: ★ Especial, » esquiva, ☕ comer, 🎒 diário e o botão verde de interação.
+O **diário do aventureiro** tem as abas Personagem, Talentos, Mochila, Missões, Mapa (com névoa do que ainda não foi visitado)
+e Bestiário. Para testar, `/krampus?dev=1` expõe `__k` no console (teleporte, RPG etc.).
 
 ### Danilo e o grupo de jovens
 O personagem Danilo vem do repositório `nicollas-ar/danilo` (avatar 3D), adaptado em `static/krampus/danilo.js`

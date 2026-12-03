@@ -5,7 +5,7 @@
 
 import {criarRuan, criarHenrique, criarNicollas, criarThabata, criarMaria, criarManuela, criarRonaldo, criarDenis, criarBola} from './amigos.js?v=20261202d';
 import {mergeParts} from './geometry.js';
-import {criarFigurante, FIGURANTES, criarPresepio, criarTreno, criarRena, criarSaco} from './figurantes.js?v=20261203m';
+import {criarFigurante, FIGURANTES, criarPresepio, criarTreno, criarRena, criarSaco} from './figurantes.js?v=20261203r';
 
 export function criarAventuras(c) {
   const {T, scene, cam, mesh, shape, glow, glowTex, particles, sound, notice, earn, spot, V3, jogo,
@@ -273,8 +273,10 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   function clima(dt) {
     escuro += (escuroAlvo - escuro) * Math.min(1, dt * .8);
     neve += (neveAlvo - neve) * Math.min(1, dt * 1.2);
-    scene.fog.density = fogBase + escuro * .016 + neve * .032;
-    scene.fog.color.copy(corBase).lerp(corEscura, escuro * .85);
+    const amb = c.ambiente?.();   // clima da região do mundo aberto (bosque fechado, lago limpo, covil roxo...)
+    scene.fog.density = Math.max(.006, fogBase + (amb?.d || 0) + escuro * .016 + neve * .032);
+    scene.fog.color.copy(corBase); if (amb) scene.fog.color.lerp(amb.cor, amb.k * .9);
+    scene.fog.color.lerp(corEscura, escuro * .85);
     sun.intensity = sunBase * (1 - escuro * .55);
     for (const k of ceus) k.m.color.copy(k.c).multiplyScalar(1 - escuro * .62);
     if (hemi) hemi.intensity = hemiBase * (1 - escuro * .4);
@@ -694,7 +696,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
       eventoHud.hidden = !txt; eventoHud.textContent = txt + ' · ' + Math.ceil(evento.t) + 's';
       return;
     }
-    if (protegido || rei || mini || !tut.feito || jogo.wave < 1) return;
+    if (protegido || rei || mini || !tut.feito || jogo.wave < 1 || c.foraDaVila?.()) return;
     proxEvento -= dt;
     if (proxEvento > 0) return;
     const ids = Object.keys(EVENTOS).filter(id => id !== ultimoEvento);
@@ -1315,7 +1317,7 @@ body:not(.playing) :is(#miniHud,#acaoBtn),body.cinema :is(#miniHud,#acaoBtn){vis
   // sino da capela: acalma a vila (energia de volta e Krampus atordoados)
   function tocarSino() {
     sinoEspera = 60; sinoBalanço = 2.4; earn(50); conquistar('sino');
-    jogo.life = Math.min(100, jogo.life + 40);
+    jogo.life = Math.min(jogo.vidaMax ?? 100, jogo.life + 40);
     for (const e of jogo.enemies) if (distXZ(e.position, CAP.x, CAP.z) < 22) e.userData.stun = Math.max(e.userData.stun, 4);
     [196, 247, 294, 196].forEach((f, i) => setTimeout(() => sound(f, 1.2), i * 420));
     notice('O sino da Capela de São José tocou! +40 de energia e os Krampus ficaram tontos');
@@ -2059,7 +2061,9 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
       : 'Q solta a Aurora (afasta os Krampus perto) e E usa o Cristal (congela). Guarde para quando estiver cercado.', botao: true},
     {txt: () => jogo.questIndex === 0 ? 'Sua missão aparece no painel. Siga o losango dourado até o Danilo, chegue perto e toque em "Conversar".'
       : 'Sua missão aparece no painel. Losango dourado = missão; losango azul = alguém quer conversar com você.', botaoSe: () => jogo.questIndex > 0},
-    {txt: () => 'A praça iluminada (o círculo dourado no chão) é segura: os Krampus não entram. Fora dela, eles atacam em ondas, com um tempo de calmaria entre elas. Bom jogo!', botao: true},
+    {txt: () => 'A praça iluminada (o círculo dourado no chão) é segura: os Krampus não entram. Fora dela, eles atacam em ondas, com um tempo de calmaria entre elas.', botao: true},
+    {txt: m => m ? 'Além da vila existe um mundo aberto: cinco regiões, missões, chefes, saques e níveis. Toque em 🎒 para abrir o diário, ★ para o Especial e » para esquivar. Comece pelo portão sul!'
+      : 'Além da vila existe um mundo aberto: cinco regiões, missões, chefes, saques e níveis. F interage, Shift esquiva, R usa o Especial e Tab abre o diário. Comece pelo portão sul. Bom jogo!', botao: true},
   ];
   const tutEl = document.createElement('div'); tutEl.id = 'tutorial'; tutEl.hidden = true;
   tutEl.innerHTML = '<small></small><p></p><div class="barra"><i></i></div><div class="bts"><button type="button" class="ok">Entendi</button><button type="button" class="pula">Pular tutorial</button></div>';

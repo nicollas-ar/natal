@@ -6,7 +6,7 @@ import * as T from './vendor/three-0.160.0.min.js';
 import {mergeParts} from './geometry.js';
 
 const TAU = Math.PI * 2, UP = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1);
-const G = {
+export const G = {
   sphere: new T.SphereGeometry(1, 13, 9), low: new T.SphereGeometry(1, 7, 5),
   cap: new T.SphereGeometry(1, 14, 7, 0, TAU, 0, Math.PI * .56),
   dome: new T.SphereGeometry(1, 14, 6, 0, TAU, 0, Math.PI / 2),
@@ -16,7 +16,7 @@ const G = {
 const col = hex => (hex?.isColor ? hex.clone() : new T.Color(hex));
 const o3 = new T.Object3D();
 
-function kit() {
+export function kit() {
   const parts = [];
   function add(g, color, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
     o3.position.set(x, y, z); o3.rotation.set(rx, ry, rz); o3.scale.set(sx, sy, sz); o3.updateMatrix();
@@ -58,7 +58,7 @@ function cylinder(r1, r2) {
 }
 
 // Oclusão "assada": pés mais escuros que a cabeça e partes de baixo mais escuras que as de cima.
-function shade(geo, top) {
+export function shade(geo, top) {
   const p = geo.attributes.position, n = geo.attributes.normal, c = geo.attributes.color;
   for (let i = 0; i < p.count; i++) {
     const h = Math.min(1, Math.max(0, p.getY(i) / top)), k = (.74 + .26 * h) * (.86 + .14 * (n.getY(i) * .5 + .5));
