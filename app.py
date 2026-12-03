@@ -287,7 +287,7 @@ def _buscar_top(limite):
 PECA = {
     "titulo": "Peça de Natal",
     "grupo": "Grupo de Teatro Luz do Limão",
-    "data": date(2026, 12, 6),
+    "data": date(2026, 12, 5),
     "hora": (18, 30),
     "duracao_min": 90,
     "local": "Paróquia Santo Antônio do Limão",
