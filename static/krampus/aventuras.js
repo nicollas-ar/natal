@@ -5,6 +5,7 @@
 
 import {criarRuan, criarHenrique, criarNicollas, criarThabata, criarMaria, criarManuela, criarRonaldo, criarDenis, criarBola} from './amigos.js?v=20261202d';
 import {mergeParts} from './geometry.js';
+import {criarFigurante, FIGURANTES, criarPresepio, criarTreno, criarRena, criarSaco} from './figurantes.js?v=20261203m';
 
 export function criarAventuras(c) {
   const {T, scene, cam, mesh, shape, glow, glowTex, particles, sound, notice, earn, spot, V3, jogo,
@@ -223,29 +224,6 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
 
   // ------------------------------------------------------------------ peças do presépio
   const PELE = 0xe3b48f, MADEIRA = 0x8a5a36;
-  function figura(manto, veu, cajado) {
-    const g = new T.Group();
-    mesh(shape(T.ConeGeometry, .34, 1.05, 12), manto, 0, .52, 0, g);
-    mesh(shape(T.SphereGeometry, .17, 12, 9), PELE, 0, 1.14, 0, g);
-    mesh(shape(T.ConeGeometry, .22, .4, 12), veu, 0, 1.24, -.03, g).scale.set(1, 1, .9);
-    for (const s of [-1, 1]) mesh(shape(T.SphereGeometry, .025, 6, 4), 0x2b2320, s * .06, 1.16, .155, g);
-    if (cajado) {
-      mesh(shape(T.CylinderGeometry, .025, .025, 1.5, 6), MADEIRA, .34, .75, .08, g);
-      mesh(shape(T.TorusGeometry, .09, .022, 6, 12, Math.PI), MADEIRA, .25, 1.5, .08, g);
-    } else {
-      mesh(shape(T.SphereGeometry, .07, 8, 6), PELE, -.06, .78, .27, g); mesh(shape(T.SphereGeometry, .07, 8, 6), PELE, .06, .8, .27, g);
-    }
-    return g;
-  }
-  function manjedoura() {
-    const g = new T.Group();
-    for (const s of [-1, 1]) for (const t of [-1, 1]) { const p = mesh(shape(T.BoxGeometry, .07, .55, .07), MADEIRA, s * .36, .26, t * .17, g); p.rotation.z = s * .25; }
-    mesh(shape(T.BoxGeometry, .82, .26, .46), 0x9a6a42, 0, .5, 0, g);
-    mesh(shape(T.BoxGeometry, .76, .08, .4), 0xe0c165, 0, .65, 0, g);
-    mesh(shape(T.SphereGeometry, .15, 10, 8), 0xf5f1e6, -.04, .72, 0, g).scale.set(1.55, .7, 1);
-    mesh(shape(T.SphereGeometry, .085, 10, 8), PELE, .2, .76, 0, g);
-    return g;
-  }
   const formaEstrela = new T.Shape();
   for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? .2 : .45; i ? formaEstrela.lineTo(Math.cos(a) * r, Math.sin(a) * r) : formaEstrela.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
   const geoEstrela = new T.ExtrudeGeometry(formaEstrela, {depth: .1, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 1});
@@ -259,9 +237,9 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   const feixeMat = new T.MeshBasicMaterial({color: 0xffd877, transparent: true, opacity: .3, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide});
   const PECAS = [
     {id: 'estrela', nome: 'Estrela de Belém', obj: estrelaMesh(1), slot: [0, 3.05, -.75], esc: .9},
-    {id: 'manjedoura', nome: 'Manjedoura', obj: manjedoura(), slot: [0, .32, -.45], esc: 1},
-    {id: 'maria', nome: 'Maria', obj: figura(0x3f6fc4, 0xeaf0ff, false), slot: [-.85, .32, -.5], esc: .95},
-    {id: 'jose', nome: 'José', obj: figura(0x8a5a3a, 0x6b4a33, true), slot: [.85, .32, -.5], esc: 1},
+    {id: 'manjedoura', nome: 'Manjedoura', obj: criarPresepio('manjedoura'), slot: [0, .32, -.45], esc: 1},
+    {id: 'maria', nome: 'Maria', obj: criarPresepio('maria'), slot: [-.85, .32, -.5], esc: .95},
+    {id: 'jose', nome: 'José', obj: criarPresepio('jose'), slot: [.85, .32, -.5], esc: 1},
   ];
   for (const p of PECAS) {
     p.feixe = new T.Mesh(feixeGeo, feixeMat); p.feixe.position.y = 9.5; p.feixe.visible = false; scene.add(p.feixe);
@@ -359,19 +337,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   const NEV_PALCO = palcoMundo(4.4, 0, 2.6);
   function nevascoNoPalco() { nevasco.position.set(NEV_PALCO.x, 0, NEV_PALCO.z); nevasco.rotation.y = Math.atan2(fS.x, fS.z) - .5; }
   // Uma cópia da Lumi que pode andar pela vila nas cenas (a original fica parada na praça).
-  const lumiViva = new T.Group(); scene.add(lumiViva); lumiViva.visible = false;
-  {
-    const g = lumiViva, cor = 0x40b890;
-    mesh(shape(T.CylinderGeometry, .25, .4, .9, 10), cor, 0, .55, 0, g); mesh(shape(T.SphereGeometry, .23, 12, 8), 0xf1c7a0, 0, 1.15, 0, g);
-    mesh(shape(T.ConeGeometry, .31, .5, 10), cor, 0, 1.52, 0, g); mesh(shape(T.SphereGeometry, .06, 8, 6), 0xffe07a, 0, 1.8, 0, g);
-    for (const s of [-1, 1]) {
-      mesh(shape(T.SphereGeometry, .034, 7, 5), 0x312d38, s * .087, 1.17, .208, g);
-      const braco = mesh(shape(T.CapsuleGeometry, .076, .22, 2, 8), cor, s * .304, .71, .02, g); braco.rotation.z = s * .24;
-      mesh(shape(T.SphereGeometry, .086, 8, 6), 0xe5c397, s * .34, .54, .04, g);
-      mesh(shape(T.ConeGeometry, .05, .2, 6), 0xf1c7a0, s * .25, 1.2, 0, g).rotation.z = -s * 1.2;
-    }
-    mesh(shape(T.TorusGeometry, .21, .056, 6, 12), 0xe5cb98, 0, .945, 0, g).rotation.x = Math.PI / 2;
-  }
+  const lumiViva = criarFigurante(FIGURANTES.lumi); scene.add(lumiViva); lumiViva.visible = false;
   const LUMI_PALCO = palcoMundo(-4.3, 0, 2.6);
   function lumiEm(x, z, olharX, olharZ) { lumiViva.position.set(x, 0, z); lumiViva.rotation.y = Math.atan2(olharX - x, olharZ - z); lumiViva.visible = true; }
   const sem = () => [];
@@ -651,8 +617,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
       inicio(ev) {
         const l = lugarPerto(11, 16); if (!l) { ev.t = 0; return; }
         ev.k = novoKrampus(l.x, l.z, {fast: true, hp: 4, extra: {foge: true, vel: 1.45, ladrao: true}});
-        ev.saco = new T.Group(); mesh(shape(T.SphereGeometry, .42, 10, 8), 0x9a7448, 0, 0, 0, ev.saco).scale.set(1, 1.15, 1);
-        mesh(shape(T.ConeGeometry, .18, .3, 8), 0x7c5a36, 0, .5, 0, ev.saco); glow(ev.saco, 0, .2, 0, 0xffd36e, 1.4); scene.add(ev.saco);
+        ev.saco = criarSaco(); glow(ev.saco, 0, .2, 0, 0xffd36e, 1.4); scene.add(ev.saco);
         ev.objs = [ev.saco]; notice('Um Krampus roubou um saco de presentes! Pegue o ladrão!'); sound(400, .4);
       },
       tick(ev) {
@@ -695,26 +660,16 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     },
   };
   function treno() {
-    const g = new T.Group();
-    mesh(shape(T.BoxGeometry, 1.1, .55, 1.9), 0xb3243a, 0, .45, 0, g);
-    mesh(shape(T.BoxGeometry, 1.15, .7, .25), 0xb3243a, 0, .7, -.85, g);
-    for (const s of [-1, 1]) mesh(shape(T.BoxGeometry, .08, .08, 2.3), 0xf1c87e, s * .5, .08, .1, g);
-    mesh(shape(T.SphereGeometry, .38, 12, 9), 0xc8223a, 0, 1.05, -.2, g);
-    mesh(shape(T.SphereGeometry, .2, 10, 8), 0xf1c7a0, 0, 1.55, -.15, g);
-    mesh(shape(T.SphereGeometry, .19, 10, 8), 0xffffff, 0, 1.43, -.02, g).scale.set(1, .9, .7);
-    mesh(shape(T.ConeGeometry, .22, .4, 10), 0xc8223a, 0, 1.82, -.18, g);
-    mesh(shape(T.BoxGeometry, .7, .5, .6), 0x6b8f3a, 0, .85, .55, g);
-    for (let i = 0; i < 2; i++) {
-      const z = 2.6 + i * 1.6;
-      for (const s of [-1, 1]) {
-        const r = new T.Group(); r.position.set(s * .45, .4, z); g.add(r);
-        mesh(shape(T.BoxGeometry, .38, .4, .95), 0x8a5a36, 0, .45, 0, r);
-        mesh(shape(T.BoxGeometry, .24, .28, .36), 0x8a5a36, 0, .82, .55, r);
-        const nariz = mesh(shape(T.SphereGeometry, .07, 8, 6), i === 1 && s === 1 ? 0xff3344 : 0x2a1a14, 0, .8, .76, r);
-        if (i === 1 && s === 1) glow(r, 0, .8, .78, 0xff3344, .9);
-        for (const t of [-1, 1]) mesh(shape(T.CylinderGeometry, .02, .03, .35, 5), 0xd8c49a, t * .09, 1.1, .45, r).rotation.z = t * .5;
-        for (const t of [-1, 1]) for (const u of [-1, 1]) mesh(shape(T.CylinderGeometry, .045, .04, .4, 6), 0x6e4628, t * .12, .05, u * .32, r);
-      }
+    const g = criarTreno();
+    for (let i = 0; i < 2; i++) for (const sx of [-1, 1]) {
+      const rudolph = i === 1 && sx === 1, r = criarRena(rudolph ? 0xff3344 : 0x2a1a14);
+      r.position.set(sx * .45, .1, 2.0 + i * 1.7); g.add(r);
+      if (rudolph) glow(r, 0, 1.02, .84, 0xff3344, .9);
+    }
+    for (const sx of [-1, 1]) {   // rédeas
+      const pts = [new T.Vector3(sx * .35, .95, .6), new T.Vector3(sx * .4, .9, 1.6), new T.Vector3(sx * .45, .92, 3.4)];
+      const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 10, .015, 4, false), new T.MeshStandardMaterial({color: 0x6e1525}));
+      g.add(m);
     }
     for (let i = 0; i < 6; i++) glow(g, rnd(-.4, .4), rnd(0, .6), -1.2 - i * .7, 0xfff1c9, 1.4 - i * .18);
     return g;

@@ -41,6 +41,18 @@ Trazido do repositório `nicollas-ar/pe-a`. Fica em `/krampus` (HTML em `jogos/k
 three.js 0.160 com licença MIT em `static/krampus/vendor/`). O ranking dele usa a tabela `natal3d_ranking` neste mesmo banco.
 O botão "Caçar o Krampus" fica na última página do livro.
 
+### Modelagem 3D
+- **Krampus** (`static/krampus/krampus-models.js`): demônio-bode com pelo desgrenhado, chifres anelados, orelhas compridas, presas e língua,
+  pernas de bode com cascos fendidos, cauda, correntes e sinos na cintura, cesto de vime nas costas e vara de bétula. Cada variante
+  (normal, veloz, voador e os chefões) tem paleta e acessórios próprios; o Rei usa coroa e cetro. Há um modelo simplificado para longe.
+  Tudo é desenhado com InstancedMesh (poucas chamadas de desenho mesmo com muitos Krampus).
+- **Varinha**: cabo torneado com filete dourado em espiral, azevinho e garras que seguram o cristal (a cor do cristal vem da loja).
+- **Moradores e jovens** (`static/krampus/figurantes.js`): Lumi (elfo), Estela, Bento, Clara, o mercador e os 5 jovens, com roupa de inverno,
+  rosto, gorros e chapéus. O mesmo arquivo tem o presépio (Maria, José e a manjedoura), o trenó com Papai Noel e renas e o saco do ladrão.
+- **Vila**: casas com telhado de duas águas coberto de neve, chaminé, porta com guirlanda e janelas iluminadas; postes vitorianos; presentes com laço;
+  gaiolas de gelo cristalinas; enfeites dos chefões (armadura de rocha, cristais, véu de aurora e capa real).
+- Os módulos do jogo são importados com `?v=...` em `jogos/krampus.html`: ao mudar um deles, troque a versão (os arquivos estáticos ficam um ano em cache).
+
 ### Danilo e o grupo de jovens
 O personagem Danilo vem do repositório `nicollas-ar/danilo` (avatar 3D), adaptado em `static/krampus/danilo.js`
 (mesma forma, menos polígonos). No jogo, ele é o líder do grupo de jovens: os Krampus prenderam 5 jovens em gaiolas

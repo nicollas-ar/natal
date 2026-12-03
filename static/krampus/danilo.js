@@ -3,6 +3,7 @@
 // mesma forma, menos polígonos e peças fundidas por parte do corpo (poucas chamadas de desenho no celular).
 import * as T from './vendor/three-0.160.0.min.js';
 import {mergeParts} from './geometry.js';
+import {criarFigurante} from './figurantes.js?v=20261203m';
 
 const SPHERE = new T.SphereGeometry(1, 18, 12);
 const LOW_SPHERE = new T.SphereGeometry(1, 12, 8);
@@ -237,61 +238,62 @@ export function criarDanilo(escala = .58) {
   return {root, head, arms, animar, altura: 3.2 * escala};
 }
 
-// Jovem do grupo: forma simples e simpática no estilo do jogo, em uma só malha.
+// Jovem do grupo: roupa de inverno (casaco com barra de pelo, gorro com pompom e cachecol), no estilo dos moradores.
 export function criarJovem({cor, pele, cabelo, longo = false, calca = 0x2f3d55}) {
-  const {mesh, ell, limb} = builder();
-  const root = new T.Group();
-  const body = new T.Group();
-  root.add(body);
-  for (const s of [-1, 1]) {
-    limb(body, calca, [s * .1, .72, 0], [s * .11, .1, 0], .085, .075);
-    ell(body, 0x22272e, s * .11, .06, .05, .085, .06, .14, LOW_SPHERE);
-    limb(body, cor, [s * .22, 1.12, 0], [s * .3, .74, .04], .07, .06);
-    ell(body, pele, s * .31, .69, .05, .06, .07, .06, LOW_SPHERE);
-  }
-  limb(body, cor, [0, .7, 0], [0, 1.18, 0], .2, .24);
-  ell(body, cor, 0, 1.17, 0, .25, .1, .2);
-  ell(body, cor, 0, .74, 0, .2, .08, .16);
-  ell(body, 0xffffff, 0, .98, .2, .07, .05, .02, LOW_SPHERE);
-  ell(body, pele, 0, 1.43, 0, .2, .22, .19);
-  ell(body, cabelo, 0, 1.52, -.03, .215, .17, .21);
-  if (longo) ell(body, cabelo, 0, 1.33, -.1, .2, .26, .13);
-  for (const s of [-1, 1]) {
-    ell(body, 0x1b1714, s * .075, 1.44, .17, .028, .034, .02, LOW_SPHERE);
-    ell(body, 0xe48f88, s * .12, 1.37, .16, .035, .02, .01, LOW_SPHERE);
-  }
-  mesh(new T.TorusGeometry(.05, .012, 6, 12, Math.PI), 0x6b2f2a, body, 0, 1.36, .18).rotation.z = Math.PI;
-  bake(body);
-  root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-  return root;
+  const escuro = new T.Color(cor).multiplyScalar(.72).getHex();
+  return criarFigurante({
+    casaco: cor, barra: 0xf4f1ea, calca, bota: 0x3a2c26, pele, cabelo, penteado: longo ? 'longo' : 'curto',
+    chapeu: 'gorro', chapeuCor: escuro, chapeuBarra: 0xf4f1ea, cachecol: [0xf4f1ea, escuro], luvas: escuro, escala: .9,
+  });
 }
 
-// Gaiola de gelo com feixe de luz para ser vista de longe.
+// Gaiola de gelo: base de gelo sextavada com blocos quebrados, barras cristalinas tortas, coroa de pontas de gelo
+// e um feixe de luz para ser vista de longe.
 export function criarGaiola() {
   const g = new T.Group();
-  const gelo = new T.MeshStandardMaterial({color: 0xbfe8ff, roughness: .25, metalness: .1, transparent: true, opacity: .72, emissive: 0x3b7ea8, emissiveIntensity: .35});
-  const barra = new T.CylinderGeometry(.045, .055, 2.0, 6);
-  for (let i = 0; i < 10; i++) {
-    const a = i / 10 * Math.PI * 2;
-    const b = new T.Mesh(barra, gelo);
-    b.position.set(Math.cos(a) * .62, 1.0, Math.sin(a) * .62);
-    b.rotation.z = Math.sin(i * 1.7) * .05;
-    g.add(b);
+  const gelo = new T.MeshStandardMaterial({color: 0xbfe8ff, roughness: .2, metalness: .1, transparent: true, opacity: .62, emissive: 0x3b7ea8, emissiveIntensity: .4});
+  const geloFirme = new T.MeshStandardMaterial({color: 0xd9f3ff, roughness: .3, metalness: .05, emissive: 0x2f6f9a, emissiveIntensity: .3, flatShading: true});
+  const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => {
+    const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz); g.add(m); return m;
+  };
+  const hex = new T.CylinderGeometry(1, 1, 1, 6), lasca = new T.OctahedronGeometry(1, 0), ponta = new T.ConeGeometry(1, 1, 5);
+  add(hex, geloFirme, 0, .1, 0, .86, .2, .86, 0, .26, 0);
+  add(hex, geloFirme, 0, .22, 0, .76, .08, .76, 0, .26, 0);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 9; i++) {   // blocos de gelo em volta da base
+    const a = i / 9 * Math.PI * 2 + rnd() * .3, r = .85 + rnd() * .15;
+    add(lasca, geloFirme, Math.cos(a) * r, .12, Math.sin(a) * r, .16 + rnd() * .1, .22 + rnd() * .2, .14 + rnd() * .1, rnd(), rnd() * 3, rnd() * .6);
   }
-  for (const y of [.06, 2.0]) {
-    const anel = new T.Mesh(new T.CylinderGeometry(.74, .78, .12, 18), gelo);
-    anel.position.y = y;
-    g.add(anel);
+  const barra = new T.CylinderGeometry(.05, .065, 1, 6);
+  for (let i = 0; i < 9; i++) {   // barras cristalinas, cada uma levemente torta
+    const a = i / 9 * Math.PI * 2, x = Math.cos(a) * .64, z = Math.sin(a) * .64;
+    const b = add(barra, gelo, x, 1.13, z, 1, 1.86, 1, Math.sin(i * 2.1) * .05, a, Math.cos(i * 1.7) * .05);
+    add(ponta, geloFirme, x * 1.04, .55 + (i % 3) * .35, z * 1.04, .035, .14, .035, 0, 0, Math.PI);
+    b.castShadow = true;
   }
-  const ponta = new T.Mesh(new T.ConeGeometry(.5, .55, 6), gelo);
-  ponta.position.y = 2.33;
-  g.add(ponta);
+  for (const y of [.3, 2.05]) add(new T.TorusGeometry(.66, .07, 6, 18), geloFirme, 0, y, 0, 1, 1, 1, Math.PI / 2, 0, 0);
+  add(hex, geloFirme, 0, 2.12, 0, .74, .1, .74, 0, .26, 0);
+  for (let i = 0; i < 7; i++) {   // coroa de pontas de gelo
+    const a = i / 7 * Math.PI * 2, x = Math.cos(a) * .55, z = Math.sin(a) * .55;
+    add(ponta, gelo, x, 2.36 + (i % 2) * .08, z, .09, .42 + (i % 2) * .16, .09, Math.sin(a) * .25, 0, -Math.cos(a) * .25);
+  }
+  add(lasca, geloFirme, 0, 2.55, 0, .2, .42, .2, 0, .4, 0);
+  for (let i = 0; i < 12; i++) {   // pingentes por baixo do teto
+    const a = i / 12 * Math.PI * 2;
+    add(ponta, gelo, Math.cos(a) * .58, 1.95, Math.sin(a) * .58, .03, .16 + (i % 3) * .07, .03, Math.PI, 0, 0);
+  }
   const feixe = new T.Mesh(new T.CylinderGeometry(.12, .3, 16, 10, 1, true), new T.MeshBasicMaterial({
     color: 0x9fe3ff, transparent: true, opacity: .28, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
   }));
   feixe.position.y = 9.5;
   g.add(feixe);
   g.userData.feixe = feixe;
-  g.traverse(o => { if (o.isMesh && o !== feixe) o.castShadow = true; });
+  // Funde as peças por material (duas malhas em vez de dezenas: menos chamadas de desenho no celular).
+  for (const mat of [gelo, geloFirme]) {
+    const pecas = g.children.filter(o => o.isMesh && o.material === mat);
+    const parts = pecas.map(o => { o.updateMatrix(); return {geometry: o.geometry, matrix: o.matrix.clone(), color: new T.Color(0xffffff)}; });
+    pecas.forEach(o => g.remove(o));
+    const m = new T.Mesh(mergeParts(parts), mat); m.castShadow = true; g.add(m);
+  }
   return g;
 }
