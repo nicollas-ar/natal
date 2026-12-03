@@ -39,9 +39,9 @@ function builder() {
     const curve = new T.CatmullRomCurve3(pts.map(v => new T.Vector3(...v)));
     return mesh(new T.TubeGeometry(curve, Math.max(10, pts.length * 4), r, 6, false), hex, p);
   }
-  function limb(p, hex, a, b, r1, r2) {
+  function limb(p, hex, a, b, r1, r2, aberto) {
     const av = new T.Vector3(...a), bv = new T.Vector3(...b), d = bv.clone().sub(av);
-    const o = mesh(new T.CylinderGeometry(r2, r1, d.length(), 12, 1), hex, p);
+    const o = mesh(new T.CylinderGeometry(r2, r1, d.length(), aberto ? 18 : 12, 1, !!aberto), hex, p, 0, 0, 0, aberto ? T.DoubleSide : undefined);
     o.position.copy(av.add(bv).multiplyScalar(.5));
     o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
     return o;
@@ -94,6 +94,20 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
     ell(model, cfg.punho, 0, 2.5, -.2, .2, .17, .09);                     // forro verde do capuz
     ell(model, SHIRT, 0, 2.47, -.27, .21, .2, .07);
     for (const s of [-1, 1]) tube(model, cfg.punho, [[s * .06, 2.38, .17], [s * .07, 2.2, .24], [s * .075, 2.05, .26]], .009);   // cordões
+  } else if (cfg.camisa === 'alva') {
+    // alva de padre: gola alta, costuras dos ombros, saia comprida até os pés e cíngulo dourado na cintura
+    mesh(new T.CylinderGeometry(.168, .19, .15, 24, 1, true), SHIRT, model, 0, 2.43, .005, T.DoubleSide);
+    const borda = mesh(new T.TorusGeometry(.168, .009, 6, 26), SHIRT2, model, 0, 2.505, .005); borda.rotation.x = Math.PI / 2;
+    for (const s of [-1, 1]) tube(model, SHIRT2, [[s * .13, 2.41, .13], [s * .26, 2.33, .2], [s * .38, 2.18, .2], [s * .45, 2.0, .12]], .006);
+    rings(model, SHIRT, [[.13, .525, .435], [.16, .53, .44], [.55, .5, .41], [.95, .47, .37], [1.25, .44 * W, .33 * B], [1.5, .41 * W, .29 * B]], 30, T.DoubleSide);
+    const cinto = [];
+    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; cinto.push(new T.Vector3(Math.sin(a) * .432 * W, 1.47 + Math.sin(a * 2) * .004, Math.cos(a) * .315 * B)); }
+    mesh(new T.TubeGeometry(new T.CatmullRomCurve3(cinto, true), 60, .021, 6, true), cfg.cingulo, model);
+    ell(model, cfg.cingulo, -.27 * W, 1.465, .24 * B, .036, .03, .028, LOW);                 // nó do cíngulo
+    for (const a of [-.55, -.2, .2, .55, 2.2, -2.2]) {                                         // pregas da saia
+      const pt = (y, r) => [Math.sin(a) * r[0], y, Math.cos(a) * r[1]];
+      tube(model, SHIRT2, [pt(1.4, [.42 * W, .31 * B]), pt(.95, [.475, .375]), pt(.5, [.505, .415]), pt(.15, [.535, .445])], .008);
+    }
   } else {
     for (const s of [-1, 1]) { const g = mesh(new T.BoxGeometry(.22, .09, .03), SHIRT, model, s * .11, 2.405, .14); g.rotation.set(-.6, s * .3, s * .5); }
     mesh(new T.BoxGeometry(.07, .26, .02), SHIRT2, model, 0, 2.29, .2);
@@ -147,6 +161,22 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
     const k = 1 + G * .1;
     ell(a, SHIRT, 0, -.02, 0, .18 * k, .18 * k, .19 * k);
     limb(a, SHIRT, [0, .015, 0], [s * .11, -.34, 0], .19 * k, .155 * k);
+    if (cfg.camisa === 'alva') {
+      // manga larga da alva, com galão prateado perto do punho; o antebraço dobra no cotovelo (mãos juntas)
+      const fa = new T.Group(); fa.position.set(s * .11, -.33, 0); a.add(fa);
+      ell(fa, SHIRT, 0, 0, 0, .158 * k, .158 * k, .158 * k);
+      const ini = [0, .02, 0], fim = [s * .025, -.56, .02], r0 = .158 * k, r1 = .25;
+      const em = t => ini.map((v, i) => v + (fim[i] - v) * t), raio = t => r0 + (r1 - r0) * t + .006;
+      limb(fa, SHIRT, ini, fim, r0, r1, true);
+      for (const [t0, t1] of [[.82, .9], [.68, .71]]) limb(fa, cfg.galao, em(t0), em(t1), raio(t0), raio(t1), true);
+      limb(fa, SHIRT2, em(.985), em(1), raio(.985), raio(1), true);
+      limb(fa, cfg.punho || 0xf6f5f0, [s * .02, -.48, .025], [s * .02, -.6, .025], .086, .086);
+      ell(fa, SKIN, s * .02, -.69, .026, .086, .132, .064);
+      for (let j = 0; j < 4; j++) ell(fa, SKIN, s * .02 + (j - 1.5) * .036, -.765 - (1 - Math.abs(j - 1.5) / 2) * .018, .03, .022, .065, .026, LOW);
+      ell(fa, SKIN, -s * .052, -.67, .065, .029, .067, .032, LOW).rotation.z = -s * .4;
+      arms.push({a, s, fa});
+      continue;
+    }
     if (longa) {
       limb(a, SHIRT, [s * .11, -.32, 0], [s * .13, -.9, .025], .15 * k, .11 * k);
       limb(a, cfg.punho || 0xf4d9d6, [s * .13, -.86, .025], [s * .13, -.93, .025], .112 * k, .112 * k);
@@ -254,6 +284,20 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
       ell(head, i % 4 ? HAIR : HAIR2, x, y, z, r, r * 1.1, r, LOW);
     }
     for (let i = 0; i < 12; i++) ell(head, HAIR, -.22 + i * .04, .27 + rand() * .04, .2 + rand() * .03, .055, .065, .045, LOW);
+  } else if (cfg.cabelo === 'entradas') {
+    // Padre Aldo: curto e penteado para trás, testa alta com entradas dos lados e as têmporas mais claras
+    const capa = (x, z) => .23 + .19 * Math.sqrt(Math.max(0, 1 - (x / .297) ** 2 - ((z + .09) / .245) ** 2));
+    ell(head, HAIR, 0, .23, -.09, .297, .19, .245);
+    ell(head, HAIR, 0, .07, -.17, .286, .23, .15);
+    ell(head, HAIR, 0, .305, .02, .15, .075, .155);                 // frente, entre as entradas
+    for (const s of [-1, 1]) {
+      ell(head, HAIR2, s * .272, .12, -.07, .04, .1, .15);
+      ell(head, HAIR2, s * .283, .03, .01, .02, .06, .03, LOW);
+    }
+    for (let i = 0; i < 16; i++) {                     // fios penteados para trás, quase rentes ao couro
+      const x = (rand() - .5) * .38, z = -.26 + rand() * .2;
+      ell(head, i % 3 ? HAIR : HAIR2, x, capa(x, z) - .014, z, .026, .015, .075, LOW).rotation.x = .2;
+    }
   } else if (cfg.cabelo === 'liso') {
     // Ruan: curto e liso, volume em cima jogado para o lado, laterais mais curtas
     ell(head, HAIR, 0, .23, -.04, .295, .19, .255);
@@ -291,7 +335,7 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
     pl.position.set(0, y, .3 + G * .05); model.add(pl);
   }
   if (estampa) { estampa.logo.position.set(-.2, 2.12, .262); estampa.desenho.position.set(.05, 1.68, .292); model.add(estampa.logo, estampa.desenho); }
-  for (const {a} of arms) bake(a);
+  for (const {a, fa} of arms) { bake(a); if (fa) bake(fa); }
   for (const {l} of legs) bake(l);
 
   // poses: normal, acena, preocupado, comemora, torce, correr, chutar, embaixadinha, sentado
@@ -306,11 +350,19 @@ function criarRapaz(cfg, escala = cfg.escala || .58) {
       soco: [[.3, -1.45 * Math.max(0, Math.sin(t * 9))], [.3, -1.45 * Math.max(0, Math.sin(t * 9 + Math.PI))], .05],
       guarda: [[.45, -1.1], [.45, -1.25], .12],
       digita: [[.35, -.95 + .06 * Math.sin(t * 14)], [.35, -.95 + .06 * Math.sin(t * 14 + 1.7)], .3],
+      // só para quem tem cotovelo (Padre Aldo): o 4º item dobra os antebraços
+      reza: [[.02, -.12], [.02, -.12], .05, [[-.5, -.72], [-.5, -.72]]],
+      abencoa: [[.12, -.8 + .16 * Math.sin(t * 2.2)], [.02, -.12], -.02, [[-1.8, .05 + .25 * Math.sin(t * 1.1)], [-.5, -.72]]],
     }[pose] || [[.13, 0], [.13, 0], 0];
-    arms.forEach(({a, s}, i) => {
+    arms.forEach(({a, s, fa}, i) => {
       const [z, x] = alvo[i ? 1 : 0];
       a.rotation.z += (s * (z + Math.sin(t * 1.3) * .014) - a.rotation.z) * .2;
       a.rotation.x += (x + Math.sin(t * .9 + s) * .018 - a.rotation.x) * .2;
+      if (fa) {
+        const [ex, ez] = alvo[3]?.[i ? 1 : 0] || [0, 0];
+        fa.rotation.x += (ex - fa.rotation.x) * .2;
+        fa.rotation.z += (s * ez - fa.rotation.z) * .2;
+      }
     });
     legs.forEach(({l, s}) => {
       let x = 0;
@@ -391,6 +443,18 @@ export function criarThabata() {
     oculos: {cor: 0xd8b77a, fino: true},
     cores: {SKIN: 0xe6bd98, WARM: 0xd9a888, LIP: 0xc9787a, HAIR: 0x141110, HAIR2: 0x221b18, BEARD: 0x141110,
       SHIRT: 0x1b2447, SHIRT2: 0x151c38, PANTS: 0x2a2f3a, SHOE: 0xf1f1f1, SOLE: 0xcfcfcf},
+  });
+}
+
+// Padre Aldo, pároco da Paróquia Santo Antônio do Limão, modelado a partir da foto: alva branca de gola alta,
+// mangas largas com galão prateado perto do punho, cíngulo dourado, cabelo escuro curto com entradas,
+// sobrancelhas grossas, rosto sem barba e as mãos juntas na frente do corpo.
+export function criarPadreAldo() {
+  return criarRapaz({
+    gordo: .15, escala: .6, camisa: 'alva', cabelo: 'entradas', barba: false, sobrancelha: .025, seed: 63,
+    cingulo: 0xd4a93f, galao: 0xaeb3b9,
+    cores: {SKIN: 0xc28b6b, WARM: 0xa9735a, LIP: 0xa0645c, HAIR: 0x1d1916, HAIR2: 0x3b3531, BEARD: 0x1d1916,
+      SHIRT: 0xf3efe5, SHIRT2: 0xe0dacb, PANTS: 0x22242a, SHOE: 0x15161a, SOLE: 0x2a2b30},
   });
 }
 

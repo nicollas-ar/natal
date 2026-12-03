@@ -3,11 +3,11 @@
 // projéteis inimigos, esquiva, especial, viagem rápida e renascer no altar.
 // O progresso fica salvo neste navegador (natal3d-rpg-v1) e continua de uma partida para a outra.
 import * as T from './vendor/three-0.160.0.min.js';
-import {altura, regiaoEm, nivelEm, REGIOES, LUGARES, ALTARES, COVIL, CURRAL, VILA, LIMITE, GELO, noLago, FAROIS} from './mundo.js?v=20261203r';
-import {criaturasRenderer} from './criaturas.js?v=20261203r';
-import {criarFigurante} from './figurantes.js?v=20261203r';
-import * as D from './rpg-dados.js?v=20261203r';
-import {criarUI} from './rpg-ui.js?v=20261203r';
+import {altura, regiaoEm, nivelEm, REGIOES, LUGARES, ALTARES, COVIL, CURRAL, VILA, LIMITE, GELO, noLago, FAROIS} from './mundo.js?v=20261203s';
+import {criaturasRenderer} from './criaturas.js?v=20261203s';
+import {criarFigurante} from './figurantes.js?v=20261203s';
+import * as D from './rpg-dados.js?v=20261203s';
+import {criarUI} from './rpg-ui.js?v=20261203s';
 
 const CHAVE = 'natal3d-rpg-v1';
 const rnd = (a, b) => a + Math.random() * (b - a);

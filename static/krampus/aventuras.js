@@ -3,9 +3,9 @@
 // enfeites escondidos, conquistas e conversas dos jovens.
 // O jogo principal (jogos/krampus.html) passa em `c` tudo o que este módulo precisa.
 
-import {criarRuan, criarHenrique, criarNicollas, criarThabata, criarMaria, criarManuela, criarRonaldo, criarDenis, criarBola} from './amigos.js?v=20261202d';
+import {criarRuan, criarHenrique, criarNicollas, criarThabata, criarMaria, criarManuela, criarRonaldo, criarDenis, criarPadreAldo, criarBola} from './amigos.js?v=20261203s';
 import {mergeParts} from './geometry.js';
-import {criarFigurante, FIGURANTES, criarPresepio, criarTreno, criarRena, criarSaco} from './figurantes.js?v=20261203r';
+import {criarFigurante, FIGURANTES, criarPresepio, criarTreno, criarRena, criarSaco} from './figurantes.js?v=20261203s';
 
 export function criarAventuras(c) {
   const {T, scene, cam, mesh, shape, glow, glowTex, particles, sound, notice, earn, spot, V3, jogo,
@@ -101,6 +101,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     {id: 'estilista', nome: 'Olho de estilista', desc: 'Ganhe 3 estrelas na prova de figurinos do Denis.'},
     {id: 'patinador', nome: 'Patins de ouro', desc: 'Pegue os 8 flocos do desafio do lago congelado.'},
     {id: 'sino', nome: 'Toque de Natal', desc: 'Toque o sino da Capela de São José.'},
+    {id: 'bencao', nome: 'Abençoado', desc: 'Receba a bênção do Padre Aldo.'},
     {id: 'historias', nome: 'Bom de conversa', desc: 'Complete as histórias de todos os personagens.'},
   ];
   let toastTimer = 0;
@@ -179,7 +180,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   }
   if (!S) { S = {x: -8, z: 3}; const l = Math.hypot(8, 3); fS = {x: 8 / l, z: -3 / l}; }
   const lS = {x: fS.z, z: -fS.x};
-  const palco = new T.Group(); palco.position.set(S.x, 0, S.z); palco.rotation.y = Math.atan2(fS.x, fS.z); scene.add(palco);
+  const palco = new T.Group(); palco.name = 'palco'; palco.position.set(S.x, 0, S.z); palco.rotation.y = Math.atan2(fS.x, fS.z); scene.add(palco);
   const caixa = (w, h, d, cor, x, y, z, p = palco) => mesh(shape(T.BoxGeometry, w, h, d), cor, x, y, z, p);
   caixa(5.6, .32, 3.2, 0x7a5236, 0, .16, 0);
   caixa(5.7, .06, .12, 0xd9b36c, 0, .33, 1.56);
@@ -1185,6 +1186,60 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
   }
   posicionarRD();
 
+  // --- Padre Aldo ----------------------------------------------------------------------
+  // O pároco da Paróquia Santo Antônio do Limão fica na Capela de São José, diante do altar, de mãos juntas
+  // (como na foto). Ao lado dele fica a coroa do Advento: as velas voltam e acendem na história "As velas do Advento".
+  const aldo = criarPadreAldo(); aldo.root.name = 'padre-aldo'; scene.add(aldo.root);
+  let ALDO_P, ALDO_ANG, bencaoT = 0, bencaoEspera = 0;
+  const coroa = new T.Group(), velasCoroa = new T.Group(), chamasCoroa = new T.Group();
+  if (capela) {
+    const pz = capela.userData.porta;
+    ALDO_P = {x: CAP.x, z: CAP.z - pz * 3.4}; ALDO_ANG = pz > 0 ? 0 : Math.PI;
+    coroa.position.set(CAP.x - 1.5, 0, CAP.z - pz * 3.55);
+  } else {
+    const p = spot(-8.5, 8.5, 1.2); ALDO_P = {x: p.x, z: p.z}; ALDO_ANG = Math.atan2(-p.x, -p.z);
+    coroa.position.set(p.x + 1.3, 0, p.z);
+  }
+  {
+    coroa.name = 'coroa-advento'; scene.add(coroa); coroa.add(velasCoroa, chamasCoroa);
+    mesh(shape(T.CylinderGeometry, .05, .08, .9, 10), 0x6b4a33, 0, .45, 0, coroa);
+    mesh(shape(T.CylinderGeometry, .4, .4, .05, 20), 0x5a3c2a, 0, .92, 0, coroa);
+    const ramo = mesh(shape(T.TorusGeometry, .3, .075, 8, 26), 0x2f6b3a, 0, 1.0, 0, coroa); ramo.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + .2; mesh(shape(T.SphereGeometry, .035, 6, 5), i % 3 ? 0x24552f : 0xc0262e, Math.cos(a) * .3, 1.06, Math.sin(a) * .3, coroa); }
+    for (const k of [-1, 1]) mesh(shape(T.BoxGeometry, .1, .06, .025), 0x6a2a8a, k * .055, 1.02, .385, coroa).rotation.z = k * .35;   // laço roxo
+    mesh(shape(T.SphereGeometry, .025, 6, 5), 0x6a2a8a, 0, 1.02, .39, coroa);
+    const corVela = [0x7d4bc2, 0x7d4bc2, 0xf08cc0, 0x7d4bc2];
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + Math.PI / 4, x = Math.cos(a) * .3, z = Math.sin(a) * .3;
+      mesh(shape(T.CylinderGeometry, .045, .045, .3, 10), corVela[i], x, 1.17, z, velasCoroa);
+      const ch = mesh(shape(T.ConeGeometry, .022, .07, 8), 0xffd36e, x, 1.36, z, chamasCoroa); ch.material = c.bossGlow(0xffb43a); ch.castShadow = false;
+      glow(chamasCoroa, x, 1.38, z, 0xffc46b, .55);
+    }
+  }
+  function atualizarCoroa() {
+    const s = E('aldo');
+    velasCoroa.visible = s.feito || s.etapa >= 2; chamasCoroa.visible = s.feito || s.etapa >= 3;
+  }
+  function posicionarAldo() { aldo.root.position.set(ALDO_P.x, 0, ALDO_P.z); aldo.root.rotation.y = ALDO_ANG; }
+  posicionarAldo();
+  const planoCoroa = () => { const p = coroa.position, pz = capela ? capela.userData.porta : 1; return {cam: V3(p.x - .45, 1.9, p.z + pz * 1.0), olhar: V3(p.x, 1.08, p.z)}; };
+  const BENCAOS = ['Padre Aldo: “Deus te abençoe e te guarde!”', 'Padre Aldo: “Vá em paz... e cuidado com os Krampus!”', 'Padre Aldo: “O Senhor esteja com você. Feliz Natal!”'];
+  function pedirBencao() {
+    bencaoEspera = 90; bencaoT = 2.6; earn(30); conquistar('bencao');
+    jogo.life = jogo.vidaMax ?? 100;
+    const p = aldo.root.position; particles.burst(V3(p.x, 1.7, p.z)); particles.ring(V3(cam.position.x, .3, cam.position.z));
+    [523, 659, 784].forEach((f, i) => setTimeout(() => sound(f, .3), i * 180));
+    notice(pick(BENCAOS) + ' Energia cheia! +30');
+  }
+  function animarAldo(dt, t) {
+    const passo = jogo.cena?.passo;
+    if (bencaoT > 0 && !jogo.cena) {
+      bencaoT -= dt; const p = aldo.root.position;
+      aldo.root.rotation.y = bencaoT > 0 ? Math.atan2(cam.position.x - p.x, cam.position.z - p.z) : ALDO_ANG;
+    }
+    aldo.animar(t, passo?.pa || (bencaoT > 0 ? 'abencoa' : 'reza'));
+  }
+
   // --- minigames -----------------------------------------------------------------------
   const miniHud = document.createElement('div'); miniHud.id = 'miniHud'; miniHud.hidden = true; document.body.appendChild(miniHud);
   const acaoBtn = document.createElement('button'); acaoBtn.id = 'acaoBtn'; acaoBtn.type = 'button'; acaoBtn.hidden = true; document.body.appendChild(acaoBtn);
@@ -1378,12 +1433,13 @@ body:not(.playing) :is(#miniHud,#acaoBtn),body.cinema :is(#miniHud,#acaoBtn){vis
     {pos: () => RG && {x: RG.x, z: RG.z - .5}, raio: 3.4, ok: () => !!RG && (E('ronaldo').feito || (E('ronaldo').etapa >= 3)), rotulo: () => `❄ Guerra de neve com o Ronaldo${recordes.duelos ? ` (${recordes.duelos} vitórias)` : ''}`, agir: iniciarDuelo},
     {pos: () => lago && {x: LG.x, z: LG.z + LRZ + 1.6}, raio: 2.8, ok: () => !!lago, rotulo: () => `⛸ Desafio do gelo${recordes.gelo ? ` (recorde ${recordes.gelo}s)` : ''}`, agir: iniciarGelo},
     {pos: () => portaCapela(), raio: 3, ok: () => !!capela, rotulo: () => sinoEspera > 0 ? `🔔 O sino descansa: ${Math.ceil(sinoEspera)}s` : '🔔 Tocar o sino da capela', agir: () => { if (sinoEspera <= 0) tocarSino(); }},
+    {pos: () => aldo.root.position, raio: 2.4, ok: () => E('aldo').feito, rotulo: () => bencaoEspera > 0 ? `🙏 Nova bênção em ${Math.ceil(bencaoEspera)}s` : '🙏 Pedir a bênção ao Padre Aldo', agir: () => { if (bencaoEspera <= 0) pedirBencao(); }},
     {pos: () => AT && {x: AT.x, z: AT.z}, raio: 3, ok: () => !!AT && E('denis').feito, rotulo: () => `👗 Desafio de moda${recordes.moda ? ` (melhor: ${'★'.repeat(recordes.moda)})` : ''}`,
       agir: () => { onde0 = cam.position.clone(); c.iniciarCena(cenaModa(false), () => {}); }},
   ];
   let acaoAtual = null;
   function tickAcoes(dt) {
-    sinoEspera = Math.max(0, sinoEspera - dt);
+    sinoEspera = Math.max(0, sinoEspera - dt); bencaoEspera = Math.max(0, bencaoEspera - dt);
     acaoAtual = null;
     if (!mini && jogo.active) {
       let melhor = 1e9;
@@ -1430,6 +1486,7 @@ body:not(.playing) :is(#miniHud,#acaoBtn),body.cinema :is(#miniHud,#acaoBtn){vis
   QUEM.ronaldo = {nome: 'Ronaldo', pos: () => ronaldo.root.position, alt: 2.25, plano: perto => planoAmigo(ronaldo, perto, 1.65)};
   QUEM.denis = {nome: 'Denis', pos: () => denis.root.position, alt: 2.2, plano: perto => planoAmigo(denis, perto, 1.65)};
   QUEM.thabata = {nome: 'Thabata', pos: () => thabata.root.position, alt: 2.0, plano: perto => planoAmigo(thabata, perto, 1.45)};
+  QUEM.aldo = {nome: 'Padre Aldo', pos: () => aldo.root.position, alt: 2.3, plano: perto => planoAmigo(aldo, perto, 1.78)};
   function posH() { henrique.root.position.set(LADO_H.x, 0, LADO_H.z); henrique.root.rotation.y = -Math.PI / 2; }
   let onde0 = cam.position.clone();
   // Nas conversas, o jovem dá um passo à frente do grupo (assim a câmera não fica atrás de ninguém).
@@ -1788,6 +1845,43 @@ body:not(.playing) :is(#miniHud,#acaoBtn),body.cinema :is(#miniHud,#acaoBtn){vis
         ]}),
       ]},
     ]},
+    {id: 'aldo', titulo: 'As velas do Advento', libera: jovensJuntos, premio: 800, etapas: [
+      {com: 'aldo', obj: capela ? 'Converse com o Padre Aldo, na Capela de São José' : 'Converse com o Padre Aldo', cena: () => [
+        L('aldo', 'Seja bem-vindo! Eu sou o Padre Aldo, pároco da Paróquia Santo Antônio do Limão. Pode chegar: a porta da casa de Deus fica sempre aberta.'),
+        L('aldo', 'Estamos no Advento: são quatro semanas para preparar o coração para o Natal. A cada domingo, a gente acende uma vela da coroa.', {perto: true}),
+        {...planoCoroa(), quem: 'Padre Aldo', fala: 'Só que os Krampus entraram aqui de madrugada e levaram as quatro velas: três roxas e uma rosa. Espalharam tudo pela vila.'},
+        L('aldo', 'Coroa do Advento sem vela é como presépio sem o Menino Jesus. Você me ajuda a encontrar?', {perto: true}),
+      ]},
+      {tipo: 'itens', nome: 'vela do Advento', forma: 'vela', cores: [0x7d4bc2, 0x7d4bc2, 0xf08cc0, 0x7d4bc2], obj: 'Ache as 4 velas da coroa do Advento (3 roxas e 1 rosa)',
+        onde: () => [spot(-20, 18, .4), spot(18, 20, .4), spot(-12, -27, .4), spot(26, -10, .4)]},
+      {com: 'aldo', obj: 'Leve as velas para o Padre Aldo', cena: () => [
+        L('aldo', 'As quatro! Deus lhe pague. Agora cada uma volta para o seu lugar na coroa.', {acao: () => { velasCoroa.visible = true; sound(660, .2); }}),
+        {...planoCoroa(), quem: 'Padre Aldo', fala: 'A primeira é a vela da esperança, a segunda é a da paz e a última é a do amor.',
+          acao: () => { velasCoroa.visible = chamasCoroa.visible = true; [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => sound(f, .25), i * 260)); }},
+        L('aldo', 'E a terceira é rosa. Você sabe por quê?', {perto: true, escolhas: [
+          {texto: '“É o domingo da alegria: o Natal já está chegando!”', acao: () => { E('aldo').escolha.vela = 'gaudete'; },
+            passos: () => [L('aldo', 'Muito bem! É o domingo Gaudete, que quer dizer "alegrai-vos". No meio da espera, a Igreja já sorri, porque Jesus está perto.', {perto: true})]},
+          {texto: '“Porque acabou a vela roxa na loja?”', acao: () => { E('aldo').escolha.vela = 'chute'; },
+            passos: () => [L('aldo', 'Hahaha! Boa tentativa. É o domingo Gaudete, que quer dizer "alegrai-vos". No meio da espera, a Igreja já sorri, porque Jesus está perto.', {perto: true})]},
+        ]}),
+        L('aldo', 'Agora tenho um pedido: quero abençoar a peça e os jovens antes do Natal. Me encontra no palco, junto do Danilo?'),
+      ]},
+      {tipo: 'ir', obj: 'Encontre o Padre Aldo no palco da Peça de Natal', onde: () => ({x: S.x + fS.x * 2.4, z: S.z + fS.z * 2.4}), raio: 2.4, cena: () => {
+        const noPalco = palcoMundo(0, .32, .95), frente = Math.atan2(fS.x, fS.z), onde = capela ? 'na capela' : 'na praça';
+        const geral = vistaPalco(7.2, 3.1, 2.2, 1.7), rosto = {cam: palcoMundo(.5, 2.05, 2.8), olhar: palcoMundo(0, 1.9, .95)};
+        return [
+          {...geral, quem: 'Padre Aldo', fala: 'Graça e paz, minha gente! Danilo, chama a turma toda para perto do palco.', pa: 'acena', pose: 'normal',
+            acao: () => { aldo.root.position.copy(noPalco); aldo.root.rotation.y = frente; }},
+          {...planoD(1.55, 1.62, .32, 1.58), quem: 'Danilo', fala: 'Tá todo mundo aqui, padre! Os cinco jovens e o elenco inteiro.', pose: 'acena', pa: 'reza'},
+          {...rosto, quem: 'Padre Aldo', fala: 'Antes de qualquer ensaio, a gente reza. Essa peça não é só teatro: é anunciar que Deus se fez menino e veio morar com a gente.', pa: 'reza', pose: 'normal'},
+          {...rosto, quem: 'Padre Aldo', fala: 'Que o Senhor abençoe esta peça, estes jovens e toda a Paróquia Santo Antônio do Limão. Em nome do Pai, do Filho e do Espírito Santo.', pa: 'abencoa', pose: 'normal',
+            acao: () => { particles.burst(palcoMundo(0, 1.9, 2.2)); particles.ring(V3(D.x, .4, D.z)); [392, 523, 659, 784].forEach((f, i) => setTimeout(() => sound(f, .35), i * 300)); }},
+          {...geral, quem: 'Todos', fala: 'Amém!', pa: 'abencoa', pose: 'comemora', festa: true, acao: () => particles.ring(palcoMundo(0, .4, 0))},
+          {...rosto, quem: 'Padre Aldo', fala: (E('aldo').escolha.vela === 'gaudete' ? 'Alegrai-vos: o Natal está perto! ' : 'E agora você já sabe por que a vela é rosa! ') +
+            `Nos vemos na peça e, depois, na Missa de Natal. Quando quiser uma bênção, é só me procurar ${onde}.`, pa: 'acena'},
+        ];
+      }, fim: () => posicionarAldo()},
+    ]},
     {id: 'danilo', titulo: 'O peso de liderar', libera: depoisCap(3), premio: 600, etapas: [
       {com: 'danilo', obj: 'O Danilo quer conversar a sós', cena: () => [
         L('danilo', 'Posso te contar uma coisa que eu não contei pra ninguém?', {pose: 'normal'}),
@@ -1864,11 +1958,18 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
   falarBtn.onclick = conversar;
   addEventListener('keydown', e => { if (e.code === 'KeyC' && !e.repeat && !falarBtn.hidden && !jogo.cena) conversar(); });
 
-  function objetoItem(nome, cor = 0xffd36e) {
+  function objetoItem(nome, cor = 0xffd36e, forma) {
     const g = new T.Group();
-    const m = mesh(shape(T.TorusGeometry, .16, .045, 8, 18), cor, 0, 0, 0, g);
-    m.material = new T.MeshStandardMaterial({color: cor, emissive: cor, emissiveIntensity: .8, metalness: .6, roughness: .3});
-    mesh(shape(T.SphereGeometry, .07, 8, 6), 0x9fd8ff, 0, 0, 0, g); glow(g, 0, 0, 0, 0xffe7a0, 1.3);
+    if (forma === 'vela') {   // vela de cera, com a chama acesa
+      const v = mesh(shape(T.CylinderGeometry, .07, .07, .42, 12), cor, 0, 0, 0, g);
+      v.material = new T.MeshStandardMaterial({color: cor, emissive: cor, emissiveIntensity: .35, roughness: .5});
+      const ch = mesh(shape(T.ConeGeometry, .04, .12, 8), 0xffd36e, 0, .29, 0, g); ch.material = c.bossGlow(0xffb43a);
+      glow(g, 0, .3, 0, 0xffc46b, 1.2);
+    } else {
+      const m = mesh(shape(T.TorusGeometry, .16, .045, 8, 18), cor, 0, 0, 0, g);
+      m.material = new T.MeshStandardMaterial({color: cor, emissive: cor, emissiveIntensity: .8, metalness: .6, roughness: .3});
+      mesh(shape(T.SphereGeometry, .07, 8, 6), 0x9fd8ff, 0, 0, 0, g); glow(g, 0, 0, 0, 0xffe7a0, 1.3);
+    }
     const f = new T.Mesh(feixeGeo, feixeMat); f.scale.set(.45, .55, .45); f.position.y = 4.9; g.add(f); g.userData.nome = nome;
     return g;
   }
@@ -1889,7 +1990,7 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
         s.pegos = Array.isArray(s.pegos) ? s.pegos : [];
         let grupo = gruposItens.get(h.id);
         if (!grupo) {
-          grupo = et.onde().map((o, i) => { const g = objetoItem(et.nome, et.cor ?? 0x7ee787); g.position.set(o.x, .9, o.z); g.userData.i = i; g.visible = !s.pegos.includes(i); scene.add(g); return g; });
+          grupo = et.onde().map((o, i) => { const g = objetoItem(et.nome, et.cores?.[i] ?? et.cor ?? 0x7ee787, et.forma); g.position.set(o.x, .9, o.z); g.userData.i = i; g.visible = !s.pegos.includes(i); scene.add(g); return g; });
           gruposItens.set(h.id, grupo);
         }
         for (const g of grupo) {
@@ -1966,6 +2067,7 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
       out.push(L('thabata', 'A árvore da praça agora pisca em rosa. O Nicollas programou... e pendurou os enfeites comigo!', {pt: 'comemora', festa: true}));
       out.push(L('nicollas', cs.escolha.jeito === 'falar' ? 'Aprendi uma coisa hoje: tem coisa que não dá pra programar. Tem que falar.' : 'Tem gente que escreve carta. Eu escrevo código. Mas agora eu também falo.', {pn: 'acena', festa: true}));
     }
+    if (E('aldo').feito) out.push(L('aldo', 'Feliz Natal, minha gente! As velas acesas, a peça abençoada e o Limão inteiro em festa. Que o Menino Jesus nasça no coração de cada um!', {pa: 'abencoa', festa: true}));
     if (d.feito) out.push(L('danilo', d.escolha.inicio === 'divide' ? 'Ano que vem o grupo tem três líderes: eu, a Ana e o Pedro. Ninguém carrega tudo sozinho.' : 'E eu continuo líder. Errei, mas aprendi: o grupo é maior do que os meus erros.', {pose: 'acena', festa: true, perto: true}));
     onde0 = cam.position.clone();
     return out;
@@ -2011,6 +2113,9 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
         E('casal').feito && (E('casal').escolha.jeito === 'falar' ? 'Acendeu o palco de rosa para a Thabata e, pela primeira vez, disse com palavras o que sente.' : 'Acendeu o palco de rosa para a Thabata: o jeito dele de dizer "eu te amo".')]],
       ['Thabata', ['Namorada do Nicollas. Ama rosa e Hello Kitty.', passou(E('casal'), 0) && 'Achou que o Nicollas gostava mais de programar do que dela.',
         E('casal').feito && (E('casal').escolha.aviso === 'contou' ? 'Recebeu a mensagem do Nicollas e correu para o palco.' : 'Foi até o palco desconfiada e ganhou a surpresa.') + ' Agora a árvore da praça pisca em rosa.']],
+      ['Padre Aldo', ['Pároco da Paróquia Santo Antônio do Limão. Fica na Capela de São José, diante do altar.', passou(E('aldo'), 0) && 'Os Krampus levaram as quatro velas da coroa do Advento.',
+        passou(E('aldo'), 2) && (E('aldo').escolha.vela === 'gaudete' ? 'Você sabia por que a terceira vela é rosa: é o domingo da alegria (Gaudete).' : 'Você chutou que a vela rosa era falta de vela roxa. Ele riu e explicou o domingo da alegria (Gaudete).'),
+        E('aldo').feito && 'Abençoou a peça e o grupo de jovens no palco. Agora dá a bênção a quem passa por ele.']],
       ['Estela', ['Artesã do mercado. Emprestou o presépio esculpido pelo avô dela.', passou(p, 1) && 'Fechou a loja por um ano quando ficou viúva. O grupo de jovens a ajudou a reabrir.']],
       ['Clara', ['A mensageira da vila.', passou(k, 0) && 'Perdeu a bolsa de cartinhas na tempestade e pensou em parar de trabalhar.', passou(k, 2) && 'Achou uma carta do filho do Bento no meio das cartinhas.']],
       ['Bento', ['O guardião rabugento do labirinto.', passou(k, 2) && 'Brigou com o filho, Rafael, há seis anos.', k.feito && 'Construiu o labirinto para o filho. Vai passar o Natal com ele e conhecer a neta.']],
@@ -2151,6 +2256,7 @@ body:not(.playing) #tutorial,body.cinema #tutorial{visibility:hidden}
   estadoRuan = E('campo').feito ? 'corre' : 'banco';
   casalJunto = E('casal').feito; rosa.visible = casalJunto; posicionarCasal();
   rosasCantinho.visible = E('manuela').feito || E('manuela').etapa > 2; velas.visible = E('manuela').feito;
+  atualizarCoroa();
   atualizarMenu();
   return {
     get extras() { return nevascoAmigo ? [nevasco] : []; },
@@ -2164,7 +2270,7 @@ body:not(.playing) #tutorial,body.cinema #tutorial{visibility:hidden}
       salvarCapitulo(); tickHistoria(dt); tickEnfeites(); tickCampo(dt); tickTrilha(); tickMini(dt, t); tickAcoes(dt); tickPersonagens(dt); tickTut(dt); tickZona(); tickEventos(dt, t, protegido); tickConversa(dt); verConquistas();
     },
     anima(dt, t) {
-      fisicaBola(Math.min(dt, .05)); animarAmigos(dt, t); animarCasal(t); animarMM(t); animarNovos(dt, t);
+      fisicaBola(Math.min(dt, .05)); animarAmigos(dt, t); animarCasal(t); animarMM(t); animarNovos(dt, t); animarAldo(dt, t);
       clima(dt); tickFogos(dt);
       if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) conqToast.classList.remove('on'); }
       for (const p of PECAS) if (p.estado === 'mundo') { p.obj.rotation.y = t * .8; p.obj.position.y = .15 + Math.sin(t * 2 + p.slot[0]) * .08; }
@@ -2188,7 +2294,7 @@ body:not(.playing) #tutorial,body.cinema #tutorial{visibility:hidden}
       eventoHud.hidden = true; fimEl.hidden = true; cartaBox.hidden = true;
       nevascoAmigo = cap >= 5; if (nevascoAmigo) nevascoNoPalco(); lumiViva.visible = false;
       for (const it of itensSoltos.values()) it.obj.removeFromParent(); itensSoltos.clear(); seguida = null;
-      if (mini) terminarMini(false, ''); posicionarRD();
+      if (mini) terminarMini(false, ''); posicionarRD(); posicionarAldo(); atualizarCoroa(); bencaoT = bencaoEspera = 0;
       tut.ultimaPos = null; if (!tut.feito) { tut.passo = -1; proximoTut(); } else tutEl.hidden = true; sinoEspera = 0; velGelo.x = velGelo.z = 0;
       casalJunto = E('casal').feito; rosa.visible = casalJunto; posicionarCasal(); posicionarMM(); for (const b of trilha) b.removeFromParent(); trilha = []; for (const g of gruposItens.values()) for (const o of g) o.removeFromParent(); gruposItens.clear();
       rosasCantinho.visible = E('manuela').feito || E('manuela').etapa > 2; velas.visible = E('manuela').feito;

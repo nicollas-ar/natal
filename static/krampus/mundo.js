@@ -3,7 +3,7 @@
 // A vila original (|x|,|z| ≤ 52) continua plana e intacta; tudo o que é novo fica em volta dela.
 // `altura(x, z)` é a altura do chão onde se pisa: o jogo inteiro usa essa função (jogador, Krampus, magia).
 import * as T from './vendor/three-0.160.0.min.js';
-import {randomStream} from './winter-world.js?v=20261203r';
+import {randomStream} from './winter-world.js?v=20261203s';
 import {mergeParts} from './geometry.js';
 
 const TAU = Math.PI * 2;

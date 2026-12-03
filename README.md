@@ -51,7 +51,7 @@ O botão "Caçar o Krampus" fica na última página do livro.
   rosto, gorros e chapéus. O mesmo arquivo tem o presépio (Maria, José e a manjedoura), o trenó com Papai Noel e renas e o saco do ladrão.
 - **Vila**: casas com telhado de duas águas coberto de neve, chaminé, porta com guirlanda e janelas iluminadas; postes vitorianos; presentes com laço;
   gaiolas de gelo cristalinas; enfeites dos chefões (armadura de rocha, cristais, véu de aurora e capa real).
-- Os módulos do jogo são importados com `?v=...` (hoje `20261203r`) em `jogos/krampus.html` e entre os próprios módulos: ao mudar um deles, troque a versão em todos os lugares (os arquivos estáticos ficam um ano em cache).
+- Os módulos do jogo são importados com `?v=...` (hoje `20261203s`) em `jogos/krampus.html` e entre os próprios módulos: ao mudar um deles, troque a versão em todos os lugares (os arquivos estáticos ficam um ano em cache).
 
 ### RPG de mundo aberto: Terras do Limão
 A vila original continua no centro, igualzinha (história, ondas, minigames). Em volta dela agora existe um mundo aberto
@@ -143,6 +143,14 @@ Na história **A caixinha de balas**, um Krampus leva a caixinha do dinheiro e d
 A **Manuela**, devota de Nossa Senhora de Fátima, cuida do cantinho de oração ao lado do palco. Em **As rosas de Fátima**, você acha
 5 rosas brancas, convence o Danilo de que ela não é "pequena demais" e ela puxa a Ave-Maria com o grupo.
 
+### Padre Aldo
+O **Padre Aldo**, pároco da Paróquia Santo Antônio do Limão, foi modelado a partir de uma foto (`criarPadreAldo`, em `static/krampus/amigos.js`):
+alva branca de gola alta, mangas largas com galão prateado, cíngulo dourado, cabelo escuro curto com entradas e as mãos juntas.
+Ele fica na **Capela de São José**, diante do altar, ao lado de uma coroa do Advento (se a capela não couber no mapa, fica perto da praça).
+Na história **As velas do Advento**, os Krampus levam as 4 velas da coroa (3 roxas e 1 rosa); você as encontra pela vila, aprende por que
+a terceira é rosa (domingo Gaudete) e depois ele abençoa a peça e o grupo de jovens no palco. Daí em diante, perto dele aparece
+**🙏 Pedir a bênção** (energia cheia, a cada 90 s) e a conquista *Abençoado*.
+
 ### Ritmo dos ataques e tutorial
 - Na primeira partida há um **tutorial** em 6 passos: andar, olhar, lançar magia, magias especiais, seguir a missão e a zona segura. Ele pode ser pulado e revisto pelo menu.
 - Os Krampus **só atacam depois do tutorial e da primeira conversa com o Danilo**. Eles vêm em **ataques anunciados** que saem da floresta, longe do jogador, com 40 a 60 s de calmaria entre um e outro (o primeiro vem 20 s depois).
@@ -173,5 +181,6 @@ As cenas têm **escolhas** que mudam falas, o diário e o final. O progresso fic
 - **O peso de liderar** (Danilo): culpa e vontade de largar a liderança; o Lucas mostra o que ele significa para o grupo.
 - **A pelada de Natal** (Ruan e Henrique): o Henrique ama futebol e organiza a pelada; o Ruan quer emagrecer para ter fôlego,
   mas fica no banco por causa das piadas (e do apelido do Pedro). Termina com o primeiro gol do Ruan.
+- **As velas do Advento** (Padre Aldo): achar as 4 velas da coroa do Advento, a pergunta da vela rosa e a bênção da peça no palco.
 - **Nevasco** (história principal): o Rei da Nevasca era um velho amigo da Lumi, excluído da festa. Depois da luta há uma cena de perdão
   com escolha, e ele passa a ficar perto do palco.

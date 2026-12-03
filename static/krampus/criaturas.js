@@ -4,7 +4,7 @@
 // dez lobos custam o mesmo número de chamadas de desenho que um só.
 import * as T from './vendor/three-0.160.0.min.js';
 import {mergeParts} from './geometry.js';
-import {kit, G, shade} from './figurantes.js?v=20261203r';
+import {kit, G, shade} from './figurantes.js?v=20261203s';
 
 const TAU = Math.PI * 2;
 const DODE = new T.DodecahedronGeometry(1, 0), ICO = new T.IcosahedronGeometry(1, 0), OCT = new T.OctahedronGeometry(1);

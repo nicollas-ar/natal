@@ -1,7 +1,7 @@
 // Telas do RPG: HUD (nível, experiência, moedas, atalhos), diário do aventureiro (personagem, talentos, mochila,
 // missões, mapa e bestiário), carroça do Bartô, oficina/cozinha, mural de caçadas, pescaria, desmaio e final.
 import * as T from './vendor/three-0.160.0.min.js';
-import {REGIOES, LUGARES, ALTARES, LIMITE, VILA, COVIL} from './mundo.js?v=20261203r';
+import {REGIOES, LUGARES, ALTARES, LIMITE, VILA, COVIL} from './mundo.js?v=20261203s';
 
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString('pt-BR');
