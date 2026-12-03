@@ -78,6 +78,12 @@ Na história **A caixinha de balas**, um Krampus leva a caixinha do dinheiro e d
 A **Manuela**, devota de Nossa Senhora de Fátima, cuida do cantinho de oração ao lado do palco. Em **As rosas de Fátima**, você acha
 5 rosas brancas, convence o Danilo de que ela não é "pequena demais" e ela puxa a Ave-Maria com o grupo.
 
+### Ritmo dos ataques e tutorial
+- Na primeira partida há um **tutorial** em 6 passos: andar, olhar, lançar magia, magias especiais, seguir a missão e a zona segura. Ele pode ser pulado e revisto pelo menu.
+- Os Krampus **só atacam depois do tutorial e da primeira conversa com o Danilo**. Eles vêm em **ataques anunciados** que saem da floresta, longe do jogador, com 40 a 60 s de calmaria entre um e outro (o primeiro vem 20 s depois).
+- A **praça iluminada** (círculo dourado no chão), o campinho e o interior da capela e do ateliê são **zonas seguras**: os Krampus não entram e a contagem do próximo ataque para.
+- No menu, o **modo tranquilo** desliga as ondas e as emboscadas (as lutas da história continuam).
+
 ### Novas construções e minigames
 Os prédios novos procuram sozinhos um lugar livre no mapa (sem árvores nem outras construções) e entram na colisão e no minimapa.
 Perto de cada um aparece um botão de ação (tecla G no PC).

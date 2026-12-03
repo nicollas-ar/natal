@@ -136,7 +136,9 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
     {n: 3, titulo: 'O presépio roubado', inicio: base},
     {n: 4, titulo: 'O Rei da Nevasca', inicio: base + 3},
   ];
+  let atualizarTutMenu = null;
   function atualizarMenu() {
+    atualizarTutMenu?.();
     const cap = CAPS[prog.capitulo - 1];
     $('capMenu').textContent = prog.zerado ? '✓ História concluída · modo livre' : `📖 Capítulo ${cap.n} de 4 · ${cap.titulo}`;
     $('enfMenu').textContent = `Enfeites escondidos: ${enfeitesAchados.size}/${ENFEITES.length}`;
@@ -501,7 +503,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
       for (const p of PECAS) {
         if (p.estado !== 'mundo') continue;
         const d = distXZ(cam.position, p.x, p.z);
-        if (!p.emboscada && d < 13) {
+        if (!p.emboscada && d < 13 && !tranquilo) {
           p.emboscada = true; notice(`Emboscada! Krampus guardam ${p.id === 'jose' ? 'o' : 'a'} ${p.nome}!`); sound(300, .5);
           for (let i = 0; i < 3 + Math.min(2, Math.floor(jogo.wave / 4)); i++) {
             for (let k = 0; k < 20; k++) {
@@ -737,7 +739,7 @@ body:not(.playing) #eventoHud,body.cinema #eventoHud{visibility:hidden}
       eventoHud.hidden = !txt; eventoHud.textContent = txt + ' · ' + Math.ceil(evento.t) + 's';
       return;
     }
-    if (protegido || rei || mini || jogo.wave < 1) return;
+    if (protegido || rei || mini || !tut.feito || jogo.wave < 1) return;
     proxEvento -= dt;
     if (proxEvento > 0) return;
     const ids = Object.keys(EVENTOS).filter(id => id !== ultimoEvento);
@@ -1335,6 +1337,7 @@ body:not(.playing) :is(#miniHud,#acaoBtn),body.cinema :is(#miniHud,#acaoBtn){vis
   }
   // tiros de magia (vêm do jogo principal): alvos do ringue e o Ronaldo na guerra de neve
   function disparo(o, d) {
+    tutMagia();
     if (!mini) return;
     if (mini.tipo === 'reflexo' && mini.aceso >= 0) {
       const p = V3(); pads[mini.aceso].getWorldPosition(p);
@@ -1942,7 +1945,7 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
         let it = itensSoltos.get(h.id);
         if (!it) { const o = et.onde(); it = {obj: objetoItem(et.nome), emb: false}; it.obj.position.set(o.x, .9, o.z); scene.add(it.obj); itensSoltos.set(h.id, it); if (h.id === 'maria') montarTrilha(o); }
         const io = it.obj;
-        if (et.emboscada && !it.emb && distXZ(cam.position, io.position.x, io.position.z) < 12) {
+        if (et.emboscada && !it.emb && !tranquilo && distXZ(cam.position, io.position.x, io.position.z) < 12) {
           it.emb = true; notice('O Krampus ladrão está guardando a caixinha!');
           for (let i = 0; i < et.emboscada; i++) for (let k = 0; k < 20; k++) { const a = Math.random() * 6.28, x = io.position.x + Math.cos(a) * 3.5, z = io.position.z + Math.sin(a) * 3.5; if (!blockedForEnemy(x, z, 1)) { novoKrampus(x, z, {fast: i === 0}); break; } }
         }
@@ -2069,6 +2072,104 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
     }
   }
 
+  // ------------------------------------------------------------------ ataques mais calmos, zonas seguras e tutorial
+  // Os Krampus só atacam depois do tutorial e da primeira conversa com o Danilo; chegam em ondas anunciadas,
+  // saindo da floresta, com calmaria entre uma e outra. A praça iluminada e o campinho são seguros.
+  let tranquilo = ler('natal3d-tranquilo', false) === true;
+  const PRACA = {x: 1, z: -2, r: 13};
+  const zonasRet = [{x1: CAMPO.x - CAMPO.meiaL - 1.8, x2: CAMPO.x + CAMPO.meiaL + 1.8, z1: CAMPO.z - CAMPO.meioC - 1.2, z2: CAMPO.z + CAMPO.meioC + 1.2}];
+  if (CAP) zonasRet.push({x1: CAP.x - 4, x2: CAP.x + 4, z1: CAP.z - 6, z2: CAP.z + 6});
+  if (AT) zonasRet.push({x1: AT.x - 3.5, x2: AT.x + 3.5, z1: AT.z - 3, z2: AT.z + 3});
+  const naPraca = (x, z, m = 0) => Math.hypot(x - PRACA.x, z - PRACA.z) < PRACA.r + m;
+  const zonaSegura = p => naPraca(p.x, p.z) || zonasRet.some(r => p.x > r.x1 && p.x < r.x2 && p.z > r.z1 && p.z < r.z2);
+  const bloqueia = (x, z, rad = .4) => naPraca(x, z, rad + .3) || zonasRet.some(r => x > r.x1 - rad && x < r.x2 + rad && z > r.z1 - rad && z < r.z2 + rad);
+  {   // anel dourado no chão marcando a praça segura
+    const anel = new T.Mesh(new T.TorusGeometry(PRACA.r, .07, 6, 96), new T.MeshStandardMaterial({color: 0xffd77b, emissive: 0xffc44d, emissiveIntensity: .9}));
+    anel.rotation.x = Math.PI / 2; anel.position.set(PRACA.x, .06, PRACA.z); scene.add(anel);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; glow(scene, PRACA.x + Math.cos(a) * PRACA.r, .35, PRACA.z + Math.sin(a) * PRACA.r, 0xffd27a, .9); }
+  }
+  let estavaSeguro = true;
+  function tickZona() {
+    const s = zonaSegura(cam.position);
+    if (s !== estavaSeguro && tut.feito) notice(s ? 'Zona segura: aqui os Krampus não entram' : 'Você saiu da zona segura');
+    estavaSeguro = s;
+  }
+
+  const tut = {feito: ler('natal3d-tutorial-v1', false) === true, passo: -1, prog: 0, ultimaPos: null, ultimoYaw: 0, t: 0};
+  const PASSOS = [
+    {txt: m => m ? 'Use o joystick, no canto esquerdo, para andar pela praça.' : 'Use W A S D (ou as setas) para andar pela praça.', meta: 5},
+    {txt: m => m ? 'Arraste o dedo no meio da tela para olhar em volta.' : 'Clique na tela e mexa o mouse para olhar em volta.', meta: 1.8},
+    {txt: m => m ? 'Toque no botão ❄, à direita, para lançar magia. Lance 3 vezes!' : 'Clique ou aperte Espaço para lançar magia. Lance 3 vezes!', meta: 3},
+    {txt: m => m ? 'Os botões ✦ Aurora e ❆ Cristal são magias especiais: a Aurora afasta os Krampus perto e o Cristal congela. Guarde para quando estiver cercado.'
+      : 'Q solta a Aurora (afasta os Krampus perto) e E usa o Cristal (congela). Guarde para quando estiver cercado.', botao: true},
+    {txt: () => jogo.questIndex === 0 ? 'Sua missão aparece no painel. Siga o losango dourado até o Danilo, chegue perto e toque em "Conversar".'
+      : 'Sua missão aparece no painel. Losango dourado = missão; losango azul = alguém quer conversar com você.', botaoSe: () => jogo.questIndex > 0},
+    {txt: () => 'A praça iluminada (o círculo dourado no chão) é segura: os Krampus não entram. Fora dela, eles atacam em ondas, com um tempo de calmaria entre elas. Bom jogo!', botao: true},
+  ];
+  const tutEl = document.createElement('div'); tutEl.id = 'tutorial'; tutEl.hidden = true;
+  tutEl.innerHTML = '<small></small><p></p><div class="barra"><i></i></div><div class="bts"><button type="button" class="ok">Entendi</button><button type="button" class="pula">Pular tutorial</button></div>';
+  document.body.appendChild(tutEl);
+  const css4 = document.createElement('style');
+  css4.textContent = `
+#tutorial{position:absolute;z-index:6;left:50%;top:170px;transform:translateX(-50%);width:min(470px,80vw);padding:12px 14px 10px;border-radius:14px;background:#0d2238f0;border:1px solid #ffd77b99;color:#eef6fb;box-shadow:0 10px 30px #000a;pointer-events:none}
+#tutorial[hidden]{display:none}
+#tutorial small{display:block;color:#ffd77b;font:800 11px system-ui;letter-spacing:.12em;text-transform:uppercase}
+#tutorial p{margin:5px 0 8px;font:600 15px/1.4 system-ui}
+#tutorial .barra{height:6px;border-radius:4px;background:#ffffff22;overflow:hidden}#tutorial .barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd77b,#7ee787);transition:width .2s}
+#tutorial .bts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+#tutorial button{pointer-events:auto;font:700 12px system-ui;padding:7px 11px;border-radius:8px;border:0;cursor:pointer}
+#tutorial .ok{background:#ffd77b;color:#221a10}#tutorial .pula{background:transparent;color:#a9c3d6;text-decoration:underline}
+body:not(.playing) #tutorial,body.cinema #tutorial{visibility:hidden}
+@media(pointer:coarse){#tutorial{top:max(6px,env(safe-area-inset-top));left:auto;right:calc(100px + env(safe-area-inset-right));transform:none;width:min(360px,44vw);padding:8px 10px 7px}#tutorial p{font-size:12px;margin:3px 0 6px}#tutorial .bts{margin-top:5px}}
+`;
+  document.head.appendChild(css4);
+  function mostrarPasso() {
+    const p = PASSOS[tut.passo];
+    tutEl.querySelector('small').textContent = `Tutorial · ${tut.passo + 1} de ${PASSOS.length}`;
+    tutEl.querySelector('p').textContent = p.txt(c.mobile);
+    tutEl.querySelector('.ok').hidden = !(p.botao || p.botaoSe?.());
+    tutEl.querySelector('.barra').hidden = !p.meta;
+    tutEl.querySelector('.barra i').style.width = '0%';
+    tutEl.hidden = false; sound(880, .1);
+  }
+  function proximoTut() {
+    tut.passo++; tut.prog = 0; tut.t = 0;
+    if (tut.passo >= PASSOS.length) return fimTut();
+    mostrarPasso();
+  }
+  function fimTut() {
+    tut.feito = true; tut.passo = -1; gravar('natal3d-tutorial-v1', true); tutEl.hidden = true; atualizarMenu();
+    [659, 784, 988].forEach((f, i) => setTimeout(() => sound(f, .2), i * 120));
+  }
+  tutEl.querySelector('.ok').onclick = () => proximoTut();
+  tutEl.querySelector('.pula').onclick = () => { fimTut(); notice('Tutorial pulado. Dá para rever pelo menu.'); };
+  function tickTut(dt) {
+    if (tut.feito || tut.passo < 0) return;
+    const p = PASSOS[tut.passo], pos = cam.position;
+    if (tut.passo === 0) { if (tut.ultimaPos) tut.prog += Math.min(.5, distXZ(tut.ultimaPos, pos.x, pos.z)); }
+    if (tut.passo === 1) { let d = Math.abs(cam.rotation.y - tut.ultimoYaw); if (d > Math.PI) d = Math.PI * 2 - d; if (d < .5) tut.prog += d; }
+    tut.ultimaPos = pos.clone(); tut.ultimoYaw = cam.rotation.y;
+    if (tut.passo === 4) { tutEl.querySelector('.ok').hidden = !p.botaoSe(); if (jogo.questIndex > 0 && tut.t > 1 && !p.botaoSe.vista) { p.botaoSe.vista = true; tutEl.querySelector('p').textContent = p.txt(c.mobile); } }
+    tut.t += dt;
+    if (p.meta) {
+      tutEl.querySelector('.barra i').style.width = Math.min(100, tut.prog / p.meta * 100) + '%';
+      if (tut.prog >= p.meta) { notice('Muito bem!'); proximoTut(); }
+    }
+  }
+  const tutMagia = () => { if (tut.passo === 2) tut.prog++; };
+  // menu: rever tutorial e modo tranquilo
+  {
+    const box = document.createElement('div'); box.id = 'opcoesJogo';
+    box.innerHTML = '<button type="button" id="verTutorial">Ver o tutorial de novo</button><button type="button" id="modoTranquilo"></button>';
+    histMenu.after(box);
+    const st = document.createElement('style');
+    st.textContent = '#opcoesJogo{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}#opcoesJogo button{font:600 12px system-ui;padding:6px 10px;border-radius:7px;background:#23405a;margin:0}';
+    document.head.appendChild(st);
+    const rotulo = () => { $('modoTranquilo').textContent = tranquilo ? '🕊 Modo tranquilo: sem ataques' : '⚔ Ataques dos Krampus: ligados'; $('verTutorial').hidden = !tut.feito; };
+    $('verTutorial').onclick = () => { tut.feito = false; gravar('natal3d-tutorial-v1', false); $('verTutorial').textContent = 'O tutorial aparece na próxima partida ✓'; };
+    $('modoTranquilo').onclick = () => { tranquilo = !tranquilo; gravar('natal3d-tranquilo', tranquilo); rotulo(); };
+    rotulo(); atualizarTutMenu = rotulo;
+  }
   // ------------------------------------------------------------------ ciclo
   let ultimaMissao = -1;
   function verConquistas() {
@@ -2095,10 +2196,13 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
   return {
     get extras() { return nevascoAmigo ? [nevasco] : []; },
     get ritmo() { return mini ? 0 : neve > .5 && evento?.id === 'nevasca' ? .55 : 1; },
-    disparo, deslize,
+    disparo, deslize, zonaSegura, bloqueia,
+    get podeAtacar() { return !tranquilo && tut.feito && jogo.questIndex > 0 && !jogo.cena; },
+    calmaria(onda) { return onda === 0 ? 20 : 40 + Math.random() * 20; },
+    avisoAtaque() { notice('Os Krampus estão vindo da floresta! Volte para a praça se precisar.'); [220, 196, 165].forEach((f, i) => setTimeout(() => sound(f, .5), i * 260)); },
     predios: () => predios,
     tick(dt, t, protegido) {
-      salvarCapitulo(); tickHistoria(dt); tickEnfeites(); tickCampo(dt); tickTrilha(); tickMini(dt, t); tickAcoes(dt); tickPersonagens(dt); tickEventos(dt, t, protegido); tickConversa(dt); verConquistas();
+      salvarCapitulo(); tickHistoria(dt); tickEnfeites(); tickCampo(dt); tickTrilha(); tickMini(dt, t); tickAcoes(dt); tickPersonagens(dt); tickTut(dt); tickZona(); tickEventos(dt, t, protegido); tickConversa(dt); verConquistas();
     },
     anima(dt, t) {
       fisicaBola(Math.min(dt, .05)); animarAmigos(dt, t); animarCasal(t); animarMM(t); animarNovos(dt, t);
@@ -2125,7 +2229,8 @@ body:not(.playing) :is(#falarBtn,#ladoHud),body.cinema :is(#falarBtn,#ladoHud){v
       eventoHud.hidden = true; fimEl.hidden = true; cartaBox.hidden = true;
       nevascoAmigo = cap >= 5; if (nevascoAmigo) nevascoNoPalco(); lumiViva.visible = false;
       for (const it of itensSoltos.values()) it.obj.removeFromParent(); itensSoltos.clear(); seguida = null;
-      if (mini) terminarMini(false, ''); posicionarRD(); sinoEspera = 0; velGelo.x = velGelo.z = 0;
+      if (mini) terminarMini(false, ''); posicionarRD();
+      tut.ultimaPos = null; if (!tut.feito) { tut.passo = -1; proximoTut(); } else tutEl.hidden = true; sinoEspera = 0; velGelo.x = velGelo.z = 0;
       casalJunto = E('casal').feito; rosa.visible = casalJunto; posicionarCasal(); posicionarMM(); for (const b of trilha) b.removeFromParent(); trilha = []; for (const g of gruposItens.values()) for (const o of g) o.removeFromParent(); gruposItens.clear();
       rosasCantinho.visible = E('manuela').feito || E('manuela').etapa > 2; velas.visible = E('manuela').feito;
       estadoRuan = E('campo').feito ? 'corre' : 'banco'; voltaRuan = 0; posicionarAmigos(); if (estadoRuan === 'corre') ruan.root.position.set(VOLTA[0].x, 0, VOLTA[0].z); bolaNoMeio();
