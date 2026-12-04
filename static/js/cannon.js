@@ -135,6 +135,34 @@
     [26, 352],
     [454, 346]
   ];
+  // Chefões da noite sem fim (um a cada 4 etapas, nesta ordem, e depois recomeça mais forte)
+  const CHEFES = {
+    redemoinho: {
+      nome: 'Redemoinho de neve', hp: 14, cor: '#7fb3d5',
+      dica: 'Quando ele tremer, vai pular!',
+      status: 'O redemoinho de neve pula de um lado para o outro: o círculo mostra para onde ele vai!',
+      vitoria: 'Redemoinho desfeito!', passou: 'O redemoinho passou...'
+    },
+    cristal: {
+      nome: 'Cristal do inverno', hp: 13, cor: '#9fd3ea',
+      dica: 'Mire entre os gelos que giram',
+      status: 'Os gelos que giram protegem o cristal: mire nos espaços entre eles ou quebre os gelos!',
+      vitoria: 'Cristal derretido!', passou: 'O cristal passou...'
+    },
+    dragao: {
+      nome: 'Dragão de neblina', hp: 18, cor: '#b3a8dc',
+      dica: 'Acertar a cabeça vale dobrado!',
+      status: 'O dragão de neblina serpenteia pelo céu: acertar a cabeça dá dano dobrado!',
+      vitoria: 'Dragão espantado!', passou: 'O dragão passou...'
+    },
+    tempestade: {
+      nome: 'Grande tempestade', hp: 15, cor: '#f4c542',
+      dica: 'Ela solta nuvens de raio',
+      status: 'A grande tempestade solta nuvens de raio: vença-a antes que chegue aos telhados!',
+      vitoria: 'Tempestade vencida!', passou: 'A tempestade passou...'
+    }
+  };
+  const ORDEM_CHEFES = ['redemoinho', 'cristal', 'dragao', 'tempestade'];
 
   let phase = 'idle',
     wave = 0,
@@ -177,6 +205,8 @@
     RECORDE = 'natal-canhao-recorde';
   const nivel = () => Math.min(wave, 14);
   const isBoss = () => wave >= STORY && (wave - STORY) % 4 === 3;
+  const ordemChefe = () => Math.floor((wave - STORY) / 4);
+  const chefeDaEtapa = () => ORDEM_CHEFES[ordemChefe() % ORDEM_CHEFES.length];
   const goal = () => (isBoss() ? 1 : Math.min(5 + wave, 14));
   const mult = () => 1 + Math.min(4, Math.floor(streak / 6));
   const maxVidas = () => MAX_VIDAS + up.coracao;
@@ -344,6 +374,226 @@
     }
     ctx.restore();
   }
+  // ---------------------------------------------------------------- chefões
+  function chefe(o) {
+    if (o.tipo === 'tempestade') return cloud(o);
+    if (o.tipo === 'redemoinho') return redemoinho(o);
+    if (o.tipo === 'cristal') return cristal(o);
+    dragao(o);
+  }
+  function olhos(x, y, abertura, cor = '#2c3540') {
+    ctx.fillStyle = '#fffaf0';
+    ctx.beginPath();
+    ctx.ellipse(x - abertura, y, 4.2, 4.8, 0, 0, 7);
+    ctx.ellipse(x + abertura, y, 4.2, 4.8, 0, 0, 7);
+    ctx.fill();
+    ctx.fillStyle = cor;
+    ctx.beginPath();
+    ctx.arc(x - abertura + 0.8, y + 1, 2.2, 0, 7);
+    ctx.arc(x + abertura + 0.8, y + 1, 2.2, 0, 7);
+    ctx.fill();
+    // sobrancelhas bravas
+    ctx.strokeStyle = cor;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - abertura - 5, y - 8);
+    ctx.lineTo(x - abertura + 4, y - 5);
+    ctx.moveTo(x + abertura + 5, y - 8);
+    ctx.lineTo(x + abertura - 4, y - 5);
+    ctx.stroke();
+  }
+  function redemoinho(o) {
+    // destino do próximo pulo
+    if (o.proxX !== null) {
+      ctx.save();
+      ctx.setLineDash([4, 6]);
+      ctx.lineDashOffset = clock * 30;
+      ctx.strokeStyle = '#5b6f82aa';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(o.proxX, o.y, 32, 40, 0, 0, 7);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    if (o.hurt > 0 || o.proxX !== null) ctx.translate(Math.sin(clock * 80) * 2.2, 0);
+    for (let i = 0; i < 7; i++) {
+      const yy = -38 + i * 12.5,
+        w = 40 - i * 4.8,
+        dx = Math.sin(clock * 7 + i * 0.9) * (2 + i * 1.3);
+      ctx.beginPath();
+      ctx.ellipse(dx, yy, w, 7.5, 0, 0, 7);
+      ctx.fillStyle = o.hurt > 0 ? '#eef3f8' : i % 2 ? '#c9d6e2' : '#dbe5ee';
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#5b6f82';
+      ctx.stroke();
+    }
+    olhos(Math.sin(clock * 7) * 2, -30, 9);
+    // flocos que giram em volta
+    for (let k = 0; k < 6; k++) {
+      const a = clock * 4 + (k * Math.PI) / 3;
+      star(ctx, Math.cos(a) * (36 + (k % 2) * 8), Math.sin(a) * 34, 3.5, '#ffffff');
+    }
+    ctx.restore();
+  }
+  function cristal(o) {
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    ctx.rotate(o.giro * 0.25);
+    for (const [largura, cor] of [
+      [7, '#3d6f8a'],
+      [3.5, o.hurt > 0 ? '#ffffff' : '#bfe6f5']
+    ]) {
+      ctx.lineWidth = largura;
+      ctx.strokeStyle = cor;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3,
+          c = Math.cos(a),
+          s = Math.sin(a);
+        ctx.moveTo(c * 14, s * 14);
+        ctx.lineTo(c * 38, s * 38);
+        for (const [d, l] of [
+          [24, 8],
+          [32, 6]
+        ]) {
+          for (const sinal of [-1, 1]) {
+            const b = a + sinal * 0.75;
+            ctx.moveTo(c * d, s * d);
+            ctx.lineTo(c * d + Math.cos(b) * l, s * d + Math.sin(b) * l);
+          }
+        }
+      }
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) ctx.lineTo(Math.cos((k * Math.PI) / 3) * 17, Math.sin((k * Math.PI) / 3) * 17);
+    ctx.closePath();
+    ctx.fillStyle = o.hurt > 0 ? '#ffffff' : '#e8f7ff';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#3d6f8a';
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    olhos(0, -2, 6, '#1d4a63');
+    ctx.restore();
+  }
+  function gelo(o) {
+    const a = o.dono.giro + (o.idx * Math.PI) / 2;
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    ctx.rotate(a + Math.PI / 2);
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(8, 0);
+    ctx.lineTo(0, 14);
+    ctx.lineTo(-8, 0);
+    ctx.closePath();
+    ctx.fillStyle = o.hurt > 0 ? '#ffffff' : o.hp > 1 ? '#a9dcf0' : '#e2f4fb';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#3d6f8a';
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffffcc';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-2, -9);
+    ctx.lineTo(3, -1);
+    if (o.hp < 2) {
+      ctx.moveTo(-5, 2);
+      ctx.lineTo(1, 5);
+      ctx.lineTo(-1, 10);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  function dragao(o) {
+    // névoa
+    ctx.fillStyle = '#b3a8dc22';
+    for (const c of o.corpo) {
+      ctx.beginPath();
+      ctx.arc(c.x, c.y + 4, c.r + 9, 0, 7);
+      ctx.fill();
+    }
+    // corpo, da cauda para a cabeça
+    for (let i = o.corpo.length - 1; i >= 0; i--) {
+      const c = o.corpo[i];
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, c.r, 0, 7);
+      ctx.fillStyle = o.hurt > 0 ? '#e9e5f6' : i % 2 ? '#9d93c4' : '#b3a8dc';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#4b4566';
+      ctx.stroke();
+      // espinhos
+      ctx.beginPath();
+      ctx.moveTo(c.x - 3, c.y - c.r + 1);
+      ctx.lineTo(c.x, c.y - c.r - 6);
+      ctx.lineTo(c.x + 3, c.y - c.r + 1);
+      ctx.fillStyle = '#f4c542';
+      ctx.fill();
+    }
+    // cabeça (olha para onde vai)
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    if (o.vx < 0) ctx.scale(-1, 1);
+    if (o.hurt > 0) ctx.translate(Math.sin(clock * 90) * 1.5, 0);
+    // chifres
+    ctx.fillStyle = '#f4c542';
+    ctx.strokeStyle = '#4b4566';
+    ctx.lineWidth = 1.5;
+    for (const dx of [-10, 0]) {
+      ctx.beginPath();
+      ctx.moveTo(dx - 3, -12);
+      ctx.quadraticCurveTo(dx - 8, -22, dx - 16, -27);
+      ctx.quadraticCurveTo(dx - 4, -22, dx + 4, -13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(2, 0, 22, 16, 0, 0, 7);
+    ctx.fillStyle = o.hurt > 0 ? '#ffffff' : '#c9c0ea';
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#4b4566';
+    ctx.stroke();
+    // focinho e narinas
+    ctx.beginPath();
+    ctx.ellipse(16, 4, 9, 8, 0, 0, 7);
+    ctx.fillStyle = '#ddd6f4';
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#4b4566';
+    ctx.beginPath();
+    ctx.arc(19, 2, 1.4, 0, 7);
+    ctx.arc(21, 6, 1.4, 0, 7);
+    ctx.fill();
+    // bigodes
+    ctx.strokeStyle = '#f4c542';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(22, 8);
+    ctx.quadraticCurveTo(34, 12 + Math.sin(clock * 5) * 4, 40, 4);
+    ctx.moveTo(20, 10);
+    ctx.quadraticCurveTo(28, 22, 36, 20 + Math.sin(clock * 5 + 1) * 3);
+    ctx.stroke();
+    // olho
+    ctx.fillStyle = '#fff3c4';
+    ctx.beginPath();
+    ctx.ellipse(4, -5, 5, 4.2, 0, 0, 7);
+    ctx.fill();
+    ctx.fillStyle = '#2c3540';
+    ctx.beginPath();
+    ctx.arc(5.5, -4.6, 2.1, 0, 7);
+    ctx.fill();
+    ctx.restore();
+  }
   function orb(o) {
     const p = POWERS[o.power];
     ctx.save();
@@ -468,7 +718,7 @@
     if (phase === 'idle') cloud({ x: 208, y: 125, kind: 'cloud' });
     const emJogo = phase !== 'idle' && phase !== 'ended';
     if (emJogo) for (let i = 0; i < lanternasMax(); i++) lanterna(LANTERNAS[i][0], LANTERNAS[i][1], i < lanternas);
-    for (const o of targets) (o.kind === 'power' ? orb : cloud)(o);
+    for (const o of targets) (o.kind === 'power' ? orb : o.kind === 'gelo' ? gelo : o.boss ? chefe : cloud)(o);
     ctx.lineCap = 'round';
     for (const r of raios) {
       ctx.globalAlpha = Math.min(1, r.life * 2.5);
@@ -626,10 +876,17 @@
     }
     // vida do chefão
     if (boss) {
-      const bw = 200;
+      const bw = 200,
+        c = CHEFES[boss.tipo];
       pill(W / 2 - bw / 2 - 4, 44, bw + 8, 14, '#2c3540cc');
-      ctx.fillStyle = '#f4c542';
-      ctx.fillRect(W / 2 - bw / 2, 48, (bw * boss.hp) / boss.maxHp, 6);
+      ctx.fillStyle = c.cor;
+      ctx.fillRect(W / 2 - bw / 2, 48, (bw * Math.max(0, boss.hp)) / boss.maxHp, 6);
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fdf6e3';
+      ctx.strokeText(c.nome, W / 2, 39);
+      ctx.fillStyle = '#2c3540';
+      ctx.fillText(c.nome, W / 2, 39);
     }
     // faixa de etapa
     if (banner) {
@@ -732,7 +989,7 @@
     const r = 40 + up.faisca * 18;
     burst(o, '#ffb347', 12, r * 2.2);
     for (const t of [...targets]) {
-      if (t === o || t.kind === 'power' || t.boss || !targets.includes(t)) continue;
+      if (t === o || t.kind === 'power' || t.boss || t.preso || !targets.includes(t)) continue;
       if ((t.x - o.x) ** 2 + (t.y - o.y) ** 2 > r * r) continue;
       if (t.hp > 1) {
         t.hp--;
@@ -785,10 +1042,133 @@
     });
   }
   function spawnBoss() {
-    const ordem = Math.floor((wave - STORY) / 4);
-    const hp = 12 + ordem * 5;
-    boss = { kind: 'boss', boss: true, x: W / 2, y: -36, speed: 9 + ordem * 1.5, hp, maxHp: hp, scale: 2.3, hurt: 0 };
+    const ordem = ordemChefe(),
+      tipo = chefeDaEtapa();
+    // um pouco mais resistentes a cada volta e conforme as bênçãos da criança
+    const niveis = Object.values(up).reduce((a, n) => a + n, 0);
+    const hp = Math.round((CHEFES[tipo].hp + ordem * 6) * (1 + 0.03 * niveis));
+    boss = { kind: 'boss', boss: true, tipo, ordem, x: W / 2, y: -40, hp, maxHp: hp, hurt: 0 };
+    if (tipo === 'tempestade') Object.assign(boss, { speed: 9 + ordem * 1.5, scale: 2.3, cria: 3 });
+    else if (tipo === 'redemoinho') Object.assign(boss, { speed: 10 + ordem * 1.5, alvoX: W / 2, proxX: null, tDash: 2.6 });
+    else if (tipo === 'cristal') {
+      Object.assign(boss, { speed: 8 + ordem * 1.2, giro: 0, regen: 5 });
+      for (let i = 0; i < 4; i++) targets.push(fragmento(boss, i));
+    } else {
+      // o dragão entra pela esquerda, com o corpo ainda fora da tela
+      const trilha = [];
+      for (let k = 0; k < 320; k++) trilha.push([-30 - k, 52]);
+      Object.assign(boss, { x: -30, y: 52, baseY: 52, vx: 100 + ordem * 12, speed: 5 + ordem, trilha, corpo: [], segs: 9 });
+    }
     targets.push(boss);
+  }
+  function fragmento(dono, idx) {
+    return { kind: 'gelo', preso: true, dono, idx, hp: 2, hurt: 0, x: dono.x, y: dono.y, speed: 0 };
+  }
+  function removerChefe() {
+    const o = boss;
+    targets = targets.filter((t) => t !== o && t.dono !== o);
+    boss = null;
+  }
+  function moverChefe(o, dt, lento) {
+    o.hurt = Math.max(0, o.hurt - dt);
+    const bravo = o.hp < o.maxHp / 2 ? 1.4 : 1;
+    // entrada rápida: o chefão desce logo até ficar inteiro na tela
+    if (o.tipo !== 'dragao' && o.y < 86) o.y += 55 * dt;
+    if (o.tipo === 'tempestade') {
+      o.y += o.speed * dt * lento;
+      o.x = W / 2 + Math.sin(clock * 0.55) * 150;
+      // solta nuvens de raio
+      o.cria -= dt * bravo;
+      if (o.cria <= 0 && o.y > 10) {
+        o.cria = Math.max(3, 5 - o.ordem * 0.4);
+        targets.push({ x: o.x, y: o.y + 26, speed: 50 + nivel() * 3, kind: 'storm', hp: 2, drift: Math.random() * 6.28, sway: 0.8 });
+        flash = Math.max(flash, 0.18);
+        tone(300);
+      }
+    } else if (o.tipo === 'redemoinho') {
+      o.y += o.speed * dt * lento;
+      o.tDash -= dt * bravo;
+      if (o.tDash < 0.55 && o.proxX === null) {
+        let x = 60 + Math.random() * (W - 120);
+        if (Math.abs(x - o.x) < 110) x = o.x < W / 2 ? o.x + 170 : o.x - 170;
+        o.proxX = x;
+      }
+      if (o.tDash <= 0) {
+        o.alvoX = o.proxX;
+        o.proxX = null;
+        o.tDash = Math.max(1.3, 2.4 - o.ordem * 0.2);
+        tone(250);
+      }
+      o.x += (o.alvoX - o.x) * (1 - Math.exp(-6 * dt * lento));
+    } else if (o.tipo === 'cristal') {
+      o.y += o.speed * dt * lento;
+      o.x = W / 2 + Math.sin(clock * 0.45) * 120;
+      o.giro += dt * (1.2 + o.ordem * 0.15) * bravo;
+      // os gelos quebrados voltam depois de um tempo
+      const tem = targets.filter((t) => t.dono === o).map((t) => t.idx);
+      const espera = Math.max(3, 5.5 - o.ordem * 0.5);
+      if (tem.length < 4) {
+        o.regen -= dt;
+        if (o.regen <= 0) {
+          targets.push(fragmento(o, [0, 1, 2, 3].find((i) => !tem.includes(i))));
+          o.regen = espera;
+          tone(1250);
+        }
+      } else o.regen = espera;
+    } else {
+      o.x += o.vx * dt * lento * bravo;
+      if ((o.x < 50 && o.vx < 0) || (o.x > W - 50 && o.vx > 0)) {
+        o.vx = -o.vx;
+        o.baseY += 16;
+      }
+      o.baseY += o.speed * dt * lento;
+      o.y = o.baseY + Math.sin(clock * 3) * 14;
+      // o corpo segue o caminho da cabeça
+      o.trilha.unshift([o.x, o.y]);
+      if (o.trilha.length > 700) o.trilha.length = 700;
+      const corpo = [];
+      let acum = 0,
+        prox = 17,
+        [px, py] = [o.x, o.y];
+      for (const [tx, ty] of o.trilha) {
+        acum += Math.hypot(tx - px, ty - py);
+        px = tx;
+        py = ty;
+        if (acum < prox) continue;
+        corpo.push({ x: tx, y: ty, r: 14 - corpo.length * 0.8 });
+        prox += 17;
+        if (corpo.length >= o.segs) break;
+      }
+      o.corpo = corpo;
+    }
+  }
+  // quanto de dano o disparo causa no alvo (0 = errou)
+  function colide(o, s) {
+    const perto = (x, y, r) => (s.x - x) ** 2 + (s.y - y) ** 2 <= r * r;
+    if (o.kind === 'power') return perto(o.x, o.y, 20) ? 1 : 0;
+    if (o.kind === 'gelo') return perto(o.x, o.y, 13) ? 1 : 0;
+    if (o.boss && o.tipo === 'redemoinho') return ((s.x - o.x) / 30) ** 2 + ((s.y - o.y) / 42) ** 2 <= 1 ? 1 : 0;
+    if (o.boss && o.tipo === 'cristal') return perto(o.x, o.y, 26) ? 1 : 0;
+    if (o.boss && o.tipo === 'dragao') {
+      if (perto(o.x, o.y, 21)) return 2;
+      return o.corpo.some((c) => perto(c.x, c.y, c.r + 2)) ? 1 : 0;
+    }
+    const k = o.scale || 1;
+    return ((s.x - o.x) / (25 * k)) ** 2 + ((s.y - o.y + 4 * k) / (18 * k)) ** 2 <= 1 ? 1 : 0;
+  }
+  function quebrarGelo(o) {
+    o.hp--;
+    o.hurt = 0.12;
+    if (o.hp > 0) {
+      burst(o, '#d8f1fa', 5, 40);
+      tone(1100);
+      return;
+    }
+    targets.splice(targets.indexOf(o), 1);
+    burst(o, '#bfe6f5', 10, 80);
+    score += 5 * mult();
+    popup(o.x, o.y - 8, '+' + 5 * mult(), '#3d6f8a');
+    tone(1300);
   }
   function burst(o, color, n = 10, v = 65) {
     for (let i = 0; i < n; i++) {
@@ -817,12 +1197,12 @@
     score += 5 * dano * mult();
     if (boss.hp > 0) return false;
     const o = boss;
-    targets = targets.filter((t) => t !== o);
-    boss = null;
+    removerChefe();
     const pts = 300 * mult();
     score += pts;
     burst(o, '#f4c542', 24, 140);
-    popup(o.x, o.y, 'Tempestade vencida! +' + pts, '#8e1f16', true);
+    if (o.tipo === 'dragao') for (const c of o.corpo) burst(c, '#b3a8dc', 6, 70);
+    popup(clamp(o.x, 140, W - 140), clamp(o.y, 90, 260), CHEFES[o.tipo].vitoria + ' +' + pts, '#8e1f16', true);
     flash = 0.5;
     tone(990);
     hits = goal();
@@ -840,7 +1220,8 @@
       for (const t of [...targets]) {
         if (t.kind === 'power' || t.boss || !targets.includes(t)) continue;
         targets.splice(targets.indexOf(t), 1);
-        abater(t, true);
+        if (t.preso) burst(t, '#bfe6f5', 10, 80);
+        else abater(t, true);
       }
       if (boss) ferirChefe(4);
     } else power[o.power] = p.tempo * (1 + 0.4 * up.presentes);
@@ -890,22 +1271,31 @@
     }
     const lento = fatorQueda();
     for (const o of targets) {
-      o.y += o.speed * dt * (o.kind === 'power' ? 1 : lento);
+      if (o.preso) continue;
       if (o.boss) {
-        o.x = W / 2 + Math.sin(clock * 0.55) * 150;
-        o.hurt = Math.max(0, o.hurt - dt);
-      } else
-        o.x = clamp(o.x + Math.sin(clock * 1.7 * o.sway + o.drift) * dt * (14 + nivel() * 6) * lento, 28, W - 28);
+        moverChefe(o, dt, lento);
+        continue;
+      }
+      o.y += o.speed * dt * (o.kind === 'power' ? 1 : lento);
+      o.x = clamp(o.x + Math.sin(clock * 1.7 * o.sway + o.drift) * dt * (14 + nivel() * 6) * lento, 28, W - 28);
+    }
+    // gelos do cristal giram em volta dele
+    for (const o of targets) {
+      if (!o.preso) continue;
+      const a = o.dono.giro + (o.idx * Math.PI) / 2;
+      o.x = o.dono.x + Math.cos(a) * 54;
+      o.y = o.dono.y + Math.sin(a) * 48;
+      o.hurt = Math.max(0, o.hurt - dt);
     }
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];
       s.x += s.vx * dt;
       s.y += s.vy * dt;
+      let dano = 0;
       const index = targets.findIndex((o) => {
         if (s.feitos && s.feitos.includes(o)) return false;
-        if (o.kind === 'power') return (s.x - o.x) ** 2 + (s.y - o.y) ** 2 <= 20 ** 2;
-        const k = o.scale || 1;
-        return ((s.x - o.x) / (25 * k)) ** 2 + ((s.y - o.y + 4 * k) / (18 * k)) ** 2 <= 1;
+        dano = colide(o, s);
+        return dano > 0;
       });
       if (index < 0) {
         if (s.y < -10 || s.y > H + 10 || s.x < -10 || s.x > W + 10) shots.splice(i, 1);
@@ -920,10 +1310,13 @@
       if (o.kind === 'power') {
         targets.splice(index, 1);
         ativar(o);
+      } else if (o.kind === 'gelo') {
+        quebrarGelo(o);
       } else if (o.boss) {
-        burst({ x: s.x, y: s.y }, '#c9d1da', 6, 50);
-        tone(360);
-        ferirChefe(1);
+        burst({ x: s.x, y: s.y }, dano > 1 ? '#f4c542' : '#c9d1da', dano > 1 ? 10 : 6, dano > 1 ? 80 : 50);
+        tone(dano > 1 ? 520 : 360);
+        if (dano > 1 && Math.random() < 0.35) popup(s.x, s.y - 12, 'Na cabeça!', '#a8781c');
+        ferirChefe(dano);
       } else if (o.hp > 1) {
         o.hp--;
         o.kind = 'cracked';
@@ -939,15 +1332,15 @@
     }
     for (let i = targets.length - 1; i >= 0; i--) {
       const o = targets[i];
-      if (o.y < skyline - (o.boss ? 18 : 0)) continue;
+      if (o.preso || o.y < skyline - (o.boss ? 18 : 0)) continue;
       targets.splice(i, 1);
       if (o.kind === 'power') continue;
       burst(o, '#8f4438');
       if (o.boss) {
-        boss = null;
+        removerChefe();
         perder(2);
         if (!lives) return finish();
-        popup(W / 2, 120, 'A tempestade passou...', '#2c3540', true);
+        popup(W / 2, 120, CHEFES[o.tipo].passou, '#2c3540', true);
         hits = goal();
         return etapaCompleta();
       }
@@ -989,7 +1382,7 @@
     if (phase === 'playing') frameId = requestAnimationFrame(frame);
   }
   function statusEtapa() {
-    if (isBoss()) return 'Vença a grande tempestade antes que ela chegue aos telhados!';
+    if (isBoss()) return CHEFES[chefeDaEtapa()].status;
     if (wave === MIRA_DESDE) return 'Nova ajuda: a mira dos magos mostra para onde a luz vai. Ilumine ' + goal() + ' nuvens.';
     if (wave < STORY) return 'Ilumine ' + goal() + ' nuvens para abrir a pergunta ' + (wave + 1) + '.';
     if (wave === STORY) return 'Noite sem fim: a lanterna dos pastores segura uma nuvem por etapa. Ilumine ' + goal() + ' nuvens!';
@@ -1030,16 +1423,17 @@
       spawn = 2.3;
     }
     if (wave >= STORY) {
-      const titulo = wave === STORY ? 'Noite sem fim!' : isBoss() ? 'Grande tempestade!' : 'Etapa ' + (wave + 1);
+      const titulo = wave === STORY ? 'Noite sem fim!' : isBoss() ? CHEFES[chefeDaEtapa()].nome + '!' : 'Etapa ' + (wave + 1);
       const sub =
         wave === STORY
           ? 'Uma lanterna dos pastores guarda a vila'
           : wave === 14
             ? 'Mais uma lanterna acesa!'
             : isBoss()
-              ? 'Ela precisa de muitas luzes'
+              ? CHEFES[chefeDaEtapa()].dica
               : '';
-      banner = { text: titulo, sub, t: 1.8, total: 1.8 };
+      const t = isBoss() ? 2.5 : 1.8;
+      banner = { text: titulo, sub, t, total: t };
       spawn = 1.9;
     }
     if (isBoss()) spawnBoss();

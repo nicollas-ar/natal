@@ -33,8 +33,16 @@ a lista com busca e opção de remover, e gera PDF (`/admin/pdf?ordem=nome|paroq
 
 ## Jogo (Canhão de Belém)
 8 etapas com as perguntas do livro e, depois, modo infinito: power-ups (luz tripla, luz rápida, noite calma, anjo da guarda, cometa),
-combo de pontos, perguntas bônus a cada 3 etapas e uma "grande tempestade" (chefão) a cada 4. No fim, a criança pode receber
+combo de pontos, perguntas bônus a cada 3 etapas e um chefão a cada 4 (etapas 12, 16, 20...). No fim, a criança pode receber
 uma de 10 cartinhas de São Nicolau (`static/js/cartinha.js`).
+
+### Chefões (um a cada 4 etapas, nesta ordem, e depois recomeçam mais fortes)
+- **Redemoinho de neve**: pula de repente para outro lado do céu; um círculo tracejado mostra o destino quando ele começa a tremer.
+- **Cristal do inverno**: floco de gelo gigante protegido por 4 gelos que giram e seguram os disparos (cada gelo quebra com 2 luzes e volta depois de alguns segundos).
+- **Dragão de neblina**: serpenteia de um lado ao outro e desce a cada volta; acertar a cabeça dá dano dobrado.
+- **Grande tempestade**: a nuvem de sempre, agora soltando nuvens de raio enquanto desce.
+Todos ficam mais bravos (mais rápidos) com menos da metade da vida. A vida cresce a cada volta e um pouco (3% por nível) com as bênçãos
+escolhidas, para não ficarem fáceis demais. Configuração em `CHEFES` e `ORDEM_CHEFES`, no começo de `static/js/cannon.js`.
 
 ### Ajudas que chegam com as etapas
 - **Bênçãos do caminho** (depois das etapas 3, 6 e 8 e, na noite sem fim, a cada 2 etapas): a criança escolhe 1 de 3 melhorias,
