@@ -85,6 +85,56 @@
     cometa: { nome: 'Cometa!', cor: '#b98ae6' }
   };
   const SORTEIO = [['tripla', 25], ['rapida', 24], ['calma', 18], ['anjo', 17], ['cometa', 16]];
+  // Bênçãos: melhorias que a criança escolhe e que valem até o fim da partida
+  const BENCAOS = {
+    estrela: {
+      nome: 'Estrela ajudante', icone: '★', cor: '#f4c542', max: 3,
+      desc: (n) => (n === 1 ? 'Uma estrelinha voa ao seu lado e ilumina as nuvens sozinha.' : 'A estrelinha dispara mais depressa.')
+    },
+    dupla: {
+      nome: 'Luz dupla', icone: '⇈', cor: '#f7d77a', max: 2,
+      desc: (n) => (n === 1 ? 'Cada disparo sai em dobro.' : 'Cada disparo sai em três.')
+    },
+    canhao: {
+      nome: 'Canhão reforçado', icone: '»', cor: '#e0a458', max: 3,
+      desc: () => 'Dispara mais rápido e lança mais luzes de uma vez.'
+    },
+    atravessa: {
+      nome: 'Luz que atravessa', icone: '↟', cor: '#e8664f', max: 2,
+      desc: (n) => 'A luz atravessa ' + (n === 1 ? 'uma nuvem' : 'duas nuvens') + ' e continua voando.'
+    },
+    faisca: {
+      nome: 'Faíscas de estrela', icone: '✺', cor: '#ffb347', max: 2,
+      desc: (n) => (n === 1 ? 'Cada nuvem iluminada solta faíscas que acertam as vizinhas.' : 'As faíscas chegam mais longe.')
+    },
+    vento: {
+      nome: 'Vento manso', icone: '≋', cor: '#7fc4d8', max: 3,
+      desc: () => 'As nuvens descem 12% mais devagar.'
+    },
+    anjos: {
+      nome: 'Anjos nos telhados', icone: '◠', cor: '#fff3d6', max: 2,
+      desc: (n) => 'Um anjo da guarda chega agora e outro a cada ' + (n === 1 ? 30 : 20) + ' segundos.'
+    },
+    coracao: {
+      nome: 'Coração generoso', icone: '♥', cor: '#ff8a7a', max: 2,
+      desc: () => '+1 vida máxima e recupera uma vida.'
+    },
+    presentes: {
+      nome: 'Céu de presentes', icone: '❖', cor: '#b98ae6', max: 2,
+      desc: () => 'Os presentes do céu aparecem mais e duram mais.'
+    }
+  };
+  // quando todas as bênçãos já estão no máximo
+  const NICOLAU = { nome: 'Bênção de São Nicolau', icone: '✚', cor: '#8fd19e', desc: () => '+1 vida e +150 pontos.' };
+  const MIRA_DESDE = 3; // etapa 4 em diante: linha da mira dos magos
+  // bênção depois das etapas 3, 6 e 8 e, na noite sem fim, a cada 2 etapas
+  const ganhaBencao = (w) => w === 2 || w === 5 || w === STORY - 1 || (w > STORY && (w - STORY - 1) % 2 === 0);
+  // lanternas dos pastores: cada uma segura uma nuvem por etapa (1 na noite sem fim, 2 a partir da etapa 15)
+  const lanternasMax = () => (wave >= 14 ? 2 : wave >= STORY ? 1 : 0);
+  const LANTERNAS = [
+    [26, 352],
+    [454, 346]
+  ];
 
   let phase = 'idle',
     wave = 0,
@@ -95,6 +145,13 @@
     shield = 0,
     answers = [];
   let power = { tripla: 0, rapida: 0, calma: 0 };
+  const semBencaos = () => Object.fromEntries(Object.keys(BENCAOS).map((k) => [k, 0]));
+  let up = semBencaos(),
+    ajudante = { x: base.x, y: base.y - 96, t: 1 },
+    anjoT = 0,
+    lanternas = 0,
+    raios = [],
+    avisouEsperanca = false;
   let targets = [],
     shots = [],
     sparks = [],
@@ -122,6 +179,15 @@
   const isBoss = () => wave >= STORY && (wave - STORY) % 4 === 3;
   const goal = () => (isBoss() ? 1 : Math.min(5 + wave, 14));
   const mult = () => 1 + Math.min(4, Math.floor(streak / 6));
+  const maxVidas = () => MAX_VIDAS + up.coracao;
+  // última vida: as nuvens descem mais devagar e caem mais presentes
+  const esperanca = () => lives === 1 && phase === 'playing';
+  function fatorQueda() {
+    let f = 1 - 0.12 * up.vento;
+    if (power.calma > 0) f *= 0.45;
+    if (esperanca()) f *= 0.85;
+    return f;
+  }
   const tone = (hz) => bookPage.dispatchEvent(new CustomEvent('chime', { detail: hz }));
   const guardar = (k, v) => {
     try {
@@ -354,6 +420,37 @@
     }
     ctx.restore();
   }
+  function lanterna(x, y, acesa) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (acesa) {
+      const g = ctx.createRadialGradient(0, -6, 2, 0, -6, 26);
+      g.addColorStop(0, '#ffe08acc');
+      g.addColorStop(1, '#ffe08a00');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, -6, 26, 0, 7);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#563f30';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 22);
+    ctx.stroke();
+    ctx.fillStyle = acesa ? '#ffd56b' : '#8b856a';
+    ctx.fillRect(-5, -13, 10, 13);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-5, -13, 10, 13);
+    ctx.beginPath();
+    ctx.moveTo(-7, -13);
+    ctx.lineTo(0, -19);
+    ctx.lineTo(7, -13);
+    ctx.closePath();
+    ctx.fillStyle = '#563f30';
+    ctx.fill();
+    ctx.restore();
+  }
   function pill(x, y, w, h, fill) {
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(x, y, w, h, h / 2) : ctx.rect(x, y, w, h);
@@ -369,16 +466,63 @@
       ctx.fillRect(0, 0, W, H);
     }
     if (phase === 'idle') cloud({ x: 208, y: 125, kind: 'cloud' });
+    const emJogo = phase !== 'idle' && phase !== 'ended';
+    if (emJogo) for (let i = 0; i < lanternasMax(); i++) lanterna(LANTERNAS[i][0], LANTERNAS[i][1], i < lanternas);
     for (const o of targets) (o.kind === 'power' ? orb : cloud)(o);
     ctx.lineCap = 'round';
+    for (const r of raios) {
+      ctx.globalAlpha = Math.min(1, r.life * 2.5);
+      ctx.beginPath();
+      ctx.moveTo(r.x1, r.y1);
+      ctx.lineTo(r.x2, r.y2);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#f4c54266';
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#fff3c4';
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // mira dos magos: mostra para onde a luz vai
+    if (emJogo && wave >= MIRA_DESDE) {
+      const dx = Math.sin(angle),
+        dy = -Math.cos(angle);
+      ctx.save();
+      ctx.setLineDash([2, 10]);
+      ctx.lineDashOffset = -clock * 36;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#c4823888';
+      ctx.beginPath();
+      ctx.moveTo(base.x + dx * 44, base.y + dy * 44);
+      ctx.lineTo(base.x + dx * 330, base.y + dy * 330);
+      ctx.stroke();
+      ctx.restore();
+    }
     for (const s of shots) {
       ctx.beginPath();
       ctx.moveTo(s.x - s.vx * 0.021, s.y - s.vy * 0.021);
       ctx.lineTo(s.x, s.y);
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = power.rapida > 0 ? '#e8664f' : '#c48238';
+      ctx.lineWidth = s.ajuda ? 3 : 5;
+      ctx.strokeStyle = s.ajuda ? '#e6b93f' : power.rapida > 0 ? '#e8664f' : s.fura > 0 ? '#d9573f' : '#c48238';
       ctx.stroke();
-      star(ctx, s.x, s.y, 7, '#fff5bd');
+      star(ctx, s.x, s.y, s.ajuda ? 5 : 7, '#fff5bd');
+    }
+    // estrela ajudante
+    if (up.estrela && emJogo) {
+      const g = ctx.createRadialGradient(ajudante.x, ajudante.y, 2, ajudante.x, ajudante.y, 24);
+      g.addColorStop(0, '#fff6cbcc');
+      g.addColorStop(1, '#fff6cb00');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(ajudante.x, ajudante.y, 24, 0, 7);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(ajudante.x, ajudante.y);
+      ctx.rotate(clock * 1.5);
+      star(ctx, 0, 0, 15, '#a8781c');
+      star(ctx, 0, 0, 12, '#f4c542');
+      ctx.restore();
+      star(ctx, ajudante.x, ajudante.y, 5, '#fffaf0');
     }
     for (const p of sparks) {
       ctx.globalAlpha = Math.min(1, p.life * 3);
@@ -436,11 +580,38 @@
     }
     ctx.globalAlpha = 1;
     // combo
+    let topo = 10;
     if (phase !== 'idle' && mult() > 1) {
-      pill(10, 10, 74, 26, '#8e1f16');
+      pill(10, topo, 74, 26, '#8e1f16');
       ctx.fillStyle = '#fff3cf';
       ctx.font = 'bold 15px Georgia, serif';
-      ctx.fillText('combo x' + mult(), 47, 28);
+      ctx.fillText('combo x' + mult(), 47, topo + 18);
+      topo += 31;
+    }
+    // esperança: última vida
+    if (emJogo && lives === 1) {
+      ctx.globalAlpha = 0.75 + Math.sin(clock * 4) * 0.2;
+      pill(10, topo, 104, 26, '#1f6b45');
+      ctx.fillStyle = '#fff3cf';
+      ctx.font = 'bold 14px Georgia, serif';
+      ctx.fillText('♥ Esperança', 62, topo + 18);
+      ctx.globalAlpha = 1;
+    }
+    // bênçãos escolhidas, no chão da colina
+    if (emJogo) {
+      const lista = Object.keys(BENCAOS).filter((k) => up[k] > 0);
+      lista.forEach((k, i) => {
+        const b = BENCAOS[k],
+          x = i < 5 ? 12 + i * 37 : W - 12 - 32 - (i - 5) * 37,
+          y = H - 30;
+        pill(x, y, 32, 20, '#2f3b4add');
+        ctx.fillStyle = b.cor;
+        ctx.font = 'bold 13px system-ui, sans-serif';
+        ctx.fillText(b.icone, x + 11, y + 15);
+        ctx.fillStyle = '#fff3cf';
+        ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.fillText(up[k], x + 25, y + 14);
+      });
     }
     // power-ups ativos
     let px = W - 10;
@@ -464,7 +635,7 @@
     if (banner) {
       const a = Math.min(1, banner.t * 2, (banner.total - banner.t) * 4);
       ctx.globalAlpha = Math.max(0, a);
-      pill(W / 2 - 150, 150, 300, banner.sub ? 72 : 52, '#fdf6e3ee');
+      pill(W / 2 - 170, 150, 340, banner.sub ? 72 : 52, '#fdf6e3ee');
       ctx.fillStyle = '#c0392b';
       ctx.font = 'bold 26px Georgia, serif';
       ctx.fillText(banner.text, W / 2, 185);
@@ -521,16 +692,58 @@
   function shoot() {
     const rapida = power.rapida > 0,
       tripla = power.tripla > 0;
-    const angulos = tripla ? [-0.17, 0, 0.17] : [0];
-    const max = rapida || tripla ? 8 : 2;
-    if (cooldown > 0 || shots.length + angulos.length > max) return;
+    // luz dupla soma raios; a luz tripla abre o leque
+    const n = 1 + up.dupla + (tripla ? 2 : 0),
+      passo = tripla ? 0.13 : 0.075;
+    const angulos = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * passo);
+    const max = (rapida || tripla ? 8 : 2 + up.canhao) + (n - 1) * 2;
+    const voando = shots.filter((s) => !s.ajuda).length;
+    if (cooldown > 0 || voando + angulos.length > max) return;
     for (const d of angulos) {
       const a = angle + d,
         dx = Math.sin(a),
         dy = -Math.cos(a);
-      shots.push({ x: base.x + dx * 33, y: base.y + dy * 33, vx: dx * 560, vy: dy * 560 });
+      shots.push({ x: base.x + dx * 33, y: base.y + dy * 33, vx: dx * 560, vy: dy * 560, fura: up.atravessa });
     }
-    cooldown = rapida ? 0.12 : 0.3;
+    cooldown = rapida ? 0.12 - up.canhao * 0.01 : [0.3, 0.25, 0.21, 0.17][up.canhao];
+  }
+  // a estrela ajudante mira na nuvem mais baixa e dispara sozinha
+  function passoAjudante(dt) {
+    ajudante.x = base.x + Math.sin(clock * 0.8) * 100;
+    ajudante.y = base.y - 96 + Math.sin(clock * 2.3) * 6;
+    ajudante.t -= dt;
+    if (ajudante.t > 0 || banner) return;
+    let alvo = null;
+    for (const o of targets) if (o.kind !== 'power' && o.y > 4 && (!alvo || o.y > alvo.y)) alvo = o;
+    if (!alvo || shots.filter((s) => s.ajuda).length >= 3) return;
+    const v = 520,
+      queda = alvo.speed * fatorQueda();
+    let ty = alvo.y;
+    for (let k = 0; k < 3; k++) ty = alvo.y + (queda * Math.hypot(alvo.x - ajudante.x, ty - ajudante.y)) / v;
+    const dx = alvo.x - ajudante.x,
+      dy = ty - ajudante.y,
+      d = Math.hypot(dx, dy) || 1;
+    shots.push({ x: ajudante.x, y: ajudante.y, vx: (dx / d) * v, vy: (dy / d) * v, ajuda: true, fura: 0 });
+    ajudante.t = [0, 1.5, 1.1, 0.75][up.estrela];
+    tone(1180);
+  }
+  // faíscas de estrela: a nuvem iluminada acerta as vizinhas
+  function faiscas(o) {
+    const r = 40 + up.faisca * 18;
+    burst(o, '#ffb347', 12, r * 2.2);
+    for (const t of [...targets]) {
+      if (t === o || t.kind === 'power' || t.boss || !targets.includes(t)) continue;
+      if ((t.x - o.x) ** 2 + (t.y - o.y) ** 2 > r * r) continue;
+      if (t.hp > 1) {
+        t.hp--;
+        t.kind = 'cracked';
+        t.speed *= 1.15;
+        burst(t, '#7d8996');
+      } else {
+        targets.splice(targets.indexOf(t), 1);
+        abater(t, true);
+      }
+    }
   }
   function sortearPower() {
     let r = Math.random() * SORTEIO.reduce((a, [, p]) => a + p, 0);
@@ -539,7 +752,8 @@
   }
   function newCloud(first = false) {
     const L = nivel();
-    if (!first && wave >= 1 && !targets.some((t) => t.kind === 'power') && Math.random() < 0.08) {
+    const chance = (0.08 + 0.05 * up.presentes) * (lives === 1 ? 2 : 1);
+    if (!first && wave >= 1 && !targets.some((t) => t.kind === 'power') && Math.random() < chance) {
       targets.push({
         kind: 'power',
         power: sortearPower(),
@@ -555,7 +769,7 @@
     const r = Math.random();
     let kind = 'cloud';
     if (!first) {
-      if (r < 0.06 && lives < MAX_VIDAS) kind = 'green';
+      if (r < 0.06 && lives < maxVidas()) kind = 'green';
       else if (r < 0.2) kind = 'gold';
       else if (wave >= 2 && r < 0.2 + Math.min(0.3, wave * 0.05)) kind = 'storm';
     }
@@ -582,19 +796,20 @@
       sparks.push({ x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.42, color });
     }
   }
-  function abater(o) {
+  function abater(o, semFaisca = false) {
     if (!isBoss()) hits++;
     streak++;
     const pts = (o.kind === 'gold' ? 30 : o.kind === 'cracked' ? 25 : 10) * mult();
     score += pts;
     popup(o.x, o.y - 6, '+' + pts, o.kind === 'gold' ? '#a8781c' : '#8e1f16');
     if (o.kind === 'green') {
-      lives = Math.min(MAX_VIDAS, lives + 1);
+      lives = Math.min(maxVidas(), lives + 1);
       popup(o.x, o.y - 26, '+1 vida', '#1f6b45');
     }
     if (streak > 0 && streak % 6 === 0 && mult() <= 5) popup(W / 2, 90, 'Combo x' + mult() + '!', '#c0392b', true);
     burst(o, '#aa7428');
     tone(580 + (hits % 10) * 46);
+    if (up.faisca && !semFaisca) faiscas(o);
   }
   function ferirChefe(dano) {
     boss.hp -= dano;
@@ -623,12 +838,12 @@
     else if (o.power === 'cometa') {
       flash = 0.6;
       for (const t of [...targets]) {
-        if (t.kind === 'power' || t.boss) continue;
+        if (t.kind === 'power' || t.boss || !targets.includes(t)) continue;
         targets.splice(targets.indexOf(t), 1);
-        abater(t);
+        abater(t, true);
       }
       if (boss) ferirChefe(4);
-    } else power[o.power] = p.tempo;
+    } else power[o.power] = p.tempo * (1 + 0.4 * up.presentes);
   }
   function perder(n) {
     for (let k = 0; k < n; k++) {
@@ -649,6 +864,23 @@
     aim = clamp(aim + (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * 2 * dt, -1.37, 1.37);
     angle += (aim - angle) * (1 - Math.exp(-22 * dt));
     if (pointer !== null || keys.has(' ')) shoot();
+    if (up.estrela) passoAjudante(dt);
+    if (up.anjos) {
+      const periodo = up.anjos === 1 ? 30 : 20;
+      anjoT = Math.min(periodo, anjoT + dt);
+      if (anjoT >= periodo && shield < 2) {
+        anjoT = 0;
+        shield++;
+        popup(base.x, base.y - 84, 'Um anjo chegou!', '#a8781c', true);
+        tone(990);
+      }
+    }
+    if (lives === 1 && !avisouEsperanca) {
+      avisouEsperanca = true;
+      popup(W / 2, 112, 'Esperança! As nuvens ficam mais lentas', '#1f6b45', true);
+    } else if (lives > 1) avisouEsperanca = false;
+    for (const r of raios) r.life -= dt;
+    raios = raios.filter((r) => r.life > 0);
     if (!banner) {
       spawn -= dt;
       if (spawn <= 0) {
@@ -656,7 +888,7 @@
         spawn = Math.max(0.62, 1.3 - nivel() * 0.1) * (0.8 + Math.random() * 0.4) * (boss ? 1.8 : 1);
       }
     }
-    const lento = power.calma > 0 ? 0.45 : 1;
+    const lento = fatorQueda();
     for (const o of targets) {
       o.y += o.speed * dt * (o.kind === 'power' ? 1 : lento);
       if (o.boss) {
@@ -670,16 +902,21 @@
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       const index = targets.findIndex((o) => {
+        if (s.feitos && s.feitos.includes(o)) return false;
         if (o.kind === 'power') return (s.x - o.x) ** 2 + (s.y - o.y) ** 2 <= 20 ** 2;
         const k = o.scale || 1;
         return ((s.x - o.x) / (25 * k)) ** 2 + ((s.y - o.y + 4 * k) / (18 * k)) ** 2 <= 1;
       });
       if (index < 0) {
-        if (s.y < -10 || s.x < -10 || s.x > W + 10) shots.splice(i, 1);
+        if (s.y < -10 || s.y > H + 10 || s.x < -10 || s.x > W + 10) shots.splice(i, 1);
         continue;
       }
       const o = targets[index];
-      shots.splice(i, 1);
+      // luz que atravessa: segue voando depois de acertar
+      if (s.fura > 0) {
+        s.fura--;
+        (s.feitos ||= []).push(o);
+      } else shots.splice(i, 1);
       if (o.kind === 'power') {
         targets.splice(index, 1);
         ativar(o);
@@ -714,6 +951,16 @@
         hits = goal();
         return etapaCompleta();
       }
+      // lanterna dos pastores: segura a nuvem antes do telhado
+      if (lanternas > 0) {
+        lanternas--;
+        const [lx, ly] = LANTERNAS[lanternas];
+        raios.push({ x1: lx, y1: ly - 8, x2: o.x, y2: o.y, life: 0.5 });
+        burst(o, '#f4c542', 12, 90);
+        popup(clamp(o.x, 120, W - 120), o.y - 14, 'Os pastores seguraram!', '#a8781c', true);
+        tone(760);
+        continue;
+      }
       perder(1);
       if (!lives) return finish();
     }
@@ -743,7 +990,10 @@
   }
   function statusEtapa() {
     if (isBoss()) return 'Vença a grande tempestade antes que ela chegue aos telhados!';
+    if (wave === MIRA_DESDE) return 'Nova ajuda: a mira dos magos mostra para onde a luz vai. Ilumine ' + goal() + ' nuvens.';
     if (wave < STORY) return 'Ilumine ' + goal() + ' nuvens para abrir a pergunta ' + (wave + 1) + '.';
+    if (wave === STORY) return 'Noite sem fim: a lanterna dos pastores segura uma nuvem por etapa. Ilumine ' + goal() + ' nuvens!';
+    if (wave === 14) return 'Mais uma lanterna acesa: agora são duas por etapa. Ilumine ' + goal() + ' nuvens!';
     return 'Noite sem fim: ilumine ' + goal() + ' nuvens. Até onde você chega?';
   }
   function play() {
@@ -770,12 +1020,25 @@
     sparks = [];
     popups = [];
     boss = null;
+    raios = [];
     hits = 0;
     spawn = 1.1;
     cooldown = 0;
+    lanternas = lanternasMax();
+    if (wave === MIRA_DESDE) {
+      banner = { text: 'Nova ajuda!', sub: 'Mira dos magos: veja para onde a luz vai', t: 2.2, total: 2.2 };
+      spawn = 2.3;
+    }
     if (wave >= STORY) {
       const titulo = wave === STORY ? 'Noite sem fim!' : isBoss() ? 'Grande tempestade!' : 'Etapa ' + (wave + 1);
-      const sub = wave === STORY ? 'Pegue os presentes do céu' : isBoss() ? 'Ela precisa de muitas luzes' : '';
+      const sub =
+        wave === STORY
+          ? 'Uma lanterna dos pastores guarda a vila'
+          : wave === 14
+            ? 'Mais uma lanterna acesa!'
+            : isBoss()
+              ? 'Ela precisa de muitas luzes'
+              : '';
       banner = { text: titulo, sub, t: 1.8, total: 1.8 };
       spawn = 1.9;
     }
@@ -795,8 +1058,77 @@
   function etapaCompleta() {
     if (wave < STORY) return showQuiz(questions[wave], 'story');
     if ((wave - STORY) % 3 === 2) return showQuiz(proximoBonus(), 'bonus');
+    avancar();
+  }
+  function avancar() {
+    $('#quiz').hidden = true;
+    if (ganhaBencao(wave)) return showBencao();
+    canvas.hidden = false;
     wave++;
     nextWave();
+  }
+
+  // ------------------------------------------------------------ bênçãos
+  function showBencao() {
+    setPhase('bencao');
+    canvas.hidden = true;
+    $('#begin').hidden = true;
+    $('#bencao').hidden = false;
+    $('#gameStatus').textContent = 'Toque numa bênção. Ela vale até o fim da partida.';
+    const livres = Object.keys(BENCAOS)
+      .filter((k) => up[k] < BENCAOS[k].max)
+      .sort(() => Math.random() - 0.5);
+    // a estrela ajudante sempre aparece na primeira escolha
+    if (!up.estrela && Object.values(up).every((n) => !n)) livres.unshift(...livres.splice(livres.indexOf('estrela'), 1));
+    const opcoes = livres.slice(0, 3);
+    if (opcoes.length < 3) opcoes.push('nicolau');
+    $('#bencaoOpcoes').replaceChildren(
+      ...opcoes.map((k) => {
+        const b = BENCAOS[k] || NICOLAU,
+          nivel = (up[k] || 0) + 1;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bencao-card';
+        btn.style.setProperty('--c', b.cor);
+        const icone = document.createElement('i');
+        icone.setAttribute('aria-hidden', 'true');
+        icone.textContent = b.icone;
+        const nome = document.createElement('b');
+        nome.textContent = b.nome;
+        if (b.max > 1) {
+          const tag = document.createElement('small');
+          tag.textContent = nivel > 1 ? 'nível ' + nivel : 'nova';
+          nome.append(' ', tag);
+        }
+        const desc = document.createElement('span');
+        desc.textContent = b.desc(nivel);
+        btn.append(icone, nome, desc);
+        btn.onclick = () => escolherBencao(k);
+        return btn;
+      })
+    );
+    $('#bencaoTitulo').focus({ preventScroll: true });
+    tone(880);
+  }
+  function escolherBencao(k) {
+    if (phase !== 'bencao') return;
+    const b = BENCAOS[k] || NICOLAU;
+    if (k === 'nicolau') {
+      lives = Math.min(maxVidas(), lives + 1);
+      score += 150;
+    } else up[k]++;
+    if (k === 'coracao') lives = Math.min(maxVidas(), lives + 1);
+    if (k === 'anjos') {
+      shield = Math.min(2, shield + 1);
+      anjoT = 0;
+    }
+    if (k === 'estrela') ajudante.t = 1.2;
+    $('#bencao').hidden = true;
+    canvas.hidden = false;
+    wave++;
+    nextWave();
+    popup(W / 2, 262, b.nome + '!', '#1f6b45', true);
+    tone(990);
   }
   function showQuiz(pergunta, tipo) {
     quizTipo = tipo;
@@ -842,8 +1174,11 @@
         }
         $('#answerFeedback').textContent = texto;
         $('#continueWave').hidden = false;
-        $('#continueWave').textContent =
-          tipo === 'story' && wave === STORY - 1 ? 'Continuar: a noite não acaba! →' : 'Próxima etapa →';
+        $('#continueWave').textContent = ganhaBencao(wave)
+          ? 'Escolher uma bênção →'
+          : tipo === 'story' && wave === STORY - 1
+            ? 'Continuar: a noite não acaba! →'
+            : 'Próxima etapa →';
         $('#continueWave').focus({ preventScroll: true });
       };
       $('#answers').append(button);
@@ -852,10 +1187,7 @@
   }
   $('#continueWave').onclick = () => {
     if (phase !== 'answered') return;
-    $('#quiz').hidden = true;
-    canvas.hidden = false;
-    wave++;
-    nextWave();
+    avancar();
   };
 
   // ------------------------------------------------- mensagem do livro e fim
@@ -902,6 +1234,7 @@
     $('#fimJogo').hidden = false;
     canvas.hidden = true;
     $('#quiz').hidden = true;
+    $('#bencao').hidden = true;
     $('#waveProgress').hidden = true;
     $('#begin').hidden = true;
     $('#encerrar').hidden = true;
@@ -921,11 +1254,16 @@
     streak = 0;
     shield = 0;
     power = { tripla: 0, rapida: 0, calma: 0 };
+    up = semBencaos();
+    anjoT = 0;
+    ajudante.t = 1;
+    avisouEsperanca = false;
     answers = [];
     clock = 0;
     angle = aim = 0;
     $('#fimJogo').hidden = true;
     $('#quiz').hidden = true;
+    $('#bencao').hidden = true;
     $('#waveProgress').hidden = false;
     canvas.hidden = false;
     $('#backToScore').hidden = true;

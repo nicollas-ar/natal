@@ -23,7 +23,7 @@
     <span class="eyebrow">CAPÍTULO VIII · AVENTURA</span>
     <h2>O canhão<br>de Belém</h2>
     <p class="drop">Esta noite, as nuvens esconderam a estrela dos magos. Da colina, seu canhão lança luzes para abrir o céu sobre Belém.</p>
-    <p>Ilumine as nuvens antes que cheguem aos telhados. Cada etapa revela uma pergunta do livro. Depois da oitava, a noite não acaba mais: até onde você chega?</p>
+    <p>Ilumine as nuvens antes que cheguem aos telhados. Cada etapa revela uma pergunta do livro. A partir da terceira, você escolhe bênçãos que deixam o canhão mais forte. Depois da oitava, a noite não acaba mais: até onde você chega?</p>
     <ul class="poderes" aria-label="Presentes do céu">
       <li><i style="--c:#f4c542">✦</i><b>Luz tripla</b></li>
       <li><i style="--c:#e8664f">ϟ</i><b>Luz rápida</b></li>
@@ -47,6 +47,11 @@
         <div id="answers" class="choices"></div>
         <p id="answerFeedback" role="status"></p>
         <button id="continueWave" class="ink" hidden>Continuar</button>
+      </div>
+      <div id="bencao" hidden>
+        <span class="eyebrow">BÊNÇÃO DO CAMINHO</span>
+        <h3 id="bencaoTitulo" tabindex="-1">Escolha uma bênção</h3>
+        <div id="bencaoOpcoes" class="bencao-opcoes"></div>
       </div>
       <div id="fimJogo" class="fim-jogo" hidden>
         <span class="eyebrow">CANHÃO DE BELÉM</span>

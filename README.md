@@ -36,6 +36,18 @@ a lista com busca e opção de remover, e gera PDF (`/admin/pdf?ordem=nome|paroq
 combo de pontos, perguntas bônus a cada 3 etapas e uma "grande tempestade" (chefão) a cada 4. No fim, a criança pode receber
 uma de 10 cartinhas de São Nicolau (`static/js/cartinha.js`).
 
+### Ajudas que chegam com as etapas
+- **Bênçãos do caminho** (depois das etapas 3, 6 e 8 e, na noite sem fim, a cada 2 etapas): a criança escolhe 1 de 3 melhorias,
+  que valem até o fim da partida e podem subir de nível. Estrela ajudante (voa ao lado do canhão e dispara sozinha),
+  Luz dupla, Canhão reforçado, Luz que atravessa, Faíscas de estrela (acertam as nuvens vizinhas), Vento manso,
+  Anjos nos telhados (um anjo da guarda a cada 30 s/20 s), Coração generoso (+1 vida máxima) e Céu de presentes.
+  Quando tudo já está no máximo, aparece a Bênção de São Nicolau (+1 vida e +150 pontos).
+  Os ícones das bênçãos ficam no pé da tela, com o nível.
+- **Mira dos magos** (etapa 4 em diante): linha pontilhada que mostra para onde a luz vai.
+- **Lanternas dos pastores** (noite sem fim): seguram 1 nuvem por etapa antes do telhado; a partir da etapa 15, 2 por etapa.
+- **Esperança** (na última vida): as nuvens descem mais devagar e caem mais presentes do céu.
+As regras ficam no começo de `static/js/cannon.js` (`BENCAOS`, `ganhaBencao`, `MIRA_DESDE`, `lanternasMax`).
+
 ## Jogo bônus: Papai Noel vs. Krampus (3D) · RPG de mundo aberto
 Trazido do repositório `nicollas-ar/pe-a`. Fica em `/krampus` (HTML em `jogos/krampus.html`, arquivos em `static/krampus/`,
 three.js 0.160 com licença MIT em `static/krampus/vendor/`). O ranking dele usa a tabela `natal3d_ranking` neste mesmo banco.
