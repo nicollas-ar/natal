@@ -23,7 +23,7 @@
     <span class="eyebrow">CAPÍTULO VIII · AVENTURA</span>
     <h2>O canhão<br>de Belém</h2>
     <p class="drop">Esta noite, as nuvens esconderam a estrela dos magos. Da colina, seu canhão lança luzes para abrir o céu sobre Belém.</p>
-    <p>Ilumine as nuvens antes que cheguem aos telhados. Cada etapa revela uma pergunta do livro. A partir da terceira, você escolhe bênçãos que deixam o canhão mais forte, e com as moedas compra coisinhas na carroça do Seu Bartô. Depois da oitava, a noite não acaba mais e chegam os chefões: até onde você chega?</p>
+    <p>Escolha um dos seis canhões e ilumine as nuvens antes que cheguem aos telhados. Cada etapa revela uma pergunta do livro. A partir da terceira, você escolhe bênçãos que deixam o canhão mais forte, e com as moedas compra coisinhas na carroça do Seu Bartô. Depois da oitava, a noite não acaba mais e chegam os chefões: até onde você chega?</p>
     <ul class="poderes" aria-label="Presentes do céu">
       <li><i style="--c:#f4c542">✦</i><b>Luz tripla</b></li>
       <li><i style="--c:#e8664f">ϟ</i><b>Luz rápida</b></li>
@@ -32,6 +32,8 @@
       <li><i style="--c:#b98ae6">☄</i><b>Cometa</b></li>
       <li><i style="--c:#f27fb2">⟋</i><b>Raio de luz</b></li>
       <li><i style="--c:#d9a520">¤</i><b>Bolsa de moedas</b></li>
+      <li><i class="txt" style="--c:#ffd700">×2</i><b>Pontos em dobro</b></li>
+      <li><i style="--c:#8fd19e">✹</i><b>Luz gigante</b></li>
     </ul>
     <aside>Toque (ou clique) onde quer mirar e segure para disparar. Quando a Estrela de Belém, no canto de baixo, ficar cheia, toque nela. No computador também dá para mirar com ← e →, disparar com a barra de espaço e soltar a estrela com E.</aside>
     <a class="ranking-btn" href="{{ url_for('ranking') }}">
@@ -54,6 +56,11 @@
         <span class="eyebrow">BÊNÇÃO DO CAMINHO</span>
         <h3 id="bencaoTitulo" tabindex="-1">Escolha uma bênção</h3>
         <div id="bencaoOpcoes" class="bencao-opcoes"></div>
+      </div>
+      <div id="canhoes" hidden>
+        <span class="eyebrow">OFICINA DE CANHÕES</span>
+        <h3 id="canhoesTitulo" tabindex="-1">Escolha seu canhão</h3>
+        <div id="canhoesOpcoes" class="canhoes-opcoes"></div>
       </div>
       <div id="loja" hidden>
         <span class="eyebrow">CARROÇA DO SEU BARTÔ</span>

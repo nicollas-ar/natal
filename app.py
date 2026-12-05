@@ -42,8 +42,8 @@ USA_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 # Regras simples contra pontuação forjada
 NOME_MAX = 30
 PONTOS_MAX = 100_000_000       # com a loja e os chefões novos, partidas longas passam de 1 milhão
-PONTOS_POR_SEGUNDO_MAX = 700   # bem acima do que dá para fazer jogando de verdade (combos e chefões)
-PONTOS_BASE_MAX = 5_000         # folga para partidas muito curtas
+PONTOS_POR_SEGUNDO_MAX = 5_000  # bem acima do que dá para fazer jogando de verdade (combos, canhão de ouro, pontos em dobro)
+PONTOS_BASE_MAX = 20_000        # folga para partidas muito curtas
 PARTIDA_MAX_SEGUNDOS = 6 * 60 * 60
 
 assinador = URLSafeTimedSerializer(app.config["SECRET_KEY"], salt="partida-natal")

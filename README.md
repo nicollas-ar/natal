@@ -35,7 +35,18 @@ não conseguiu salvar e opção de remover pontuações. Pontuações do jogo v�
 
 ## Jogo (Canhão de Belém)
 8 etapas com as perguntas do livro e, depois, modo infinito: power-ups (luz tripla, luz rápida, noite calma, anjo da guarda, cometa,
-raio de luz e bolsa de moedas), combo de pontos, perguntas bônus a cada 3 etapas e um chefão a cada 2 (etapas 10, 12, 14...).
+raio de luz, bolsa de moedas, pontos em dobro e luz gigante), combo de pontos, perguntas bônus a cada 3 etapas e um chefão a cada 2 (etapas 10, 12, 14...).
+
+### Canhões (escolhidos antes de cada partida; o último fica guardado no aparelho)
+- **Belém**: o clássico; a Estrela de Belém enche 50% mais rápido. **Pastores**: dispara bem mais rápido, com mais luzes no ar.
+- **Magos**: 3 luzes em leque por disparo, recarga 30% mais lenta. **Anjo**: a luz faz curva sozinha e começa com um anjo da guarda.
+- **Fogos**: cada luz explode e acerta as nuvens num raio em volta, recarga 35% mais lenta. **Ouro**: +50% de pontos e moedas.
+Configuração em `CANHOES`, no começo de `static/js/cannon.js`. Na carroça, a **Oficina do Seu Bartô** (sempre à venda) troca o canhão no meio da partida.
+
+### Pontos
+Nuvens valem 15 a 80 pontos, multiplicados pelo combo (sobe a cada 5 nuvens, até x6; com o Coral dos anjos, a cada 3, até x8).
+Perder uma vida só corta o combo pela metade. Cada etapa terminada dá um bônus (40 × etapa + 25 × vidas). Chefão: 10 por acerto e 800 ao vencer
+(× combo). Canhão de ouro (×1,5), Ouro dos magos (×1,5 ou ×2) e Pontos em dobro (×2) multiplicam nuvens e chefões. Pergunta do livro +100, bônus +250.
 No fim, a criança pode receber uma de 10 cartinhas de São Nicolau (`static/js/cartinha.js`).
 
 ### Chefões (um a cada 2 etapas da noite sem fim, nesta ordem, e depois recomeçam mais fortes)
@@ -63,8 +74,9 @@ escolhidas, para não ficarem fáceis demais. Configuração em `CHEFES` e `ORDE
   6 ofertas sorteadas entre chocolate quente (+1 vida), auréola de anjo, pacote de estrelinhas (luz tripla na próxima etapa),
   lua de prata (nuvens mais lentas na próxima etapa), biscoito de gengibre (combo x3), saco de fogos (enche a Estrela de Belém),
   lanterna dos pastores (+1 lanterna em toda etapa, até 2), pólvora de estrela (+1 de dano nos chefões, até 2), luneta dos magos
-  (mira mais comprida desde a etapa 1), terço da vovó (volta com 2 vidas quando elas acabam, uma vez) e pergaminho de bênção
-  (escolher mais uma bênção na hora). Os preços ficam em `LOJA`; os consumíveis encarecem um pouco com as etapas.
+  (mira mais comprida desde a etapa 1), terço da vovó (volta com 2 vidas quando elas acabam, uma vez), pergaminho de bênção
+  (escolher mais uma bênção na hora) e medalha dos magos (pontos em dobro no começo da próxima etapa), mais a oficina (trocar de canhão),
+  que aparece sempre. Os preços ficam em `LOJA`; os consumíveis encarecem um pouco com as etapas.
 
 ### Ajudas que chegam com as etapas
 - **Bênçãos do caminho** (depois das etapas 3, 6 e 8 e, na noite sem fim, depois das etapas sem chefão, a partir da 11): a criança escolhe 1 de 3 melhorias,
@@ -73,8 +85,8 @@ escolhidas, para não ficarem fáceis demais. Configuração em `CHEFES` e `ORDE
   Anjos nos telhados (um anjo da guarda a cada 30 s/20 s), Coração generoso (+1 vida máxima), Céu de presentes,
   Luz que procura (a luz faz curva até a nuvem), Luz que quica (volta das bordas do céu), Luz abençoada (chance de luz dourada com dano dobrado),
   Sino de Belém (empurra as nuvens para cima e derrete bolas de neve), Pomba da paz (cruza o céu espantando nuvens),
-  Bolsa do mercador (mais moedas), Luz de Belém (a Estrela de Belém carrega mais depressa) e Coral dos anjos (combo até x6).
-  Quando tudo já está no máximo, aparece a Bênção de São Nicolau (+1 vida, +150 pontos e +20 moedas).
+  Bolsa do mercador (mais moedas), Luz de Belém (a Estrela de Belém carrega mais depressa), Coral dos anjos (combo até x8) e Ouro dos magos (+50% ou o dobro de pontos).
+  Quando tudo já está no máximo, aparece a Bênção de São Nicolau (+1 vida, +400 pontos e +20 moedas).
   Os ícones das bênçãos ficam no pé da tela, com o nível.
 - **Mira dos magos** (etapa 4 em diante): linha pontilhada que mostra para onde a luz vai, com o vento e os ricochetes.
 - **Lanternas dos pastores** (noite sem fim): seguram 1 nuvem por etapa antes do telhado; a partir da etapa 15, 2 por etapa (mais as compradas).

@@ -84,9 +84,41 @@
     anjo: { nome: 'Anjo da guarda', cor: '#fff3d6' },
     cometa: { nome: 'Cometa!', cor: '#b98ae6' },
     raio: { nome: 'Raio de luz', cor: '#f27fb2', tempo: 5 },
-    bolsa: { nome: 'Bolsa de moedas', cor: '#d9a520' }
+    bolsa: { nome: 'Bolsa de moedas', cor: '#d9a520' },
+    dobro: { nome: 'Pontos em dobro', cor: '#ffd700', tempo: 10 },
+    gigante: { nome: 'Luz gigante', cor: '#8fd19e', tempo: 9 }
   };
-  const SORTEIO = [['tripla', 22], ['rapida', 20], ['calma', 15], ['anjo', 15], ['cometa', 12], ['raio', 10], ['bolsa', 10]];
+  const SORTEIO = [
+    ['tripla', 22], ['rapida', 20], ['dobro', 16], ['calma', 15], ['anjo', 15], ['gigante', 12], ['cometa', 12], ['raio', 10], ['bolsa', 10]
+  ];
+  // Canhões que a criança escolhe antes de começar (e pode trocar na oficina do Seu Bartô)
+  // recarga: multiplica o tempo entre disparos · extra: luzes a mais no ar · leque: luzes a mais em cada disparo
+  const CANHOES = {
+    belem: {
+      nome: 'Canhão de Belém', corpo: '#346756', aro: '#c59b55', tiro: '#c48238', recarga: 1, extra: 0, leque: 0,
+      desc: 'Equilibrado. A Estrela de Belém enche mais rápido.'
+    },
+    pastores: {
+      nome: 'Canhão dos Pastores', corpo: '#7a5a3a', aro: '#e0c08a', tiro: '#e0a458', recarga: 0.6, extra: 3, leque: 0,
+      desc: 'Dispara muito rápido, com mais luzes no ar.'
+    },
+    magos: {
+      nome: 'Canhão dos Magos', corpo: '#5c4a8a', aro: '#f4c542', tiro: '#b98ae6', recarga: 1.3, extra: 0, leque: 2,
+      desc: 'Lança 3 luzes por vez, mas recarrega devagar.'
+    },
+    anjo: {
+      nome: 'Canhão do Anjo', corpo: '#e9e2cf', aro: '#f4c542', tiro: '#e6b93f', recarga: 1, extra: 0, leque: 0,
+      desc: 'A luz faz curva sozinha e um anjo já protege.'
+    },
+    fogos: {
+      nome: 'Canhão de Fogos', corpo: '#8e1f16', aro: '#ffd56b', tiro: '#e8664f', recarga: 1.35, extra: 0, leque: 0,
+      desc: 'A luz explode e acerta as nuvens em volta.'
+    },
+    ouro: {
+      nome: 'Canhão de Ouro', corpo: '#c9962e', aro: '#fff1a8', tiro: '#f4c542', recarga: 1, extra: 0, leque: 0, roda: '#b8862b',
+      desc: 'Tudo vale 50% mais pontos e moedas.'
+    }
+  };
   // Bênçãos: melhorias que a criança escolhe e que valem até o fim da partida
   const BENCAOS = {
     estrela: {
@@ -155,11 +187,15 @@
     },
     coral: {
       nome: 'Coral dos anjos', icone: '♪', cor: '#f7b7d2', max: 1,
-      desc: () => 'O combo sobe a cada 4 nuvens e vai até x6.'
+      desc: () => 'O combo sobe a cada 3 nuvens e vai até x8.'
+    },
+    ouro: {
+      nome: 'Ouro dos magos', icone: '◆', cor: '#ffd700', max: 2,
+      desc: (n) => (n === 1 ? 'Cada nuvem e cada chefão valem 50% mais pontos.' : 'Agora valem o dobro de pontos.')
     }
   };
   // quando todas as bênçãos já estão no máximo
-  const NICOLAU = { nome: 'Bênção de São Nicolau', icone: '✚', cor: '#8fd19e', desc: () => '+1 vida, +150 pontos e +20 moedas.' };
+  const NICOLAU = { nome: 'Bênção de São Nicolau', icone: '✚', cor: '#8fd19e', desc: () => '+1 vida, +400 pontos e +20 moedas.' };
   const MIRA_DESDE = 3; // etapa 4 em diante: linha da mira dos magos
   const FANTASMA_DESDE = STORY + 2; // nuvem fantasma: só na noite sem fim (etapa 11 em diante)
   // bênção depois das etapas 3, 6 e 8 e, na noite sem fim, depois das etapas sem chefão (11, 13, 15...)
@@ -180,7 +216,7 @@
   const CARGA_POR_NUVEM = 1 / 28;
   // Moedas que cada tipo de nuvem rende (a Bolsa do mercador aumenta)
   const MOEDAS = { cloud: 1, green: 1, gold: 4, storm: 2, cracked: 2, moedas: 10, gemea: 1, mini: 1, fantasma: 2, veloz: 2 };
-  const PONTOS = { cloud: 10, green: 10, gold: 30, storm: 25, cracked: 25, moedas: 40, gemea: 12, mini: 8, fantasma: 20, veloz: 20 };
+  const PONTOS = { cloud: 20, green: 20, gold: 60, storm: 50, cracked: 50, moedas: 80, gemea: 25, mini: 15, fantasma: 40, veloz: 40 };
   // Carroça do Seu Bartô: coisinhas para comprar com as moedas
   // preco(n) recebe quantas vezes o item já foi comprado na partida
   const LOJA = {
@@ -229,6 +265,14 @@
       nome: 'Pergaminho de bênção', icone: '✚', cor: '#8fd19e', preco: (n) => 40 + n * 25,
       desc: () => 'Escolha mais uma bênção agora mesmo.', pode: () => Object.keys(BENCAOS).some((k) => up[k] < BENCAOS[k].max),
       comprar: () => {}
+    },
+    medalha: {
+      nome: 'Medalha dos magos', icone: '✬', cor: '#ffd700', preco: () => 12,
+      desc: () => 'Começa a próxima etapa com Pontos em dobro.', pode: () => !naProxima.dobro, comprar: () => (naProxima.dobro = true)
+    },
+    oficina: {
+      nome: 'Oficina do Seu Bartô', icone: '◎', cor: '#c59b55', preco: () => 15,
+      desc: () => 'Troque de canhão agora mesmo.', pode: () => true, comprar: () => {}
     }
   };
   const OFERTAS_POR_VISITA = 6;
@@ -302,7 +346,7 @@
     streak = 0,
     shield = 0,
     answers = [];
-  const semPoderes = () => ({ tripla: 0, rapida: 0, calma: 0, raio: 0 });
+  const semPoderes = () => ({ tripla: 0, rapida: 0, calma: 0, raio: 0, dobro: 0, gigante: 0 });
   let power = semPoderes();
   const semBencaos = () => Object.fromEntries(Object.keys(BENCAOS).map((k) => [k, 0]));
   let up = semBencaos(),
@@ -366,8 +410,16 @@
   const ordemChefe = () => Math.floor((wave - STORY) / 2);
   const chefeDaEtapa = () => ORDEM_CHEFES[ordemChefe() % ORDEM_CHEFES.length];
   const goal = () => (isBoss() ? 1 : Math.min(5 + wave, 14));
-  const passoCombo = () => (up.coral ? 4 : 6);
-  const mult = () => 1 + Math.min(up.coral ? 5 : 4, Math.floor(streak / passoCombo()));
+  const passoCombo = () => (up.coral ? 3 : 5);
+  const comboMax = () => (up.coral ? 7 : 5);
+  const mult = () => 1 + Math.min(comboMax(), Math.floor(streak / passoCombo()));
+  // canhão de ouro, ouro dos magos e pontos em dobro multiplicam o que as nuvens e os chefões valem
+  const fatorPontos = () => (canhao === 'ouro' ? 1.5 : 1) * (1 + 0.5 * up.ouro) * (power.dobro > 0 ? 2 : 1);
+  function pontuar(n) {
+    const p = Math.round(n * fatorPontos());
+    score += p;
+    return p;
+  }
   const maxVidas = () => MAX_VIDAS + up.coracao;
   // última vida: as nuvens descem mais devagar e caem mais presentes
   const esperanca = () => lives === 1 && phase === 'playing';
@@ -392,6 +444,11 @@
       return null;
     }
   };
+  // o último canhão escolhido fica guardado neste aparelho
+  const CANHAO_KEY = 'natal-canhao';
+  let canhao = Object.keys(CANHOES).includes(ler(CANHAO_KEY)) ? ler(CANHAO_KEY) : 'belem',
+    voltaDoCanhao = null,
+    bonusEtapa = 0;
 
   // A vila e o céu são uma única gravura, reaproveitada a cada quadro.
   const background = document.createElement('canvas');
@@ -1332,6 +1389,19 @@
       ctx.arc(0, 2, 3.4, 0, 7);
       ctx.fillStyle = '#fff0b8';
       ctx.fill();
+    } else if (tipo === 'dobro') {
+      ctx.fillStyle = p.cor;
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('×2', 0, 1);
+    } else if (tipo === 'gigante') {
+      ctx.beginPath();
+      ctx.arc(0, 0, 9.5, 0, 7);
+      ctx.strokeStyle = p.cor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      star(ctx, 0, 0, 8.5, '#fff6cb');
     } else {
       ctx.strokeStyle = p.cor;
       ctx.lineWidth = 2;
@@ -1482,6 +1552,100 @@
     ctx.fillText(texto, 10 + w / 2, y + 17);
     return y + 29;
   }
+  // canhão (o escolhido): g é o contexto, (x, y) o eixo das rodas; fica azul e cheio de gelo quando congela
+  function desenharCanhao(g, tipo, x, y, ang = 0, recuo = 0, gelo = false, corForcada = null) {
+    const c = CANHOES[tipo];
+    const corpo = gelo ? '#a9dcf0' : corForcada || c.corpo,
+      aro = gelo ? '#e2f4fb' : c.aro;
+    const cano = (baixo, cima, topo) => {
+      g.beginPath();
+      g.moveTo(-baixo, 4);
+      g.lineTo(-cima, topo);
+      g.lineTo(cima, topo);
+      g.lineTo(baixo, 4);
+      g.closePath();
+      g.fillStyle = corpo;
+      g.fill();
+      g.stroke();
+    };
+    const anel = (meia, topo, alto) => {
+      g.fillStyle = aro;
+      g.fillRect(-meia, topo, meia * 2, alto);
+      g.strokeRect(-meia, topo, meia * 2, alto);
+    };
+    g.save();
+    g.translate(x, y);
+    g.rotate(ang);
+    g.translate(0, recuo);
+    g.strokeStyle = gelo ? '#3d6f8a' : '#3f4935';
+    g.lineWidth = 2;
+    if (tipo === 'pastores') {
+      cano(6.5, 5, -42);
+      anel(7, -43, 5);
+      g.fillStyle = aro;
+      g.fillRect(-6, -21, 12, 3);
+    } else if (tipo === 'magos') {
+      for (const lado of [-1, 1]) {
+        g.save();
+        g.translate(lado * 7, 0);
+        g.rotate(lado * 0.3);
+        cano(5, 3.5, -27);
+        anel(4.5, -28, 4);
+        g.restore();
+      }
+      cano(6.5, 4.5, -35);
+      anel(6, -36, 5);
+      if (!gelo) star(g, 0, -10, 4.5, '#fff1a8');
+    } else if (tipo === 'anjo') {
+      g.fillStyle = gelo ? '#e2f4fb' : '#fffaf0';
+      for (const lado of [-1, 1]) {
+        g.beginPath();
+        g.ellipse(lado * 15, -5, 11, 5, lado * 0.55, 0, 7);
+        g.fill();
+        g.stroke();
+      }
+      cano(9, 6.5, -32);
+      anel(9, -33, 6);
+      if (!gelo) {
+        g.strokeStyle = '#f4c542';
+        g.beginPath();
+        g.ellipse(0, -41, 8, 2.6, 0, 0, 7);
+        g.stroke();
+      }
+    } else if (tipo === 'fogos') {
+      cano(13, 11, -24);
+      anel(13, -27, 7);
+      g.fillStyle = aro;
+      g.fillRect(-12, -9, 24, 3);
+      g.fillRect(-11.5, -17, 23, 3);
+    } else {
+      cano(10, 7, -32);
+      anel(10, -33, 6);
+      if (tipo === 'ouro' && !gelo) star(g, 0, -15, 6, '#fff6cb');
+    }
+    if (gelo) {
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(-6, -24);
+      g.lineTo(2, -14);
+      g.lineTo(-3, -6);
+      g.moveTo(5, -28);
+      g.lineTo(1, -20);
+      g.stroke();
+    }
+    g.restore();
+    for (const dx of [-12, 12]) {
+      g.beginPath();
+      g.arc(x + dx, y + 5, 11, 0, Math.PI * 2);
+      g.fillStyle = c.roda || '#835838';
+      g.fill();
+      g.lineWidth = 2;
+      g.strokeStyle = c.roda ? '#7a5520' : '#563f30';
+      g.stroke();
+      star(g, x + dx, y + 5, 8, c.roda ? '#fff1a8' : '#dbbb76');
+    }
+  }
   function paint() {
     ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -1560,10 +1724,19 @@
       }
     }
     for (const s of shots) {
+      if (s.gig) {
+        const g = ctx.createRadialGradient(s.x, s.y, 3, s.x, s.y, 22);
+        g.addColorStop(0, '#d8f5cfcc');
+        g.addColorStop(1, '#d8f5cf00');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 22, 0, 7);
+        ctx.fill();
+      }
       ctx.beginPath();
       ctx.moveTo(s.x - s.vx * 0.021, s.y - s.vy * 0.021);
       ctx.lineTo(s.x, s.y);
-      ctx.lineWidth = s.ajuda ? 3 : s.forte ? 7 : 5;
+      ctx.lineWidth = s.ajuda ? 3 : s.gig ? 10 : s.forte ? 7 : 5;
       ctx.strokeStyle = s.forte
         ? '#f4c542'
         : s.ajuda
@@ -1572,9 +1745,9 @@
             ? '#e8664f'
             : s.fura > 0
               ? '#d9573f'
-              : '#c48238';
+              : s.cor || '#c48238';
       ctx.stroke();
-      star(ctx, s.x, s.y, s.ajuda ? 5 : s.forte ? 10 : 7, s.forte ? '#fffbe0' : '#fff5bd');
+      star(ctx, s.x, s.y, s.ajuda ? 5 : s.gig ? 15 : s.forte ? 10 : 7, s.forte ? '#fffbe0' : '#fff5bd');
     }
     // estrela ajudante
     if (up.estrela && emJogo) {
@@ -1598,47 +1771,9 @@
       star(ctx, p.x, p.y, 3.8, p.color);
     }
     ctx.globalAlpha = 1;
-    // canhão (fica azul e cheio de gelo quando congela)
-    ctx.save();
-    ctx.translate(base.x, base.y);
-    ctx.rotate(angle);
-    ctx.translate(0, Math.max(0, cooldown - 0.06) * 55);
-    ctx.fillStyle = gelado > 0 ? '#a9dcf0' : power.raio > 0 ? '#9a4a78' : power.tripla > 0 ? '#5c4a8a' : '#346756';
-    ctx.strokeStyle = gelado > 0 ? '#3d6f8a' : '#3f4935';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-10, 4);
-    ctx.lineTo(-7, -32);
-    ctx.lineTo(7, -32);
-    ctx.lineTo(11, 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = gelado > 0 ? '#e2f4fb' : '#c59b55';
-    ctx.fillRect(-10, -33, 20, 6);
-    ctx.strokeRect(-10, -33, 20, 6);
-    if (gelado > 0) {
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-6, -24);
-      ctx.lineTo(2, -14);
-      ctx.lineTo(-3, -6);
-      ctx.moveTo(5, -28);
-      ctx.lineTo(1, -20);
-      ctx.stroke();
-    }
-    ctx.restore();
-    for (const dx of [-12, 12]) {
-      ctx.beginPath();
-      ctx.arc(base.x + dx, base.y + 5, 11, 0, Math.PI * 2);
-      ctx.fillStyle = '#835838';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#563f30';
-      ctx.stroke();
-      star(ctx, base.x + dx, base.y + 5, 8, '#dbbb76');
-    }
+    // canhão escolhido (muda de cor com o raio de luz e a luz tripla)
+    desenharCanhao(ctx, canhao, base.x, base.y, angle, Math.max(0, cooldown - 0.06) * 55 / CANHOES[canhao].recarga,
+      gelado > 0, power.raio > 0 ? '#9a4a78' : power.tripla > 0 ? '#5c4a8a' : null);
     if (gelado > 0) {
       ctx.globalAlpha = Math.min(1, gelado * 2);
       for (let k = 0; k < 5; k++) {
@@ -1696,7 +1831,7 @@
     }
     // power-ups ativos
     let px = W - 10;
-    for (const k of ['calma', 'rapida', 'tripla', 'raio']) {
+    for (const k of ['calma', 'rapida', 'tripla', 'raio', 'dobro', 'gigante']) {
       if (power[k] <= 0) continue;
       px -= 58;
       pill(px, 10, 54, 26, '#2f3b4add');
@@ -1780,14 +1915,14 @@
   }
   // moedas: a Bolsa do mercador aumenta o que cada nuvem rende
   function ganharMoedas(n) {
-    const total = Math.round(n * (1 + 0.5 * up.bolsa));
+    const total = Math.round(n * (1 + 0.5 * up.bolsa) * (canhao === 'ouro' ? 1.5 : 1));
     moedas += total;
     return total;
   }
   // Estrela de Belém: carrega com as nuvens iluminadas e com os acertos nos chefões
   function carregar(q) {
     if (carga >= 1) return;
-    carga = Math.min(1, carga + q * (1 + 0.4 * up.belem));
+    carga = Math.min(1, carga + q * (1 + 0.4 * up.belem) * (canhao === 'belem' ? 1.5 : 1));
     if (carga < 1) return;
     popup(W / 2, 112, 'A Estrela de Belém está pronta!', '#a8781c', true);
     if (!avisouEstrela) {
@@ -1799,12 +1934,13 @@
   function shoot() {
     if (gelado > 0 || power.raio > 0) return;
     const rapida = power.rapida > 0,
-      tripla = power.tripla > 0;
-    // luz dupla soma raios; a luz tripla abre o leque
-    const n = 1 + up.dupla + (tripla ? 2 : 0),
-      passo = tripla ? 0.13 : 0.075;
+      tripla = power.tripla > 0,
+      c = CANHOES[canhao];
+    // luz dupla soma raios; a luz tripla e o canhão dos magos abrem o leque
+    const n = 1 + up.dupla + (tripla ? 2 : 0) + c.leque,
+      passo = tripla || c.leque ? 0.12 : 0.075;
     const angulos = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * passo);
-    const max = (rapida || tripla ? 8 : 2 + up.canhao) + (n - 1) * 2 + up.quica * 2;
+    const max = (rapida || tripla ? 8 : 2 + up.canhao) + (n - 1) * 2 + up.quica * 2 + c.extra;
     const voando = shots.filter((s) => !s.ajuda).length;
     if (cooldown > 0 || voando + angulos.length > max) return;
     const chance = [0, 0.15, 0.25, 0.35][up.abencoada];
@@ -1819,11 +1955,14 @@
         vy: dy * 560,
         fura: up.atravessa,
         quica: up.quica,
-        forte: Math.random() < chance
+        forte: Math.random() < chance,
+        gig: power.gigante > 0,
+        cor: c.tiro
       });
     }
-    cooldown = rapida ? 0.12 - up.canhao * 0.01 : [0.3, 0.25, 0.21, 0.17][up.canhao];
+    cooldown = (rapida ? 0.12 - up.canhao * 0.01 : [0.3, 0.25, 0.21, 0.17][up.canhao]) * c.recarga;
   }
+  const PERTO_GIGANTE = [[15, 0], [-15, 0], [0, -15], [0, 15], [11, -11], [-11, -11], [11, 11], [-11, 11]];
   // velocidade com que o alvo desce (para a estrela ajudante mirar na frente dele)
   const velQueda = (o) => (o.kind === 'bola' ? o.vy : (o.speed || 0) * fatorQueda());
   // a estrela ajudante mira na nuvem mais baixa e dispara sozinha
@@ -1849,7 +1988,7 @@
   }
   // luz que procura: a luz faz curva até o alvo mais perto que está na frente dela
   function curvar(s, dt) {
-    const taxa = up.procura === 1 ? 2.6 : 4.8,
+    const taxa = (up.procura === 2 ? 4.8 : up.procura === 1 ? 2.6 : 0) + (canhao === 'anjo' ? 2.2 : 0),
       v = Math.hypot(s.vx, s.vy) || 1;
     let melhor = null,
       menor = 260 * 260;
@@ -1872,6 +2011,17 @@
     s.vy = Math.sin(na) * v;
   }
   // faíscas de estrela: a nuvem iluminada acerta as vizinhas
+  // canhão de fogos: a luz explode e acerta as nuvens em volta (no chefão, só as nuvens perto dele)
+  function explodir(x, y, acertado) {
+    const r = 52;
+    burst({ x, y }, '#ffd56b', 14, 125);
+    burst({ x, y }, '#e8664f', 8, 70);
+    for (const t of [...targets]) {
+      if (t === acertado || t.kind === 'power' || t.boss || t.peca || t.preso || !targets.includes(t)) continue;
+      if ((t.x - x) ** 2 + (t.y - y) ** 2 > r * r) continue;
+      atingir(t, 1, { semFaisca: true });
+    }
+  }
   function faiscas(o) {
     const r = 40 + up.faisca * 18;
     burst(o, '#ffb347', 12, r * 2.2);
@@ -1909,7 +2059,7 @@
       // tipos novos vão entrando com as etapas; as noites especiais mudam as chances
       const pesos = [
         ['green', lives < maxVidas() ? 6 : 0],
-        ['gold', 14 * (noite === 'estrelas' ? 3 : 1)],
+        ['gold', 18 * (noite === 'estrelas' ? 3 : 1)],
         ['storm', wave >= 2 ? Math.min(30, wave * 5) : 0],
         ['moedas', wave >= 2 && !targets.some((t) => t.kind === 'moedas') ? 4 : 0],
         ['gemea', wave >= 4 ? Math.min(14, (wave - 3) * 2) * (noite === 'gemeas' ? 4 : 1) : 0],
@@ -2258,7 +2408,7 @@
     if (o.kind === 'bola') {
       targets.splice(i, 1);
       burst(o, '#ffffff', 8, 60);
-      score += 5 * mult();
+      pontuar(10 * mult());
       ganharMoedas(1);
       tone(1250);
       return;
@@ -2266,7 +2416,7 @@
     if (o.kind === 'saco') {
       targets.splice(i, 1);
       burst(o, '#f4c542', 12, 80);
-      score += 20 * mult();
+      pontuar(40 * mult());
       popup(o.x, o.y - 12, 'Presentes salvos! +' + ganharMoedas(3), '#a8781c');
       tone(1050);
       return;
@@ -2286,9 +2436,8 @@
   function abater(o, semFaisca = false) {
     if (!isBoss()) hits++;
     streak++;
-    const pts = (PONTOS[o.kind] || 10) * mult();
-    score += pts;
-    popup(o.x, o.y - 6, '+' + pts, o.kind === 'gold' || o.kind === 'moedas' ? '#a8781c' : '#8e1f16');
+    const pts = pontuar((PONTOS[o.kind] || 20) * mult());
+    popup(o.x, o.y - 6, '+' + fmt(pts), o.kind === 'gold' || o.kind === 'moedas' || power.dobro > 0 ? '#a8781c' : '#8e1f16');
     const m = ganharMoedas(MOEDAS[o.kind] || 1);
     if (o.kind === 'moedas') popup(o.x, o.y - 28, '+' + m + ' moedas!', '#a8781c', true);
     if (o.kind === 'green') {
@@ -2300,7 +2449,7 @@
       for (const vx of [-90, 90]) targets.push(nuvenzinha(o.x + Math.sign(vx) * 10, o.y, vx, o.speed * (wave < STORY ? 1 : 1.2)));
     carregar(CARGA_POR_NUVEM);
     const degrau = streak / passoCombo();
-    if (streak > 0 && Number.isInteger(degrau) && degrau <= (up.coral ? 5 : 4)) popup(W / 2, 90, 'Combo x' + mult() + '!', '#c0392b', true);
+    if (streak > 0 && Number.isInteger(degrau) && degrau <= comboMax()) popup(W / 2, 90, 'Combo x' + mult() + '!', '#c0392b', true);
     burst(o, o.kind === 'moedas' ? '#f4c542' : '#aa7428');
     tone(580 + (hits % 10) * 46);
     if (up.faisca && !semFaisca) faiscas(o);
@@ -2324,19 +2473,18 @@
       boss.hp -= dano;
       boss.hurt = 0.12;
     }
-    score += 5 * dano * mult();
+    pontuar(10 * dano * mult());
     carregar(dano / 70);
     if (boss.hp > 0) return false;
     const o = boss,
       ox = clamp(alvo.x, 140, W - 140),
       oy = clamp(alvo.y, 90, 260);
     removerChefe();
-    const pts = 300 * mult();
-    score += pts;
+    const pts = pontuar(800 * mult());
     const m = ganharMoedas(25 + Math.round(o.ordem * 10));
     burst(alvo, '#f4c542', 24, 140);
     if (o.tipo === 'dragao') for (const c of o.corpo) burst(c, '#b3a8dc', 6, 70);
-    popup(ox, oy, CHEFES[o.tipo].vitoria + ' +' + pts, '#8e1f16', true);
+    popup(ox, oy, CHEFES[o.tipo].vitoria + ' +' + fmt(pts), '#8e1f16', true);
     popup(ox, oy + 26, '+' + m + ' moedas', '#a8781c', true);
     flash = 0.5;
     tone(990);
@@ -2468,7 +2616,8 @@
         popup(base.x, base.y - 70, 'O anjo protegeu!', '#a8781c', true);
       } else lives = Math.max(0, lives - 1);
     }
-    streak = 0;
+    // o combo não zera: cai só pela metade
+    streak = Math.floor(streak / 2);
     hud();
   }
   // sem vidas: o terço da vovó dá mais uma chance; senão, acaba a partida
@@ -2591,7 +2740,7 @@
     if (pombas.length && passoPombas(dt)) return phase === 'playing' && hits >= goal() ? etapaCompleta() : undefined;
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];
-      if (up.procura && !s.ajuda) curvar(s, dt);
+      if ((up.procura || canhao === 'anjo') && !s.ajuda) curvar(s, dt);
       if (vento) s.vx += vento * dt;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
@@ -2610,6 +2759,8 @@
       const index = targets.findIndex((o) => {
         if (s.feitos && s.feitos.includes(o)) return false;
         dano = colide(o, s);
+        // luz gigante: acerta também o que passa perto dela
+        if (!dano && s.gig) for (const [ox, oy] of PERTO_GIGANTE) if ((dano = colide(o, { x: s.x + ox, y: s.y + oy }))) break;
         return dano > 0;
       });
       if (index < 0) {
@@ -2632,6 +2783,7 @@
         else if (!preso && s.forte && Math.random() < 0.3) popup(s.x, s.y - 12, 'Luz abençoada!', '#a8781c');
         atingir(o, dano, { tiro: !s.ajuda });
       } else atingir(o, dano);
+      if (canhao === 'fogos' && !s.ajuda && phase === 'playing') explodir(s.x, s.y, o);
       hud();
       if (phase !== 'playing') return;
       if (hits >= goal()) return etapaCompleta();
@@ -2761,6 +2913,7 @@
     luaEtapa = !!naProxima.lua;
     if (naProxima.tripla) power.tripla = Math.max(power.tripla, 12);
     if (naProxima.combo) streak = Math.max(streak, passoCombo() * 2);
+    if (naProxima.dobro) power.dobro = Math.max(power.dobro, 18);
     naProxima = {};
     noite = wave > STORY && !isBoss() && wave !== 14 && !NOVIDADES[wave] && Math.random() < 0.45 ? sorteia(Object.keys(NOITES)) : null;
     if (NOVIDADES[wave]) {
@@ -2785,6 +2938,10 @@
     }
     if (isBoss()) spawnBoss();
     else newCloud(true);
+    if (bonusEtapa) {
+      popup(W / 2, 262, 'Bônus da etapa +' + fmt(bonusEtapa), '#1f6b45', true);
+      bonusEtapa = 0;
+    }
     hud();
     // se já estamos dentro do laço do jogo, só segue; senão, começa a jogar
     if (phase === 'playing') $('#gameStatus').textContent = statusEtapa();
@@ -2796,7 +2953,12 @@
     const ordem = opts.map((o, i) => [o, i]).sort(() => Math.random() - 0.5);
     return [q, ordem.map(([o]) => o), ordem.findIndex(([, i]) => i === correct)];
   }
+  // bônus por terminar a etapa: cresce com a etapa e com as vidas que sobraram
+  const valorBonusEtapa = () => 40 * (wave + 1) + 25 * lives;
   function etapaCompleta() {
+    bonusEtapa = valorBonusEtapa();
+    score += bonusEtapa;
+    hud();
     if (wave < STORY) return showQuiz(questions[wave], 'story');
     if (temBonus()) return showQuiz(proximoBonus(), 'bonus');
     avancar();
@@ -2818,7 +2980,7 @@
   }
 
   // ------------------------------------------------ carroça do Seu Bartô
-  const CONSUMIVEIS = ['chocolate', 'aureola', 'estrelinhas', 'lua', 'biscoito', 'fogos'];
+  const CONSUMIVEIS = ['chocolate', 'aureola', 'estrelinhas', 'lua', 'biscoito', 'fogos', 'medalha'];
   // os consumíveis ficam um pouco mais caros com o passar das etapas
   const precoDe = (k) => LOJA[k].preco(compras.vezes[k] || 0) + (CONSUMIVEIS.includes(k) ? Math.floor(wave / 4) * 2 : 0);
   const podeComprarAlgo = () => Object.keys(LOJA).some((k) => LOJA[k].pode() && moedas >= precoDe(k));
@@ -2831,11 +2993,12 @@
     $('#loja').hidden = false;
     if (!manter) {
       const disp = Object.keys(LOJA)
-        .filter((k) => LOJA[k].pode())
+        .filter((k) => k !== 'oficina' && LOJA[k].pode())
         .sort(() => Math.random() - 0.5);
       // chocolate quente sempre aparece quando falta vida
       if (lives <= 2 && disp.includes('chocolate')) disp.unshift(...disp.splice(disp.indexOf('chocolate'), 1));
-      ofertas = disp.slice(0, OFERTAS_POR_VISITA).map((k) => ({ k, comprado: false }));
+      // a oficina (trocar de canhão) fica sempre por último
+      ofertas = [...disp.slice(0, OFERTAS_POR_VISITA - 1), 'oficina'].map((k) => ({ k, comprado: false }));
     }
     hud();
     desenharLoja();
@@ -2885,6 +3048,7 @@
     tone(990);
     hud();
     if (of.k === 'pergaminho') return showBencao('loja');
+    if (of.k === 'oficina') return showCanhoes('loja');
     desenharLoja(idx);
     $('#gameStatus').textContent = it.nome + ': comprado! Ainda tem ' + fmt(moedas) + ' moedas.';
   }
@@ -2892,6 +3056,69 @@
     if (phase !== 'loja') return;
     proxima();
   };
+
+  // ------------------------------------------------------ escolha do canhão
+  // antes de cada partida e na oficina do Seu Bartô (volta = 'loja')
+  function showCanhoes(volta = null) {
+    voltaDoCanhao = volta;
+    setPhase('canhoes');
+    canvas.hidden = true;
+    $('#begin').hidden = true;
+    $('#encerrar').hidden = true;
+    $('#quiz').hidden = true;
+    $('#bencao').hidden = true;
+    $('#loja').hidden = true;
+    $('#fimJogo').hidden = true;
+    $('#canhoes').hidden = false;
+    $('#canhoesTitulo').textContent = volta === 'loja' ? 'Oficina: escolha o canhão novo' : 'Escolha seu canhão';
+    $('#gameStatus').textContent = volta === 'loja' ? 'Toque no canhão que quer usar daqui em diante.' : 'Cada canhão dispara de um jeito. Toque num deles para começar!';
+    $('#canhoesOpcoes').replaceChildren(
+      ...Object.keys(CANHOES).map((k) => {
+        const c = CANHOES[k],
+          atual = k === canhao;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'canhao-card' + (atual ? ' atual' : '');
+        btn.style.setProperty('--c', c.aro);
+        btn.disabled = volta === 'loja' && atual;
+        const tela = document.createElement('canvas');
+        tela.width = tela.height = 96;
+        tela.setAttribute('aria-hidden', 'true');
+        const g = tela.getContext('2d');
+        g.scale(96 / 64, 96 / 64);
+        desenharCanhao(g, k, 32, 47, -0.18);
+        const nome = document.createElement('b');
+        nome.textContent = c.nome;
+        if (atual) {
+          const tag = document.createElement('small');
+          tag.textContent = volta === 'loja' ? 'em uso' : 'último';
+          nome.append(' ', tag);
+        }
+        const desc = document.createElement('span');
+        desc.textContent = c.desc;
+        btn.append(tela, nome, desc);
+        btn.onclick = () => escolherCanhao(k);
+        return btn;
+      })
+    );
+    $('#canhoesTitulo').focus({ preventScroll: true });
+    tone(820);
+  }
+  function escolherCanhao(k) {
+    if (phase !== 'canhoes') return;
+    canhao = k;
+    guardar(CANHAO_KEY, k);
+    $('#canhoes').hidden = true;
+    if (voltaDoCanhao === 'loja') {
+      voltaDoCanhao = null;
+      if (k === 'anjo') shield = Math.max(shield, 1);
+      showLoja(true);
+      $('#gameStatus').textContent = CANHOES[k].nome + ' pronto! Quer mais alguma coisa da carroça?';
+      return;
+    }
+    start();
+    popup(W / 2, 262, CANHOES[k].nome + '!', '#1f6b45', true);
+  }
 
   // ------------------------------------------------------------ bênçãos
   function showBencao(volta = null) {
@@ -2944,7 +3171,7 @@
     const b = BENCAOS[k] || NICOLAU;
     if (k === 'nicolau') {
       lives = Math.min(maxVidas(), lives + 1);
-      score += 150;
+      score += 400;
       moedas += 20;
     } else up[k]++;
     if (k === 'coracao') lives = Math.min(maxVidas(), lives + 1);
@@ -2978,7 +3205,7 @@
     $('#answerFeedback').textContent = '';
     $('#continueWave').hidden = true;
     $('#questionNumber').textContent =
-      tipo === 'bonus' ? 'Pergunta bônus · vale +100, uma vida e moedas' : 'Pergunta ' + (wave + 1) + ' de ' + STORY;
+      tipo === 'bonus' ? 'Pergunta bônus · vale +250, uma vida e moedas' : 'Pergunta ' + (wave + 1) + ' de ' + STORY;
     const [q, opts, correct] = pergunta;
     $('#question').textContent = q;
     $('#answers').replaceChildren();
@@ -2993,16 +3220,20 @@
         let texto;
         if (tipo === 'story') {
           answers.push(right);
-          if (right) score += 50;
+          if (right) score += 100;
           else lives = Math.max(1, lives - 1);
-          texto = right ? 'Acertou! +50 pontos.' : 'A resposta é ' + opts[correct] + '. Você perdeu uma vida.';
+          texto = right ? 'Acertou! +100 pontos.' : 'A resposta é ' + opts[correct] + '. Você perdeu uma vida.';
         } else {
           if (right) {
-            score += 100;
+            score += 250;
             lives = Math.min(maxVidas(), lives + 1);
             moedas += 10;
           }
-          texto = right ? 'Acertou! +100 pontos, +1 vida e +10 moedas.' : 'Quase! A resposta é ' + opts[correct] + '.';
+          texto = right ? 'Acertou! +250 pontos, +1 vida e +10 moedas.' : 'Quase! A resposta é ' + opts[correct] + '.';
+        }
+        if (bonusEtapa) {
+          texto += ' Bônus da etapa: +' + fmt(bonusEtapa) + '.';
+          bonusEtapa = 0;
         }
         tone(right ? 880 : 330);
         hud();
@@ -3077,6 +3308,7 @@
     $('#quiz').hidden = true;
     $('#bencao').hidden = true;
     $('#loja').hidden = true;
+    $('#canhoes').hidden = true;
     $('#waveProgress').hidden = true;
     $('#begin').hidden = true;
     $('#encerrar').hidden = true;
@@ -3115,10 +3347,15 @@
     answers = [];
     clock = 0;
     angle = aim = 0;
+    bonusEtapa = 0;
+    voltaDoCanhao = null;
+    // canhão do anjo: já começa com um anjo da guarda
+    if (canhao === 'anjo') shield = 1;
     $('#fimJogo').hidden = true;
     $('#quiz').hidden = true;
     $('#bencao').hidden = true;
     $('#loja').hidden = true;
+    $('#canhoes').hidden = true;
     $('#waveProgress').hidden = false;
     canvas.hidden = false;
     $('#backToScore').hidden = true;
@@ -3140,14 +3377,14 @@
   $('#begin').onclick = () => {
     if (phase === 'playing') pause();
     else if (phase === 'paused') play();
-    else start();
+    else showCanhoes();
   };
   $('#encerrar').onclick = () => {
     if (phase !== 'paused') return;
     encerrou = true;
     finish();
   };
-  $('#jogarDeNovo').onclick = start;
+  $('#jogarDeNovo').onclick = () => showCanhoes();
   $('#cartinhaBtn').onclick = () =>
     document.dispatchEvent(
       new CustomEvent('cartinha', {
