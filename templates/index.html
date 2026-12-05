@@ -23,15 +23,17 @@
     <span class="eyebrow">CAPÍTULO VIII · AVENTURA</span>
     <h2>O canhão<br>de Belém</h2>
     <p class="drop">Esta noite, as nuvens esconderam a estrela dos magos. Da colina, seu canhão lança luzes para abrir o céu sobre Belém.</p>
-    <p>Ilumine as nuvens antes que cheguem aos telhados. Cada etapa revela uma pergunta do livro. A partir da terceira, você escolhe bênçãos que deixam o canhão mais forte. Depois da oitava, a noite não acaba mais: até onde você chega?</p>
+    <p>Ilumine as nuvens antes que cheguem aos telhados. Cada etapa revela uma pergunta do livro. A partir da terceira, você escolhe bênçãos que deixam o canhão mais forte, e com as moedas compra coisinhas na carroça do Seu Bartô. Depois da oitava, a noite não acaba mais e chegam os chefões: até onde você chega?</p>
     <ul class="poderes" aria-label="Presentes do céu">
       <li><i style="--c:#f4c542">✦</i><b>Luz tripla</b></li>
       <li><i style="--c:#e8664f">ϟ</i><b>Luz rápida</b></li>
       <li><i style="--c:#7fc4d8">☾</i><b>Noite calma</b></li>
       <li><i style="--c:#fff3d6">◠</i><b>Anjo da guarda</b></li>
       <li><i style="--c:#b98ae6">☄</i><b>Cometa</b></li>
+      <li><i style="--c:#f27fb2">⟋</i><b>Raio de luz</b></li>
+      <li><i style="--c:#d9a520">¤</i><b>Bolsa de moedas</b></li>
     </ul>
-    <aside>Toque (ou clique) onde quer mirar e segure para disparar. No computador também dá para mirar com ← e → e disparar com a barra de espaço.</aside>
+    <aside>Toque (ou clique) onde quer mirar e segure para disparar. Quando a Estrela de Belém, no canto de baixo, ficar cheia, toque nela. No computador também dá para mirar com ← e →, disparar com a barra de espaço e soltar a estrela com E.</aside>
     <a class="ranking-btn" href="{{ url_for('ranking') }}">
       <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 6h16v8a8 8 0 0 1-16 0Z" fill="#f4c542" stroke="#3b2a20" stroke-width="2"/><path d="M12 9H6q0 8 7 9M28 9h6q0 8-7 9" fill="none" stroke="#3b2a20" stroke-width="2"/><path d="M20 22v6M14 34h12l-2-6h-8Z" fill="#c59b55" stroke="#3b2a20" stroke-width="2" stroke-linejoin="round"/><path d="m20 9 1.5 3 3.3.4-2.4 2.2.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.2 3.3-.4Z" fill="#fff6cb"/></svg>
       <span><b>Ranking geral</b><small id="lider">Veja quem são os campeões</small></span>
@@ -39,7 +41,7 @@
     </a>
   </section>
   <section class="paper art game-paper" aria-label="Partida do canhão">
-    <div class="game-ledger"><span>Etapa <b id="wave">1/8</b></span><span>Pontos <b id="score">0</b></span><span>Vidas <b id="lives">3</b></span></div>
+    <div class="game-ledger"><span>Etapa <b id="wave">1/8</b></span><span>Pontos <b id="score">0</b></span><span>Vidas <b id="lives">3</b></span><span>Moedas <b id="moedas">0</b></span></div>
     <div id="skyPage">
       <canvas id="game" width="480" height="410" tabindex="0" aria-label="Canhão de Belém. Setas para mirar, espaço para disparar."></canvas>
       <div id="quiz" hidden>
@@ -52,6 +54,13 @@
         <span class="eyebrow">BÊNÇÃO DO CAMINHO</span>
         <h3 id="bencaoTitulo" tabindex="-1">Escolha uma bênção</h3>
         <div id="bencaoOpcoes" class="bencao-opcoes"></div>
+      </div>
+      <div id="loja" hidden>
+        <span class="eyebrow">CARROÇA DO SEU BARTÔ</span>
+        <h3 id="lojaTitulo" tabindex="-1">O que vai levar?</h3>
+        <p class="loja-saldo">Você tem <b id="lojaMoedas">0</b> moedas</p>
+        <div id="lojaItens" class="loja-itens"></div>
+        <button type="button" id="lojaSair" class="ink">Seguir viagem →</button>
       </div>
       <div id="fimJogo" class="fim-jogo" hidden>
         <span class="eyebrow">CANHÃO DE BELÉM</span>

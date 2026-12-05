@@ -16,7 +16,7 @@ Render: build `pip install -r requirements.txt`, start `gunicorn app:app`. Confi
 - templates/jogo.html: mesmo livro, aberto na aventura.
 - static/css/chronicle.css: estilo editorial responsivo.
 - static/js/book.js: navegação, virada de folhas e atividades de leitura.
-- static/js/cannon.js: canhão, oito perguntas e mensagem de Natal baseada nas respostas.
+- static/js/cannon.js: canhão, oito perguntas, chefões, bênçãos, loja e mensagem de Natal baseada nas respostas.
 - static/css/style.css: estilos compartilhados das demais rotas.
 - app.py: rotas, API e persistência.
 
@@ -32,29 +32,52 @@ Mostra indicadores (total, nossa paróquia × outras, crianças, idade média, f
 a lista com busca e opção de remover, e gera PDF (`/admin/pdf?ordem=nome|paroquia|idade|data`) com uma coluna para marcar quem chegou.
 
 ## Jogo (Canhão de Belém)
-8 etapas com as perguntas do livro e, depois, modo infinito: power-ups (luz tripla, luz rápida, noite calma, anjo da guarda, cometa),
-combo de pontos, perguntas bônus a cada 3 etapas e um chefão a cada 4 (etapas 12, 16, 20...). No fim, a criança pode receber
-uma de 10 cartinhas de São Nicolau (`static/js/cartinha.js`).
+8 etapas com as perguntas do livro e, depois, modo infinito: power-ups (luz tripla, luz rápida, noite calma, anjo da guarda, cometa,
+raio de luz e bolsa de moedas), combo de pontos, perguntas bônus a cada 3 etapas e um chefão a cada 2 (etapas 10, 12, 14...).
+No fim, a criança pode receber uma de 10 cartinhas de São Nicolau (`static/js/cartinha.js`).
 
-### Chefões (um a cada 4 etapas, nesta ordem, e depois recomeçam mais fortes)
+### Chefões (um a cada 2 etapas da noite sem fim, nesta ordem, e depois recomeçam mais fortes)
+- **Boneco de neve gigante**: joga bolas de neve no canhão. Acerte as bolas no ar; se uma chegar, o canhão congela por um instante. Com meia vida, a cartola cai e ele fica bravo.
 - **Redemoinho de neve**: pula de repente para outro lado do céu; um círculo tracejado mostra o destino quando ele começa a tremer.
+- **Coruja da nevasca**: bate as asas e faz ventar; as setas mostram para onde o vento leva a luz e a mira dos magos fica curva.
 - **Cristal do inverno**: floco de gelo gigante protegido por 4 gelos que giram e seguram os disparos (cada gelo quebra com 2 luzes e volta depois de alguns segundos).
+- **Krampus do trenó**: joga sacos de presentes roubados (acertar salva os presentes; se ninguém acertar, viram 3 nuvenzinhas). De tempos em tempos as correntes piscam e depois brilham vermelhas: enquanto brilham, seguram a luz.
 - **Dragão de neblina**: serpenteia de um lado ao outro e desce a cada volta; acertar a cabeça dá dano dobrado.
+- **Nuvem-mãe**: se divide quando apanha (1 grande, 2 médias, 4 pequenas). Cada pedaço que chega aos telhados tira uma vida.
 - **Grande tempestade**: a nuvem de sempre, agora soltando nuvens de raio enquanto desce.
-Todos ficam mais bravos (mais rápidos) com menos da metade da vida. A vida cresce a cada volta e um pouco (3% por nível) com as bênçãos
+Todos ficam mais bravos (mais rápidos) com menos da metade da vida. A vida cresce a cada chefão e um pouco (3% por nível) com as bênçãos
 escolhidas, para não ficarem fáceis demais. Configuração em `CHEFES` e `ORDEM_CHEFES`, no começo de `static/js/cannon.js`.
 
+### Nuvens e noites especiais
+- **Nuvem gêmea** (lilás, etapa 5 em diante): se divide em duas nuvenzinhas. **Nuvem de moedas**: foge para cima depois de alguns segundos e dá 10 moedas.
+- **Nuvem fantasma** (etapa 11 em diante): some e aparece; só dá para acertar quando está visível. **Nuvem ventania** (noite sem fim): desce rápido em zigue-zague.
+- **Noites especiais** (algumas etapas da noite sem fim): Chuva de estrelas, Ventania, Noite de neblina, Noite dos presentes e Noite das gêmeas (`NOITES`).
+
+### Moedas, Estrela de Belém e carroça do Seu Bartô
+- **Moedas**: cada nuvem rende moedas (as douradas e as de moedas rendem mais), os chefões rendem muitas, e a pergunta bônus dá +10.
+- **Estrela de Belém**: o botão no canto de baixo enche com as nuvens iluminadas e com os acertos nos chefões. Cheia, é só tocar nela (ou apertar E):
+  raios da estrela do céu limpam as nuvens, ferem o chefão (passando pelas correntes do Krampus) e o tempo para por 2,5 s.
+- **Carroça do Seu Bartô** (depois das etapas 4 e 7 e, na noite sem fim, depois de cada chefão, quando há moedas para comprar algo):
+  6 ofertas sorteadas entre chocolate quente (+1 vida), auréola de anjo, pacote de estrelinhas (luz tripla na próxima etapa),
+  lua de prata (nuvens mais lentas na próxima etapa), biscoito de gengibre (combo x3), saco de fogos (enche a Estrela de Belém),
+  lanterna dos pastores (+1 lanterna em toda etapa, até 2), pólvora de estrela (+1 de dano nos chefões, até 2), luneta dos magos
+  (mira mais comprida desde a etapa 1), terço da vovó (volta com 2 vidas quando elas acabam, uma vez) e pergaminho de bênção
+  (escolher mais uma bênção na hora). Os preços ficam em `LOJA`; os consumíveis encarecem um pouco com as etapas.
+
 ### Ajudas que chegam com as etapas
-- **Bênçãos do caminho** (depois das etapas 3, 6 e 8 e, na noite sem fim, a cada 2 etapas): a criança escolhe 1 de 3 melhorias,
+- **Bênçãos do caminho** (depois das etapas 3, 6 e 8 e, na noite sem fim, depois das etapas sem chefão, a partir da 11): a criança escolhe 1 de 3 melhorias,
   que valem até o fim da partida e podem subir de nível. Estrela ajudante (voa ao lado do canhão e dispara sozinha),
   Luz dupla, Canhão reforçado, Luz que atravessa, Faíscas de estrela (acertam as nuvens vizinhas), Vento manso,
-  Anjos nos telhados (um anjo da guarda a cada 30 s/20 s), Coração generoso (+1 vida máxima) e Céu de presentes.
-  Quando tudo já está no máximo, aparece a Bênção de São Nicolau (+1 vida e +150 pontos).
+  Anjos nos telhados (um anjo da guarda a cada 30 s/20 s), Coração generoso (+1 vida máxima), Céu de presentes,
+  Luz que procura (a luz faz curva até a nuvem), Luz que quica (volta das bordas do céu), Luz abençoada (chance de luz dourada com dano dobrado),
+  Sino de Belém (empurra as nuvens para cima e derrete bolas de neve), Pomba da paz (cruza o céu espantando nuvens),
+  Bolsa do mercador (mais moedas), Luz de Belém (a Estrela de Belém carrega mais depressa) e Coral dos anjos (combo até x6).
+  Quando tudo já está no máximo, aparece a Bênção de São Nicolau (+1 vida, +150 pontos e +20 moedas).
   Os ícones das bênçãos ficam no pé da tela, com o nível.
-- **Mira dos magos** (etapa 4 em diante): linha pontilhada que mostra para onde a luz vai.
-- **Lanternas dos pastores** (noite sem fim): seguram 1 nuvem por etapa antes do telhado; a partir da etapa 15, 2 por etapa.
+- **Mira dos magos** (etapa 4 em diante): linha pontilhada que mostra para onde a luz vai, com o vento e os ricochetes.
+- **Lanternas dos pastores** (noite sem fim): seguram 1 nuvem por etapa antes do telhado; a partir da etapa 15, 2 por etapa (mais as compradas).
 - **Esperança** (na última vida): as nuvens descem mais devagar e caem mais presentes do céu.
-As regras ficam no começo de `static/js/cannon.js` (`BENCAOS`, `ganhaBencao`, `MIRA_DESDE`, `lanternasMax`).
+As regras ficam no começo de `static/js/cannon.js` (`BENCAOS`, `LOJA`, `NOITES`, `ganhaBencao`, `temLoja`, `MIRA_DESDE`, `lanternasMax`).
 
 ## Jogo bônus: Papai Noel vs. Krampus (3D) · RPG de mundo aberto
 Trazido do repositório `nicollas-ar/pe-a`. Fica em `/krampus` (HTML em `jogos/krampus.html`, arquivos em `static/krampus/`,

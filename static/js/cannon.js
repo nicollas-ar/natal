@@ -82,9 +82,11 @@
     rapida: { nome: 'Luz rápida', cor: '#e8664f', tempo: 9 },
     calma: { nome: 'Noite calma', cor: '#7fc4d8', tempo: 7 },
     anjo: { nome: 'Anjo da guarda', cor: '#fff3d6' },
-    cometa: { nome: 'Cometa!', cor: '#b98ae6' }
+    cometa: { nome: 'Cometa!', cor: '#b98ae6' },
+    raio: { nome: 'Raio de luz', cor: '#f27fb2', tempo: 5 },
+    bolsa: { nome: 'Bolsa de moedas', cor: '#d9a520' }
   };
-  const SORTEIO = [['tripla', 25], ['rapida', 24], ['calma', 18], ['anjo', 17], ['cometa', 16]];
+  const SORTEIO = [['tripla', 22], ['rapida', 20], ['calma', 15], ['anjo', 15], ['cometa', 12], ['raio', 10], ['bolsa', 10]];
   // Bênçãos: melhorias que a criança escolhe e que valem até o fim da partida
   const BENCAOS = {
     estrela: {
@@ -122,20 +124,123 @@
     presentes: {
       nome: 'Céu de presentes', icone: '❖', cor: '#b98ae6', max: 2,
       desc: () => 'Os presentes do céu aparecem mais e duram mais.'
+    },
+    procura: {
+      nome: 'Luz que procura', icone: '➶', cor: '#ffd56b', max: 2,
+      desc: (n) => (n === 1 ? 'A luz faz curva sozinha até a nuvem mais perto.' : 'A curva fica mais forte: quase não erra.')
+    },
+    quica: {
+      nome: 'Luz que quica', icone: '⤢', cor: '#9fd3ea', max: 2,
+      desc: (n) => 'A luz bate nas bordas do céu e volta ' + (n === 1 ? 'uma vez.' : 'até duas vezes.')
+    },
+    abencoada: {
+      nome: 'Luz abençoada', icone: '✧', cor: '#fff1a8', max: 3,
+      desc: (n) => 'Chance de ' + [0, 15, 25, 35][n] + '% de a luz sair dourada e tirar o dobro de vida.'
+    },
+    sino: {
+      nome: 'Sino de Belém', icone: '♫', cor: '#f0c060', max: 2,
+      desc: (n) => 'A cada ' + (n === 1 ? 18 : 12) + ' segundos o sino toca, empurra as nuvens para cima e derrete as bolas de neve.'
+    },
+    pomba: {
+      nome: 'Pomba da paz', icone: '⋎', cor: '#ffffff', max: 2,
+      desc: (n) => 'A cada ' + (n === 1 ? 10 : 6) + ' segundos uma pomba cruza o céu e espanta as nuvens do caminho.'
+    },
+    bolsa: {
+      nome: 'Bolsa do mercador', icone: '¤', cor: '#d9a520', max: 2,
+      desc: (n) => 'Cada nuvem rende ' + (n === 1 ? '50%' : 'o dobro de') + ' moedas a mais.'
+    },
+    belem: {
+      nome: 'Luz de Belém', icone: '✪', cor: '#ffe08a', max: 2,
+      desc: (n) => 'A Estrela de Belém carrega ' + (n === 1 ? '40%' : '80%') + ' mais depressa.'
+    },
+    coral: {
+      nome: 'Coral dos anjos', icone: '♪', cor: '#f7b7d2', max: 1,
+      desc: () => 'O combo sobe a cada 4 nuvens e vai até x6.'
     }
   };
   // quando todas as bênçãos já estão no máximo
-  const NICOLAU = { nome: 'Bênção de São Nicolau', icone: '✚', cor: '#8fd19e', desc: () => '+1 vida e +150 pontos.' };
+  const NICOLAU = { nome: 'Bênção de São Nicolau', icone: '✚', cor: '#8fd19e', desc: () => '+1 vida, +150 pontos e +20 moedas.' };
   const MIRA_DESDE = 3; // etapa 4 em diante: linha da mira dos magos
-  // bênção depois das etapas 3, 6 e 8 e, na noite sem fim, a cada 2 etapas
-  const ganhaBencao = (w) => w === 2 || w === 5 || w === STORY - 1 || (w > STORY && (w - STORY - 1) % 2 === 0);
+  const FANTASMA_DESDE = STORY + 2; // nuvem fantasma: só na noite sem fim (etapa 11 em diante)
+  // bênção depois das etapas 3, 6 e 8 e, na noite sem fim, depois das etapas sem chefão (11, 13, 15...)
+  const ganhaBencao = (w) => w === 2 || w === 5 || w === STORY - 1 || (w > STORY && (w - STORY) % 2 === 0);
+  // Carroça do Seu Bartô (loja): depois das etapas 4 e 7 e, na noite sem fim, depois de cada chefão
+  const temLoja = (w) => w === 3 || w === 6 || (w > STORY && (w - STORY) % 2 === 1);
   // lanternas dos pastores: cada uma segura uma nuvem por etapa (1 na noite sem fim, 2 a partir da etapa 15)
-  const lanternasMax = () => (wave >= 14 ? 2 : wave >= STORY ? 1 : 0);
+  // e a loja vende mais uma (até 2)
+  const lanternasMax = () => Math.min(4, (wave >= 14 ? 2 : wave >= STORY ? 1 : 0) + compras.lanterna);
   const LANTERNAS = [
     [26, 352],
-    [454, 346]
+    [410, 350],
+    [66, 357],
+    [372, 353]
   ];
-  // Chefões da noite sem fim (um a cada 4 etapas, nesta ordem, e depois recomeça mais forte)
+  // Estrela de Belém: botão do especial, no canto de baixo
+  const ESTRELA = { x: 452, y: 334, r: 21 };
+  const CARGA_POR_NUVEM = 1 / 28;
+  // Moedas que cada tipo de nuvem rende (a Bolsa do mercador aumenta)
+  const MOEDAS = { cloud: 1, green: 1, gold: 4, storm: 2, cracked: 2, moedas: 10, gemea: 1, mini: 1, fantasma: 2, veloz: 2 };
+  const PONTOS = { cloud: 10, green: 10, gold: 30, storm: 25, cracked: 25, moedas: 40, gemea: 12, mini: 8, fantasma: 20, veloz: 20 };
+  // Carroça do Seu Bartô: coisinhas para comprar com as moedas
+  // preco(n) recebe quantas vezes o item já foi comprado na partida
+  const LOJA = {
+    chocolate: {
+      nome: 'Chocolate quente', icone: '♥', cor: '#e58a6a', preco: () => 18,
+      desc: () => 'Recupera 1 vida.', pode: () => lives < maxVidas(), comprar: () => (lives = Math.min(maxVidas(), lives + 1))
+    },
+    aureola: {
+      nome: 'Auréola de anjo', icone: '◠', cor: '#fff3d6', preco: () => 16,
+      desc: () => 'Um anjo da guarda protege o canhão agora.', pode: () => shield < 2, comprar: () => (shield = Math.min(2, shield + 1))
+    },
+    estrelinhas: {
+      nome: 'Pacote de estrelinhas', icone: '⁂', cor: '#f4c542', preco: () => 12,
+      desc: () => 'Começa a próxima etapa com a Luz tripla.', pode: () => !naProxima.tripla, comprar: () => (naProxima.tripla = true)
+    },
+    lua: {
+      nome: 'Lua de prata', icone: '☽', cor: '#cfe3ec', preco: () => 14,
+      desc: () => 'Na próxima etapa as nuvens descem 30% mais devagar.', pode: () => !naProxima.lua, comprar: () => (naProxima.lua = true)
+    },
+    biscoito: {
+      nome: 'Biscoito de gengibre', icone: '☺︎', cor: '#e0a458', preco: () => 10,
+      desc: () => 'O combo começa a próxima etapa em x3.', pode: () => !naProxima.combo, comprar: () => (naProxima.combo = true)
+    },
+    fogos: {
+      nome: 'Saco de fogos', icone: '✴', cor: '#ffd56b', preco: () => 22,
+      desc: () => 'Enche a Estrela de Belém na hora.', pode: () => carga < 1, comprar: () => (carga = 1)
+    },
+    lanterna: {
+      nome: 'Lanterna dos pastores', icone: '⌂', cor: '#ffd56b', preco: (n) => [30, 55][n],
+      desc: () => 'Mais uma lanterna que segura uma nuvem em toda etapa.', pode: () => compras.lanterna < 2,
+      comprar: () => compras.lanterna++
+    },
+    polvora: {
+      nome: 'Pólvora de estrela', icone: '✹', cor: '#e8664f', preco: (n) => [35, 60][n],
+      desc: () => 'Cada luz tira +1 de vida dos chefões.', pode: () => compras.polvora < 2, comprar: () => compras.polvora++
+    },
+    luneta: {
+      nome: 'Luneta dos magos', icone: '⌖', cor: '#c48238', preco: () => 20,
+      desc: () => 'A mira fica mais comprida e aparece desde já.', pode: () => !compras.luneta, comprar: () => (compras.luneta = 1)
+    },
+    terco: {
+      nome: 'Terço da vovó', icone: '✝', cor: '#d7b4f3', preco: (n) => 45 + n * 20,
+      desc: () => 'Se as vidas acabarem, você volta com 2 vidas (uma vez).', pode: () => !terco, comprar: () => (terco = true)
+    },
+    pergaminho: {
+      nome: 'Pergaminho de bênção', icone: '✚', cor: '#8fd19e', preco: (n) => 40 + n * 25,
+      desc: () => 'Escolha mais uma bênção agora mesmo.', pode: () => Object.keys(BENCAOS).some((k) => up[k] < BENCAOS[k].max),
+      comprar: () => {}
+    }
+  };
+  const OFERTAS_POR_VISITA = 6;
+  // Noites especiais: algumas etapas da noite sem fim mudam as regras
+  const NOITES = {
+    estrelas: { nome: 'Chuva de estrelas', icone: '★', sub: 'Mais nuvens douradas (e mais moedas)!' },
+    ventania: { nome: 'Ventania', icone: '≋', sub: 'O vento empurra as luzes: siga a mira!' },
+    neblina: { nome: 'Noite de neblina', icone: '☁', sub: 'Nuvens fantasmas: acerte quando aparecerem' },
+    presentes: { nome: 'Noite dos presentes', icone: '❖', sub: 'Caem mais presentes do céu!' },
+    gemeas: { nome: 'Noite das gêmeas', icone: '∞', sub: 'Nuvens que se dividem em duas' }
+  };
+  // Chefões da noite sem fim (um a cada 2 etapas, nesta ordem, e depois recomeçam mais fortes)
   const CHEFES = {
     redemoinho: {
       nome: 'Redemoinho de neve', hp: 14, cor: '#7fb3d5',
@@ -160,9 +265,34 @@
       dica: 'Ela solta nuvens de raio',
       status: 'A grande tempestade solta nuvens de raio: vença-a antes que chegue aos telhados!',
       vitoria: 'Tempestade vencida!', passou: 'A tempestade passou...'
+    },
+    boneco: {
+      nome: 'Boneco de neve gigante', hp: 16, cor: '#cfe3f2',
+      dica: 'Derrube as bolas de neve!',
+      status: 'O boneco de neve joga bolas no canhão: acerte as bolas no ar ou o canhão congela!',
+      vitoria: 'Boneco derretido!', passou: 'O boneco passou...'
+    },
+    coruja: {
+      nome: 'Coruja da nevasca', hp: 17, cor: '#d9c29a',
+      dica: 'Quando ela bater as asas, vem vento!',
+      status: 'A coruja da nevasca faz ventar: as setas mostram para onde o vento leva a luz. Siga a mira!',
+      vitoria: 'Coruja voou embora!', passou: 'A coruja passou...'
+    },
+    mae: {
+      nome: 'Nuvem-mãe', hp: 18, cor: '#a99bd6',
+      dica: 'Ela se divide quando apanha!',
+      status: 'A nuvem-mãe se divide em nuvens menores: ilumine todas antes que cheguem aos telhados!',
+      vitoria: 'Nuvem-mãe desfeita!', passou: 'Os pedaços passaram...'
+    },
+    krampus: {
+      nome: 'Krampus do trenó', hp: 20, cor: '#c0392b',
+      dica: 'Correntes vermelhas seguram a luz!',
+      status: 'O Krampus joga sacos de presentes roubados. Quando as correntes brilham, espere: elas seguram a luz!',
+      vitoria: 'Krampus fugiu! Presentes salvos!', passou: 'O Krampus fugiu com os presentes...'
     }
   };
-  const ORDEM_CHEFES = ['redemoinho', 'cristal', 'dragao', 'tempestade'];
+  // os novos aparecem logo, intercalados com os antigos
+  const ORDEM_CHEFES = ['boneco', 'redemoinho', 'coruja', 'cristal', 'krampus', 'dragao', 'mae', 'tempestade'];
 
   let phase = 'idle',
     wave = 0,
@@ -172,7 +302,8 @@
     streak = 0,
     shield = 0,
     answers = [];
-  let power = { tripla: 0, rapida: 0, calma: 0 };
+  const semPoderes = () => ({ tripla: 0, rapida: 0, calma: 0, raio: 0 });
+  let power = semPoderes();
   const semBencaos = () => Object.fromEntries(Object.keys(BENCAOS).map((k) => [k, 0]));
   let up = semBencaos(),
     ajudante = { x: base.x, y: base.y - 96, t: 1 },
@@ -180,6 +311,31 @@
     lanternas = 0,
     raios = [],
     avisouEsperanca = false;
+  // moedas, loja e o especial
+  const semCompras = () => ({ lanterna: 0, polvora: 0, luneta: 0, vezes: {} });
+  let moedas = 0,
+    compras = semCompras(),
+    naProxima = {},
+    terco = false,
+    carga = 0,
+    avisouEstrela = false,
+    ofertas = [],
+    voltaDaBencao = null;
+  // mecânicas: vento, canhão congelado, sino, pomba, noite especial, raio
+  let vento = 0,
+    ventoAviso = 0,
+    ventoDir = 1,
+    ventoT = 0,
+    gelado = 0,
+    sinoT = 0,
+    ondas = [],
+    pombaT = 0,
+    pombas = [],
+    noite = null,
+    luaEtapa = false,
+    raioTick = 0,
+    feixe = null,
+    parado = 0;
   let targets = [],
     shots = [],
     sparks = [],
@@ -204,11 +360,14 @@
     letterKey = 'natal-canhao-carta-1',
     RECORDE = 'natal-canhao-recorde';
   const nivel = () => Math.min(wave, 14);
-  const isBoss = () => wave >= STORY && (wave - STORY) % 4 === 3;
-  const ordemChefe = () => Math.floor((wave - STORY) / 4);
+  // chefão nas etapas 10, 12, 14... e pergunta bônus nas etapas 10, 13, 16...
+  const isBoss = () => wave >= STORY && (wave - STORY) % 2 === 1;
+  const temBonus = () => wave >= STORY && (wave - STORY) % 3 === 1;
+  const ordemChefe = () => Math.floor((wave - STORY) / 2);
   const chefeDaEtapa = () => ORDEM_CHEFES[ordemChefe() % ORDEM_CHEFES.length];
   const goal = () => (isBoss() ? 1 : Math.min(5 + wave, 14));
-  const mult = () => 1 + Math.min(4, Math.floor(streak / 6));
+  const passoCombo = () => (up.coral ? 4 : 6);
+  const mult = () => 1 + Math.min(up.coral ? 5 : 4, Math.floor(streak / passoCombo()));
   const maxVidas = () => MAX_VIDAS + up.coracao;
   // última vida: as nuvens descem mais devagar e caem mais presentes
   const esperanca = () => lives === 1 && phase === 'playing';
@@ -216,8 +375,10 @@
     let f = 1 - 0.12 * up.vento;
     if (power.calma > 0) f *= 0.45;
     if (esperanca()) f *= 0.85;
+    if (luaEtapa) f *= 0.7;
     return f;
   }
+  const temMira = () => wave >= MIRA_DESDE || compras.luneta;
   const tone = (hz) => bookPage.dispatchEvent(new CustomEvent('chime', { detail: hz }));
   const guardar = (k, v) => {
     try {
@@ -322,18 +483,41 @@
   ink.fillRect(0, 0, W, H);
 
   // ---------------------------------------------------------------- desenho
+  const PALETA = {
+    cloud: ['#859697', '#495d60'],
+    gold: ['#edc876', '#8a6631'],
+    green: ['#98b99a', '#486b55'],
+    storm: ['#5f6b7a', '#2c3540'],
+    cracked: ['#7d8996', '#3a4652'],
+    boss: ['#4a5463', '#1f262f'],
+    gemea: ['#b4a9d6', '#5b4f86'],
+    mini: ['#a9b3cf', '#4f5a7c'],
+    fantasma: ['#dfe6ee', '#7b8a9c'],
+    moedas: ['#e6b85c', '#7a5520'],
+    veloz: ['#9fc0c9', '#3e6670'],
+    mae: ['#8e83bd', '#3d3466']
+  };
+  // nuvem fantasma: aparece e some; só dá para acertar quando está visível
+  const alfaFantasma = (o) => 0.5 + 0.5 * Math.sin(clock * 2.1 + o.drift * 3);
+  const fantasmaSumiu = (o) => o.kind === 'fantasma' && alfaFantasma(o) < 0.3;
   function cloud(o) {
-    const palette = {
-      cloud: ['#859697', '#495d60'],
-      gold: ['#edc876', '#8a6631'],
-      green: ['#98b99a', '#486b55'],
-      storm: ['#5f6b7a', '#2c3540'],
-      cracked: ['#7d8996', '#3a4652'],
-      boss: ['#4a5463', '#1f262f']
-    };
-    const [fill, outline] = palette[o.kind];
+    const pal = o.tipo === 'mae' ? 'mae' : o.kind;
+    const [fill, outline] = PALETA[pal];
     ctx.save();
     ctx.translate(o.x, o.y);
+    if (o.kind === 'fantasma') ctx.globalAlpha = 0.12 + 0.88 * alfaFantasma(o);
+    // linhas de velocidade atrás das nuvens ventania
+    if (o.kind === 'veloz') {
+      const lado = Math.cos(clock * 1.7 * o.sway * 2.4 + o.drift) > 0 ? -1 : 1;
+      ctx.strokeStyle = '#3e667088';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (const dy of [-6, 1, 8]) {
+        ctx.moveTo(lado * 30, dy);
+        ctx.lineTo(lado * (42 + Math.abs(dy)), dy);
+      }
+      ctx.stroke();
+    }
     if (o.scale) ctx.scale(o.scale, o.scale);
     if (o.hurt > 0) ctx.translate(Math.sin(clock * 90) * 1.5, 0);
     ctx.beginPath();
@@ -344,16 +528,67 @@
     ctx.closePath();
     ctx.fillStyle = o.hurt > 0 ? '#c9d1da' : fill;
     ctx.fill();
-    ctx.lineWidth = o.scale ? 1.4 : 2;
+    ctx.lineWidth = o.scale && o.scale > 1 ? 1.4 : 2;
     ctx.strokeStyle = outline;
+    if (o.kind === 'fantasma') ctx.setLineDash([4, 3]);
     ctx.stroke();
+    ctx.setLineDash([]);
+    if (o.kind === 'gemea') {
+      // costura no meio: ela se divide em duas
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(0, -20);
+      ctx.lineTo(0, 9);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#5b4f86';
+      for (const dx of [-9, 9]) {
+        ctx.beginPath();
+        ctx.arc(dx, -3, 1.8, 0, 7);
+        ctx.fill();
+      }
+    }
+    if (o.kind === 'moedas') {
+      ctx.beginPath();
+      ctx.arc(0, -4, 8, 0, 7);
+      ctx.fillStyle = '#fff0b8';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#7a5520';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -4, 4.5, 0, 7);
+      ctx.stroke();
+    }
+    if (o.tipo === 'mae') {
+      ctx.fillStyle = '#fff3c4';
+      ctx.beginPath();
+      ctx.ellipse(-8, -6, 3.6, 4.2, 0, 0, 7);
+      ctx.ellipse(8, -6, 3.6, 4.2, 0, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = '#2c2546';
+      ctx.beginPath();
+      ctx.arc(-7.4, -5, 1.8, 0, 7);
+      ctx.arc(8.6, -5, 1.8, 0, 7);
+      ctx.fill();
+      ctx.strokeStyle = '#2c2546';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-12, -12);
+      ctx.lineTo(-4, -10);
+      ctx.moveTo(12, -12);
+      ctx.lineTo(4, -10);
+      ctx.moveTo(-5, 4);
+      ctx.quadraticCurveTo(0, 1, 5, 4);
+      ctx.stroke();
+    }
     if (o.kind === 'green') {
       ctx.fillStyle = '#fff5da';
       ctx.fillRect(-2, -10, 4, 12);
       ctx.fillRect(-6, -6, 12, 4);
     }
     if (o.kind === 'gold') star(ctx, 0, -4, 8, '#fff6cb');
-    if (o.kind === 'storm' || o.kind === 'cracked' || o.kind === 'boss') {
+    if (o.kind === 'storm' || o.kind === 'cracked' || o.tipo === 'tempestade') {
       ctx.beginPath();
       ctx.moveTo(2, -14);
       ctx.lineTo(-5, -1);
@@ -365,7 +600,7 @@
       ctx.fillStyle = o.kind === 'cracked' ? '#f7e2a0' : '#f4c542';
       ctx.fill();
     }
-    if (o.kind === 'boss') {
+    if (o.tipo === 'tempestade') {
       ctx.fillStyle = '#f7e2a0';
       ctx.beginPath();
       ctx.arc(-9, -8, 2.2, 0, 7);
@@ -376,9 +611,12 @@
   }
   // ---------------------------------------------------------------- chefões
   function chefe(o) {
-    if (o.tipo === 'tempestade') return cloud(o);
+    if (o.tipo === 'tempestade' || o.tipo === 'mae') return cloud(o);
     if (o.tipo === 'redemoinho') return redemoinho(o);
     if (o.tipo === 'cristal') return cristal(o);
+    if (o.tipo === 'boneco') return boneco(o);
+    if (o.tipo === 'coruja') return coruja(o);
+    if (o.tipo === 'krampus') return krampus(o);
     dragao(o);
   }
   function olhos(x, y, abertura, cor = '#2c3540') {
@@ -594,6 +832,415 @@
     ctx.fill();
     ctx.restore();
   }
+  function bolaNeve(cx, cy, r, ferido) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, 7);
+    ctx.fillStyle = ferido ? '#ffffff' : '#f4f8fb';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#6f8aa0';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx + r * 0.25, cy + r * 0.25, r * 0.62, 0.2, 1.9);
+    ctx.strokeStyle = '#c6d6e3';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+  function boneco(o) {
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    if (o.hurt > 0) ctx.translate(Math.sin(clock * 90) * 1.5, 0);
+    const f = o.hurt > 0;
+    // braço de graveto (o direito sobe para jogar)
+    ctx.strokeStyle = '#6b4a2e';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    const acena = Math.sin(clock * 4) * 4;
+    const jogando = o.carrega > 0;
+    ctx.beginPath();
+    ctx.moveTo(-17, -10);
+    ctx.lineTo(-40, -24 + acena);
+    ctx.moveTo(-31, -19 + acena / 2);
+    ctx.lineTo(-36, -31 + acena);
+    ctx.moveTo(17, -10);
+    ctx.lineTo(jogando ? 32 : 40, jogando ? -42 : -24 - acena);
+    ctx.stroke();
+    if (jogando) bolaNeve(34, -48, 7, false);
+    bolaNeve(0, 22, 26, f);
+    bolaNeve(0, -8, 19, f);
+    bolaNeve(0, -34, 14, f);
+    // botões de carvão
+    ctx.fillStyle = '#2c3540';
+    for (const y of [-14, -6, 2]) {
+      ctx.beginPath();
+      ctx.arc(0, y, 2, 0, 7);
+      ctx.fill();
+    }
+    // cachecol
+    ctx.fillStyle = '#c0392b';
+    ctx.fillRect(-13, -24, 26, 6);
+    ctx.fillRect(5, -22, 6, 15);
+    ctx.fillStyle = '#f4c542';
+    ctx.fillRect(5, -11, 6, 2);
+    // olhos bravos, nariz de cenoura e boca de carvão
+    ctx.fillStyle = '#2c3540';
+    ctx.beginPath();
+    ctx.arc(-5, -38, 2.2, 0, 7);
+    ctx.arc(5, -38, 2.2, 0, 7);
+    ctx.fill();
+    ctx.strokeStyle = '#2c3540';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-9, -44);
+    ctx.lineTo(-2, -42);
+    ctx.moveTo(9, -44);
+    ctx.lineTo(2, -42);
+    ctx.stroke();
+    for (let k = 0; k < 5; k++) {
+      ctx.beginPath();
+      ctx.arc(-6 + k * 3, -27 - Math.sin((k / 4) * Math.PI) * -2, 1.1, 0, 7);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, -35);
+    ctx.lineTo(15, -32);
+    ctx.lineTo(0, -31);
+    ctx.closePath();
+    ctx.fillStyle = '#e8762c';
+    ctx.fill();
+    // cartola (cai quando ele fica bravo)
+    if (!o.semChapeu) {
+      ctx.fillStyle = '#2c3540';
+      ctx.fillRect(-15, -49, 30, 4);
+      ctx.fillRect(-10, -68, 20, 20);
+      ctx.fillStyle = '#c0392b';
+      ctx.fillRect(-10, -53, 20, 4);
+    }
+    if (jogando) {
+      ctx.font = 'bold 18px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#c0392b';
+      ctx.fillText('!', 0, o.semChapeu ? -52 : -72);
+    }
+    ctx.restore();
+    if (o.chapeu) {
+      // a cartola caindo
+      const c = o.chapeu;
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.giro);
+      ctx.fillStyle = '#2c3540';
+      ctx.fillRect(-15, 8, 30, 4);
+      ctx.fillRect(-10, -12, 20, 20);
+      ctx.fillStyle = '#c0392b';
+      ctx.fillRect(-10, 4, 20, 4);
+      ctx.restore();
+    }
+  }
+  function coruja(o) {
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    if (o.hurt > 0) ctx.translate(Math.sin(clock * 90) * 1.5, 0);
+    const f = o.hurt > 0;
+    const forte = ventoAviso > 0 || vento !== 0;
+    const bate = Math.sin(clock * (forte ? 22 : 7)) * (forte ? 0.55 : 0.25);
+    for (const lado of [-1, 1]) {
+      ctx.save();
+      ctx.translate(lado * 16, -4);
+      ctx.rotate(lado * (0.35 + bate));
+      ctx.beginPath();
+      ctx.ellipse(lado * 17, 2, 21, 9, 0, 0, 7);
+      ctx.fillStyle = f ? '#ffffff' : '#e9dfca';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#6b5a3e';
+      ctx.stroke();
+      ctx.strokeStyle = '#a8946f';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (const dx of [10, 18, 26]) {
+        ctx.moveTo(lado * dx, -3);
+        ctx.lineTo(lado * (dx + 3), 6);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    // corpo e penas
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 22, 27, 0, 0, 7);
+    ctx.fillStyle = f ? '#ffffff' : '#f4ecdb';
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#6b5a3e';
+    ctx.stroke();
+    ctx.fillStyle = '#a8946f';
+    for (let k = 0; k < 7; k++) {
+      ctx.beginPath();
+      ctx.ellipse(-10 + (k % 4) * 7, 8 + Math.floor(k / 4) * 8, 2.4, 1.3, 0, 0, 7);
+      ctx.fill();
+    }
+    // tufos das orelhas
+    ctx.fillStyle = '#e9dfca';
+    for (const lado of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(lado * 8, -20);
+      ctx.lineTo(lado * 17, -32);
+      ctx.lineTo(lado * 17, -18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    // rosto
+    ctx.beginPath();
+    ctx.ellipse(0, -10, 18, 13, 0, 0, 7);
+    ctx.fillStyle = '#fffaf0';
+    ctx.fill();
+    for (const lado of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(lado * 8, -11, 6.5, 0, 7);
+      ctx.fillStyle = '#f4c542';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#6b5a3e';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(lado * 8 + Math.sin(clock * 1.3) * 1.2, -10.5, 3.1, 0, 7);
+      ctx.fillStyle = '#2c3540';
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#6b5a3e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-15, -20);
+    ctx.lineTo(-3, -16);
+    ctx.moveTo(15, -20);
+    ctx.lineTo(3, -16);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-3, -6);
+    ctx.lineTo(3, -6);
+    ctx.lineTo(0, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#c48238';
+    ctx.fill();
+    // garras
+    ctx.strokeStyle = '#c48238';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const dx of [-8, 8]) {
+      ctx.moveTo(dx - 3, 27);
+      ctx.lineTo(dx - 4, 32);
+      ctx.moveTo(dx, 28);
+      ctx.lineTo(dx, 33);
+      ctx.moveTo(dx + 3, 27);
+      ctx.lineTo(dx + 4, 32);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  function krampus(o) {
+    // correntes: brilham vermelhas e seguram a luz
+    if (o.corrente > 0 || o.avisoCorrente > 0) {
+      const pisca = o.corrente > 0 ? 1 : Math.sin(clock * 30) > 0 ? 0.5 : 0;
+      if (pisca) {
+        ctx.save();
+        ctx.globalAlpha = pisca;
+        ctx.setLineDash([9, 5]);
+        ctx.lineDashOffset = clock * 40;
+        ctx.lineWidth = o.corrente > 0 ? 5 : 2;
+        ctx.strokeStyle = '#e8664f';
+        ctx.shadowColor = '#ff5a3c';
+        ctx.shadowBlur = o.corrente > 0 ? 14 : 0;
+        ctx.beginPath();
+        ctx.ellipse(o.x, o.y - 6, 50, 40, 0, 0, 7);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    if (o.vx < 0) ctx.scale(-1, 1);
+    if (o.hurt > 0) ctx.translate(Math.sin(clock * 90) * 1.5, 0);
+    const f = o.hurt > 0;
+    // saco nas costas
+    ctx.beginPath();
+    ctx.ellipse(-26, -12, 13, 15, -0.3, 0, 7);
+    ctx.fillStyle = f ? '#ffffff' : '#8a6a44';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#4a3426';
+    ctx.stroke();
+    ctx.fillStyle = '#c0392b';
+    ctx.fillRect(-30, -31, 9, 7);
+    ctx.fillStyle = '#f4c542';
+    ctx.fillRect(-26.5, -31, 2, 7);
+    // Krampus: pelo, chifres, olhos e língua
+    ctx.beginPath();
+    ctx.ellipse(-4, -14, 13, 15, 0, 0, 7);
+    ctx.fillStyle = f ? '#ffffff' : '#4a3426';
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(2, -33, 10, 0, 7);
+    ctx.fillStyle = f ? '#ffffff' : '#5b3f2e';
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e8dcc0';
+    for (const dx of [-5, 7]) {
+      ctx.beginPath();
+      ctx.moveTo(dx - 3, -40);
+      ctx.quadraticCurveTo(dx - 9, -52, dx - 2, -60);
+      ctx.quadraticCurveTo(dx - 3, -50, dx + 3, -41);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ffd84a';
+    ctx.beginPath();
+    ctx.arc(1, -35, 2.2, 0, 7);
+    ctx.arc(8, -35, 2.2, 0, 7);
+    ctx.fill();
+    ctx.fillStyle = '#d6455d';
+    ctx.beginPath();
+    ctx.moveTo(6, -28);
+    ctx.quadraticCurveTo(10, -18 + Math.sin(clock * 6) * 2, 6, -14);
+    ctx.quadraticCurveTo(4, -20, 3, -28);
+    ctx.closePath();
+    ctx.fill();
+    // braço com a vara de bétula
+    ctx.strokeStyle = '#4a3426';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(4, -18);
+    ctx.lineTo(16, -26 + Math.sin(clock * 5) * 3);
+    ctx.stroke();
+    ctx.strokeStyle = '#8a6a44';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (const a of [-0.5, -0.2, 0.1]) {
+      ctx.moveTo(16, -26);
+      ctx.lineTo(16 + Math.cos(a - 1.2) * 18, -26 + Math.sin(a - 1.2) * 18);
+    }
+    ctx.stroke();
+    // trenó
+    ctx.beginPath();
+    ctx.moveTo(-36, -4);
+    ctx.lineTo(30, -4);
+    ctx.quadraticCurveTo(40, -4, 38, -16);
+    ctx.quadraticCurveTo(46, -10, 40, 4);
+    ctx.lineTo(-34, 10);
+    ctx.closePath();
+    ctx.fillStyle = f ? '#ffffff' : '#a52a1f';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#4a1712';
+    ctx.stroke();
+    ctx.strokeStyle = '#f4c542';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-32, 2);
+    ctx.lineTo(30, -1);
+    ctx.stroke();
+    // esquis
+    ctx.strokeStyle = '#4a1712';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-38, 18);
+    ctx.lineTo(36, 18);
+    ctx.quadraticCurveTo(48, 18, 44, 8);
+    ctx.moveTo(-22, 10);
+    ctx.lineTo(-22, 18);
+    ctx.moveTo(20, 6);
+    ctx.lineTo(20, 18);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function saco(o) {
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    ctx.rotate(Math.sin(clock * 5 + o.drift) * 0.25);
+    ctx.beginPath();
+    ctx.moveTo(-4, -10);
+    ctx.quadraticCurveTo(-14, -6, -12, 4);
+    ctx.quadraticCurveTo(-10, 12, 0, 12);
+    ctx.quadraticCurveTo(10, 12, 12, 4);
+    ctx.quadraticCurveTo(14, -6, 4, -10);
+    ctx.closePath();
+    ctx.fillStyle = '#9b7a4e';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#4a3426';
+    ctx.stroke();
+    ctx.fillStyle = '#c0392b';
+    ctx.fillRect(-4, -15, 8, 6);
+    ctx.fillStyle = '#f4c542';
+    ctx.fillRect(-1, -15, 2, 6);
+    ctx.strokeStyle = '#4a3426';
+    ctx.beginPath();
+    ctx.moveTo(-5, -9);
+    ctx.lineTo(5, -9);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function pomba(p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (p.vx < 0) ctx.scale(-1, 1);
+    const asa = Math.sin(clock * 16) * 9;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#7b8a9c';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 14, 7, 0, 0, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-12, 0);
+    ctx.lineTo(-22, -5);
+    ctx.lineTo(-21, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-3, -2);
+    ctx.quadraticCurveTo(-2, -14 - asa, 8, -18 - asa);
+    ctx.quadraticCurveTo(4, -6, 5, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(12, -3, 5.5, 0, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#2c3540';
+    ctx.beginPath();
+    ctx.arc(13.5, -4, 1.2, 0, 7);
+    ctx.fill();
+    ctx.fillStyle = '#e0a458';
+    ctx.beginPath();
+    ctx.moveTo(17, -3);
+    ctx.lineTo(22, -2);
+    ctx.lineTo(17, -1);
+    ctx.fill();
+    // raminho de oliveira
+    ctx.strokeStyle = '#4f7a3a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(20, -1);
+    ctx.lineTo(28, 4);
+    ctx.stroke();
+    ctx.fillStyle = '#6f9a4a';
+    for (const [x, y] of [
+      [23, 0],
+      [26, 4],
+      [24, 5]
+    ]) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, 2.6, 1.3, 0.6, 0, 7);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   function orb(o) {
     const p = POWERS[o.power];
     ctx.save();
@@ -657,6 +1304,34 @@
       ctx.beginPath();
       ctx.ellipse(0, -6, 5, 2, 0, 0, 7);
       ctx.stroke();
+    } else if (tipo === 'raio') {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = p.cor;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-7, 8);
+      ctx.lineTo(7, -8);
+      ctx.stroke();
+      ctx.strokeStyle = '#fff6f9';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      star(ctx, 7, -8, 5, '#fff6cb');
+    } else if (tipo === 'bolsa') {
+      ctx.beginPath();
+      ctx.moveTo(-3, -7);
+      ctx.quadraticCurveTo(-11, -3, -9, 4);
+      ctx.quadraticCurveTo(-7, 9, 0, 9);
+      ctx.quadraticCurveTo(7, 9, 9, 4);
+      ctx.quadraticCurveTo(11, -3, 3, -7);
+      ctx.closePath();
+      ctx.fillStyle = p.cor;
+      ctx.fill();
+      ctx.fillStyle = '#5a3d10';
+      ctx.fillRect(-4, -10, 8, 3);
+      ctx.beginPath();
+      ctx.arc(0, 2, 3.4, 0, 7);
+      ctx.fillStyle = '#fff0b8';
+      ctx.fill();
     } else {
       ctx.strokeStyle = p.cor;
       ctx.lineWidth = 2;
@@ -707,18 +1382,141 @@
     ctx.fillStyle = fill;
     ctx.fill();
   }
+  // caminho da luz (com vento e ricochete) para a mira dos magos
+  function trajetoria() {
+    const dx = Math.sin(angle),
+      dy = -Math.cos(angle);
+    let x = base.x + dx * 44,
+      y = base.y + dy * 44,
+      vx = dx * 560,
+      vy = dy * 560,
+      q = up.quica,
+      dist = 0;
+    const limite = (compras.luneta ? 470 : 286) + (up.quica ? 130 : 0);
+    const h = 1 / 120,
+      pts = [[x, y]];
+    for (let k = 0; dist < limite && k < 600; k++) {
+      vx += vento * h;
+      x += vx * h;
+      y += vy * h;
+      dist += 560 * h;
+      if ((x < 0 && vx < 0) || (x > W && vx > 0)) {
+        pts.push([x, y]);
+        if (q-- <= 0) break;
+        vx = -vx;
+      } else if (y < 0 && vy < 0) {
+        pts.push([x, y]);
+        if (q-- <= 0) break;
+        vy = -vy;
+      } else if (k % 4 === 0) pts.push([x, y]);
+    }
+    pts.push([x, y]);
+    return pts;
+  }
+  function desenharVento() {
+    const dir = vento !== 0 ? Math.sign(vento) : ventoDir;
+    ctx.save();
+    if (vento !== 0) {
+      ctx.strokeStyle = '#6f8aa070';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const y = 26 + ((i * 53) % 260),
+          x = ((((i * 97 + clock * 430 * dir) % (W + 90)) + W + 90) % (W + 90)) - 45;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - dir * (24 + (i % 3) * 12), y);
+      }
+      ctx.stroke();
+    }
+    // setas grandes: para onde o vento vai levar a luz
+    ctx.globalAlpha = vento !== 0 ? 0.3 : 0.4 + 0.35 * Math.sin(clock * 14);
+    ctx.fillStyle = '#4b6378';
+    ctx.font = 'bold 34px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(dir > 0 ? '»  »  »' : '«  «  «', W / 2, 238);
+    ctx.restore();
+  }
+  function botaoEstrela() {
+    const { x, y, r } = ESTRELA,
+      cheia = carga >= 1;
+    ctx.save();
+    if (cheia) {
+      const pulso = 1 + Math.sin(clock * 6) * 0.15;
+      const g = ctx.createRadialGradient(x, y, 4, x, y, r * 2 * pulso);
+      g.addColorStop(0, '#fff1a8dd');
+      g.addColorStop(1, '#fff1a800');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 2 * pulso, 0, 7);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 7);
+    ctx.fillStyle = cheia ? '#2f3b4a' : '#2f3b4abb';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, r - 3, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, carga));
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = cheia ? '#fff1a8' : '#c59b55';
+    ctx.stroke();
+    ctx.translate(x, y);
+    if (cheia) ctx.rotate(clock * 1.5);
+    star(ctx, 0, 0, cheia ? 14 : 10, cheia ? '#ffe08a' : '#8b856a');
+    ctx.restore();
+    if (cheia) {
+      ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fdf6e3';
+      ctx.strokeText('TOQUE!', x, y + r + 12);
+      ctx.fillStyle = '#8e1f16';
+      ctx.fillText('TOQUE!', x, y + r + 12);
+    }
+  }
+  function etiqueta(y, texto, fundo, largura) {
+    ctx.font = 'bold 13px Georgia, serif';
+    const w = largura || ctx.measureText(texto).width + 22;
+    pill(10, y, w, 24, fundo);
+    ctx.fillStyle = '#fff3cf';
+    ctx.textAlign = 'center';
+    ctx.fillText(texto, 10 + w / 2, y + 17);
+    return y + 29;
+  }
   function paint() {
     ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(background, 0, 0, W, H);
-    if (power.calma > 0) {
-      ctx.fillStyle = '#7fc4d822';
+    if (power.calma > 0 || luaEtapa) {
+      ctx.fillStyle = power.calma > 0 ? '#7fc4d822' : '#cfe3ec1c';
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (parado > 0) {
+      ctx.fillStyle = 'rgba(255,241,168,' + Math.min(0.25, parado * 0.12) + ')';
       ctx.fillRect(0, 0, W, H);
     }
     if (phase === 'idle') cloud({ x: 208, y: 125, kind: 'cloud' });
     const emJogo = phase !== 'idle' && phase !== 'ended';
+    if (emJogo && (vento !== 0 || ventoAviso > 0)) desenharVento();
     if (emJogo) for (let i = 0; i < lanternasMax(); i++) lanterna(LANTERNAS[i][0], LANTERNAS[i][1], i < lanternas);
-    for (const o of targets) (o.kind === 'power' ? orb : o.kind === 'gelo' ? gelo : o.boss ? chefe : cloud)(o);
+    // ondas do sino de Belém
+    for (const w of ondas) {
+      ctx.globalAlpha = Math.max(0, w.life);
+      ctx.strokeStyle = '#e0a83a';
+      ctx.lineWidth = 2 + 4 * w.life;
+      ctx.beginPath();
+      ctx.arc(base.x, base.y - 20, w.r, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    for (const o of targets) {
+      if (o.kind === 'power') orb(o);
+      else if (o.kind === 'gelo') gelo(o);
+      else if (o.kind === 'bola') bolaNeve(o.x, o.y, 9, o.hurt > 0);
+      else if (o.kind === 'saco') saco(o);
+      else if (o.boss) chefe(o);
+      else cloud(o);
+    }
+    for (const p of pombas) pomba(p);
     ctx.lineCap = 'round';
     for (const r of raios) {
       ctx.globalAlpha = Math.min(1, r.life * 2.5);
@@ -726,36 +1524,57 @@
       ctx.moveTo(r.x1, r.y1);
       ctx.lineTo(r.x2, r.y2);
       ctx.lineWidth = 6;
-      ctx.strokeStyle = '#f4c54266';
+      ctx.strokeStyle = (r.cor || '#f4c542') + '66';
       ctx.stroke();
       ctx.lineWidth = 2;
       ctx.strokeStyle = '#fff3c4';
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    // mira dos magos: mostra para onde a luz vai
-    if (emJogo && wave >= MIRA_DESDE) {
-      const dx = Math.sin(angle),
-        dy = -Math.cos(angle);
+    // mira dos magos: mostra para onde a luz vai (com vento e ricochete)
+    if (emJogo && temMira() && !feixe) {
+      const pts = trajetoria();
       ctx.save();
       ctx.setLineDash([2, 10]);
       ctx.lineDashOffset = -clock * 36;
       ctx.lineWidth = 3;
-      ctx.strokeStyle = '#c4823888';
+      ctx.strokeStyle = vento !== 0 ? '#4b6378aa' : '#c4823888';
       ctx.beginPath();
-      ctx.moveTo(base.x + dx * 44, base.y + dy * 44);
-      ctx.lineTo(base.x + dx * 330, base.y + dy * 330);
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.stroke();
       ctx.restore();
+    }
+    // raio de luz
+    if (feixe) {
+      for (const [lw, cor] of [
+        [16, '#f27fb244'],
+        [8, '#f7a8cc99'],
+        [3, '#fffaf0']
+      ]) {
+        ctx.lineWidth = lw + Math.sin(clock * 40) * (lw > 10 ? 3 : 0);
+        ctx.strokeStyle = cor;
+        ctx.beginPath();
+        ctx.moveTo(feixe.x1, feixe.y1);
+        ctx.lineTo(feixe.x2, feixe.y2);
+        ctx.stroke();
+      }
     }
     for (const s of shots) {
       ctx.beginPath();
       ctx.moveTo(s.x - s.vx * 0.021, s.y - s.vy * 0.021);
       ctx.lineTo(s.x, s.y);
-      ctx.lineWidth = s.ajuda ? 3 : 5;
-      ctx.strokeStyle = s.ajuda ? '#e6b93f' : power.rapida > 0 ? '#e8664f' : s.fura > 0 ? '#d9573f' : '#c48238';
+      ctx.lineWidth = s.ajuda ? 3 : s.forte ? 7 : 5;
+      ctx.strokeStyle = s.forte
+        ? '#f4c542'
+        : s.ajuda
+          ? '#e6b93f'
+          : power.rapida > 0
+            ? '#e8664f'
+            : s.fura > 0
+              ? '#d9573f'
+              : '#c48238';
       ctx.stroke();
-      star(ctx, s.x, s.y, s.ajuda ? 5 : 7, '#fff5bd');
+      star(ctx, s.x, s.y, s.ajuda ? 5 : s.forte ? 10 : 7, s.forte ? '#fffbe0' : '#fff5bd');
     }
     // estrela ajudante
     if (up.estrela && emJogo) {
@@ -779,13 +1598,13 @@
       star(ctx, p.x, p.y, 3.8, p.color);
     }
     ctx.globalAlpha = 1;
-    // canhão
+    // canhão (fica azul e cheio de gelo quando congela)
     ctx.save();
     ctx.translate(base.x, base.y);
     ctx.rotate(angle);
     ctx.translate(0, Math.max(0, cooldown - 0.06) * 55);
-    ctx.fillStyle = power.tripla > 0 ? '#5c4a8a' : '#346756';
-    ctx.strokeStyle = '#3f4935';
+    ctx.fillStyle = gelado > 0 ? '#a9dcf0' : power.raio > 0 ? '#9a4a78' : power.tripla > 0 ? '#5c4a8a' : '#346756';
+    ctx.strokeStyle = gelado > 0 ? '#3d6f8a' : '#3f4935';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(-10, 4);
@@ -795,9 +1614,20 @@
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#c59b55';
+    ctx.fillStyle = gelado > 0 ? '#e2f4fb' : '#c59b55';
     ctx.fillRect(-10, -33, 20, 6);
     ctx.strokeRect(-10, -33, 20, 6);
+    if (gelado > 0) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-6, -24);
+      ctx.lineTo(2, -14);
+      ctx.lineTo(-3, -6);
+      ctx.moveTo(5, -28);
+      ctx.lineTo(1, -20);
+      ctx.stroke();
+    }
     ctx.restore();
     for (const dx of [-12, 12]) {
       ctx.beginPath();
@@ -808,6 +1638,14 @@
       ctx.strokeStyle = '#563f30';
       ctx.stroke();
       star(ctx, base.x + dx, base.y + 5, 8, '#dbbb76');
+    }
+    if (gelado > 0) {
+      ctx.globalAlpha = Math.min(1, gelado * 2);
+      for (let k = 0; k < 5; k++) {
+        const a = clock * 2 + (k * Math.PI * 2) / 5;
+        star(ctx, base.x + Math.cos(a) * 26, base.y - 14 + Math.sin(a) * 16, 4, '#ffffff');
+      }
+      ctx.globalAlpha = 1;
     }
     // anjo da guarda: auréolas sobre o canhão
     for (let i = 0; i < shield; i++) {
@@ -829,43 +1667,36 @@
       ctx.fillText(p.text, p.x, p.y);
     }
     ctx.globalAlpha = 1;
-    // combo
+    // etiquetas do canto: combo, esperança, noite especial e terço
     let topo = 10;
-    if (phase !== 'idle' && mult() > 1) {
-      pill(10, topo, 74, 26, '#8e1f16');
-      ctx.fillStyle = '#fff3cf';
-      ctx.font = 'bold 15px Georgia, serif';
-      ctx.fillText('combo x' + mult(), 47, topo + 18);
-      topo += 31;
-    }
-    // esperança: última vida
+    if (phase !== 'idle' && mult() > 1) topo = etiqueta(topo, 'combo x' + mult(), '#8e1f16', 74);
     if (emJogo && lives === 1) {
       ctx.globalAlpha = 0.75 + Math.sin(clock * 4) * 0.2;
-      pill(10, topo, 104, 26, '#1f6b45');
-      ctx.fillStyle = '#fff3cf';
-      ctx.font = 'bold 14px Georgia, serif';
-      ctx.fillText('♥ Esperança', 62, topo + 18);
+      topo = etiqueta(topo, '♥ Esperança', '#1f6b45', 104);
       ctx.globalAlpha = 1;
     }
+    if (emJogo && noite) topo = etiqueta(topo, NOITES[noite].icone + ' ' + NOITES[noite].nome, '#2f3b4add');
+    if (emJogo && terco) topo = etiqueta(topo, '✝ Terço', '#6b4a8a');
     // bênçãos escolhidas, no chão da colina
     if (emJogo) {
       const lista = Object.keys(BENCAOS).filter((k) => up[k] > 0);
       lista.forEach((k, i) => {
         const b = BENCAOS[k],
-          x = i < 5 ? 12 + i * 37 : W - 12 - 32 - (i - 5) * 37,
-          y = H - 30;
-        pill(x, y, 32, 20, '#2f3b4add');
+          x = i < 6 ? 6 + i * 30 : i < 12 ? 270 + (i - 6) * 30 : 40 + (i - 12) * 30,
+          y = i < 12 ? H - 24 : H - 46;
+        pill(x, y, 28, 18, '#2f3b4add');
         ctx.fillStyle = b.cor;
-        ctx.font = 'bold 13px system-ui, sans-serif';
-        ctx.fillText(b.icone, x + 11, y + 15);
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.fillText(b.icone, x + 10, y + 13.5);
         ctx.fillStyle = '#fff3cf';
-        ctx.font = 'bold 10px system-ui, sans-serif';
-        ctx.fillText(up[k], x + 25, y + 14);
+        ctx.font = 'bold 9px system-ui, sans-serif';
+        ctx.fillText(up[k], x + 22, y + 13);
       });
+      botaoEstrela();
     }
     // power-ups ativos
     let px = W - 10;
-    for (const k of ['calma', 'rapida', 'tripla']) {
+    for (const k of ['calma', 'rapida', 'tripla', 'raio']) {
       if (power[k] <= 0) continue;
       px -= 58;
       pill(px, 10, 54, 26, '#2f3b4add');
@@ -924,6 +1755,7 @@
     $('#wave').textContent = wave < STORY ? wave + 1 + '/' + STORY : wave + 1 + ' ∞';
     $('#score').textContent = fmt(score);
     $('#lives').textContent = lives;
+    $('#moedas').textContent = fmt(moedas);
     const prog = $('#waveProgress');
     if (boss) {
       prog.max = boss.maxHp;
@@ -946,24 +1778,54 @@
   function popup(x, y, text, cor, big) {
     popups.push({ x, y, text, cor, big, life: 1.1 });
   }
+  // moedas: a Bolsa do mercador aumenta o que cada nuvem rende
+  function ganharMoedas(n) {
+    const total = Math.round(n * (1 + 0.5 * up.bolsa));
+    moedas += total;
+    return total;
+  }
+  // Estrela de Belém: carrega com as nuvens iluminadas e com os acertos nos chefões
+  function carregar(q) {
+    if (carga >= 1) return;
+    carga = Math.min(1, carga + q * (1 + 0.4 * up.belem));
+    if (carga < 1) return;
+    popup(W / 2, 112, 'A Estrela de Belém está pronta!', '#a8781c', true);
+    if (!avisouEstrela) {
+      avisouEstrela = true;
+      $('#gameStatus').textContent = 'A Estrela de Belém está pronta: toque nela, no canto de baixo (ou aperte E).';
+    }
+    tone(1320);
+  }
   function shoot() {
+    if (gelado > 0 || power.raio > 0) return;
     const rapida = power.rapida > 0,
       tripla = power.tripla > 0;
     // luz dupla soma raios; a luz tripla abre o leque
     const n = 1 + up.dupla + (tripla ? 2 : 0),
       passo = tripla ? 0.13 : 0.075;
     const angulos = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * passo);
-    const max = (rapida || tripla ? 8 : 2 + up.canhao) + (n - 1) * 2;
+    const max = (rapida || tripla ? 8 : 2 + up.canhao) + (n - 1) * 2 + up.quica * 2;
     const voando = shots.filter((s) => !s.ajuda).length;
     if (cooldown > 0 || voando + angulos.length > max) return;
+    const chance = [0, 0.15, 0.25, 0.35][up.abencoada];
     for (const d of angulos) {
       const a = angle + d,
         dx = Math.sin(a),
         dy = -Math.cos(a);
-      shots.push({ x: base.x + dx * 33, y: base.y + dy * 33, vx: dx * 560, vy: dy * 560, fura: up.atravessa });
+      shots.push({
+        x: base.x + dx * 33,
+        y: base.y + dy * 33,
+        vx: dx * 560,
+        vy: dy * 560,
+        fura: up.atravessa,
+        quica: up.quica,
+        forte: Math.random() < chance
+      });
     }
     cooldown = rapida ? 0.12 - up.canhao * 0.01 : [0.3, 0.25, 0.21, 0.17][up.canhao];
   }
+  // velocidade com que o alvo desce (para a estrela ajudante mirar na frente dele)
+  const velQueda = (o) => (o.kind === 'bola' ? o.vy : (o.speed || 0) * fatorQueda());
   // a estrela ajudante mira na nuvem mais baixa e dispara sozinha
   function passoAjudante(dt) {
     ajudante.x = base.x + Math.sin(clock * 0.8) * 100;
@@ -971,10 +1833,11 @@
     ajudante.t -= dt;
     if (ajudante.t > 0 || banner) return;
     let alvo = null;
-    for (const o of targets) if (o.kind !== 'power' && o.y > 4 && (!alvo || o.y > alvo.y)) alvo = o;
+    for (const o of targets)
+      if (o.kind !== 'power' && !fantasmaSumiu(o) && o.y > 4 && (!alvo || o.y > alvo.y)) alvo = o;
     if (!alvo || shots.filter((s) => s.ajuda).length >= 3) return;
     const v = 520,
-      queda = alvo.speed * fatorQueda();
+      queda = parado > 0 ? 0 : velQueda(alvo);
     let ty = alvo.y;
     for (let k = 0; k < 3; k++) ty = alvo.y + (queda * Math.hypot(alvo.x - ajudante.x, ty - ajudante.y)) / v;
     const dx = alvo.x - ajudante.x,
@@ -984,6 +1847,30 @@
     ajudante.t = [0, 1.5, 1.1, 0.75][up.estrela];
     tone(1180);
   }
+  // luz que procura: a luz faz curva até o alvo mais perto que está na frente dela
+  function curvar(s, dt) {
+    const taxa = up.procura === 1 ? 2.6 : 4.8,
+      v = Math.hypot(s.vx, s.vy) || 1;
+    let melhor = null,
+      menor = 260 * 260;
+    for (const o of targets) {
+      if (o.kind === 'power' || o.kind === 'gelo' || fantasmaSumiu(o) || (s.feitos && s.feitos.includes(o))) continue;
+      const dx = o.x - s.x,
+        dy = o.y - s.y,
+        d2 = dx * dx + dy * dy;
+      if (d2 > menor || (dx * s.vx + dy * s.vy) / v < Math.sqrt(d2) * 0.35) continue;
+      melhor = o;
+      menor = d2;
+    }
+    if (!melhor) return;
+    const atual = Math.atan2(s.vy, s.vx);
+    let dif = Math.atan2(melhor.y - s.y, melhor.x - s.x) - atual;
+    while (dif > Math.PI) dif -= 2 * Math.PI;
+    while (dif < -Math.PI) dif += 2 * Math.PI;
+    const na = atual + clamp(dif, -taxa * dt, taxa * dt);
+    s.vx = Math.cos(na) * v;
+    s.vy = Math.sin(na) * v;
+  }
   // faíscas de estrela: a nuvem iluminada acerta as vizinhas
   function faiscas(o) {
     const r = 40 + up.faisca * 18;
@@ -991,15 +1878,7 @@
     for (const t of [...targets]) {
       if (t === o || t.kind === 'power' || t.boss || t.preso || !targets.includes(t)) continue;
       if ((t.x - o.x) ** 2 + (t.y - o.y) ** 2 > r * r) continue;
-      if (t.hp > 1) {
-        t.hp--;
-        t.kind = 'cracked';
-        t.speed *= 1.15;
-        burst(t, '#7d8996');
-      } else {
-        targets.splice(targets.indexOf(t), 1);
-        abater(t, true);
-      }
+      atingir(t, 1, { semFaisca: true });
     }
   }
   function sortearPower() {
@@ -1007,9 +1886,11 @@
     for (const [k, p] of SORTEIO) if ((r -= p) <= 0) return k;
     return 'tripla';
   }
+  const sorteia = (lista) => lista[Math.floor(Math.random() * lista.length)];
   function newCloud(first = false) {
     const L = nivel();
-    const chance = (0.08 + 0.05 * up.presentes) * (lives === 1 ? 2 : 1);
+    let chance = (0.08 + 0.05 * up.presentes) * (lives === 1 ? 2 : 1);
+    if (noite === 'presentes') chance *= 2.2;
     if (!first && wave >= 1 && !targets.some((t) => t.kind === 'power') && Math.random() < chance) {
       targets.push({
         kind: 'power',
@@ -1023,36 +1904,75 @@
       });
       return;
     }
-    const r = Math.random();
     let kind = 'cloud';
     if (!first) {
-      if (r < 0.06 && lives < maxVidas()) kind = 'green';
-      else if (r < 0.2) kind = 'gold';
-      else if (wave >= 2 && r < 0.2 + Math.min(0.3, wave * 0.05)) kind = 'storm';
+      // tipos novos vão entrando com as etapas; as noites especiais mudam as chances
+      const pesos = [
+        ['green', lives < maxVidas() ? 6 : 0],
+        ['gold', 14 * (noite === 'estrelas' ? 3 : 1)],
+        ['storm', wave >= 2 ? Math.min(30, wave * 5) : 0],
+        ['moedas', wave >= 2 && !targets.some((t) => t.kind === 'moedas') ? 4 : 0],
+        ['gemea', wave >= 4 ? Math.min(14, (wave - 3) * 2) * (noite === 'gemeas' ? 4 : 1) : 0],
+        ['fantasma', wave >= FANTASMA_DESDE ? Math.min(12, (wave - FANTASMA_DESDE + 1) * 3) * (noite === 'neblina' ? 4 : 1) : 0],
+        ['veloz', wave >= STORY ? 10 : 0]
+      ];
+      const soma = pesos.reduce((a, [, p]) => a + p, 0);
+      let r = Math.random() * (soma + Math.max(25, 100 - soma));
+      for (const [k, p] of pesos)
+        if ((r -= p) < 0) {
+          kind = k;
+          break;
+        }
     }
     const speed = 38 + L * 7.5 + Math.random() * 14;
-    targets.push({
+    const fator = { gold: 1.35, storm: 0.85, veloz: 1.3, moedas: 0.5 }[kind] || 1;
+    const o = {
       x: first ? W / 2 : 32 + Math.random() * (W - 64),
       y: first ? 63 : -17,
-      speed: kind === 'gold' ? speed * 1.35 : kind === 'storm' ? speed * 0.85 : speed,
+      speed: speed * fator,
       kind,
       hp: kind === 'storm' ? 2 : 1,
       drift: Math.random() * 6.28,
       sway: 0.6 + Math.random() * 0.9
-    });
+    };
+    // ventania e nuvem de moedas fazem zigue-zague; a de moedas foge para cima depois de um tempo
+    if (kind === 'veloz') Object.assign(o, { sway: 1.6, zig: 3.2 });
+    if (kind === 'moedas') Object.assign(o, { sway: 2.2, zig: 4.5, vida: 5.5 });
+    targets.push(o);
+  }
+  // nuvens pequenas (das gêmeas e dos sacos do Krampus)
+  function nuvenzinha(x, y, vx, speed) {
+    return { kind: 'mini', x, y, vx, speed, hp: 1, drift: Math.random() * 6.28, sway: 1.2, scale: 0.62 };
   }
   function spawnBoss() {
-    const ordem = ordemChefe(),
+    const k = ordemChefe(),
       tipo = chefeDaEtapa();
-    // um pouco mais resistentes a cada volta e conforme as bênçãos da criança
+    // um pouco mais resistentes a cada chefão e conforme as bênçãos da criança
     const niveis = Object.values(up).reduce((a, n) => a + n, 0);
-    const hp = Math.round((CHEFES[tipo].hp + ordem * 6) * (1 + 0.03 * niveis));
+    const hp = Math.round((CHEFES[tipo].hp + k * 3) * (1 + 0.03 * niveis));
+    const ordem = k * 0.35;
     boss = { kind: 'boss', boss: true, tipo, ordem, x: W / 2, y: -40, hp, maxHp: hp, hurt: 0 };
     if (tipo === 'tempestade') Object.assign(boss, { speed: 9 + ordem * 1.5, scale: 2.3, cria: 3 });
     else if (tipo === 'redemoinho') Object.assign(boss, { speed: 10 + ordem * 1.5, alvoX: W / 2, proxX: null, tDash: 2.6 });
     else if (tipo === 'cristal') {
       Object.assign(boss, { speed: 8 + ordem * 1.2, giro: 0, regen: 5 });
       for (let i = 0; i < 4; i++) targets.push(fragmento(boss, i));
+    } else if (tipo === 'boneco') Object.assign(boss, { speed: 7 + ordem, tBola: 2.4, carrega: 0, semChapeu: false, chapeu: null });
+    else if (tipo === 'coruja') {
+      Object.assign(boss, { y0: -40, speed: 7 + ordem });
+      ventoT = 2.5;
+    } else if (tipo === 'krampus') {
+      Object.assign(boss, {
+        y: -30, baseY: -30, vx: 90 + ordem * 8, speed: 5 + ordem * 0.8,
+        corrente: 0, avisoCorrente: 0, tCorrente: 4, tSaco: 2.5
+      });
+    } else if (tipo === 'mae') {
+      // a vida da nuvem-mãe é a soma de todos os pedaços: 1 grande, 2 médios e 4 pequenos
+      const g = [Math.max(2, Math.round(hp * 0.4)), Math.max(1, Math.round(hp * 0.17)), Math.max(1, Math.round(hp * 0.065))];
+      boss.hpGer = g;
+      boss.hp = boss.maxHp = g[0] + 2 * g[1] + 4 * g[2];
+      targets.push(pecaMae(boss, 0, W / 2, -40, 0));
+      return;
     } else {
       // o dragão entra pela esquerda, com o corpo ainda fora da tela
       const trilha = [];
@@ -1064,16 +1984,86 @@
   function fragmento(dono, idx) {
     return { kind: 'gelo', preso: true, dono, idx, hp: 2, hurt: 0, x: dono.x, y: dono.y, speed: 0 };
   }
+  function pecaMae(dono, g, x, y, lado) {
+    return {
+      kind: 'boss', boss: true, tipo: 'mae', peca: true, dono, geracao: g, hpPeca: dono.hpGer[g],
+      x, y, cx: x, vx: lado * (80 + g * 25), vy: g ? -60 : 0, scale: [2.1, 1.45, 0.95][g],
+      speed: (8 + dono.ordem) * (1 + g * 0.45), hurt: 0, fase: Math.random() * 6.28
+    };
+  }
+  // vida que ainda cabe num pedaço da nuvem-mãe (ele e os filhos que ainda vão nascer)
+  function restoPeca(p) {
+    const g = boss.hpGer;
+    return p.hpPeca + (p.geracao === 0 ? 2 * g[1] + 4 * g[2] : p.geracao === 1 ? 2 * g[2] : 0);
+  }
+  function dividir(p) {
+    const i = targets.indexOf(p);
+    if (i >= 0) targets.splice(i, 1);
+    burst(p, '#a99bd6', 14, 90);
+    tone(470);
+    if (p.geracao >= 2) return;
+    for (const lado of [-1, 1]) targets.push(pecaMae(boss, p.geracao + 1, clamp(p.x + lado * 16, 40, W - 40), p.y, lado));
+    popup(p.x, p.y - 24, 'Ela se dividiu!', '#5b4f86');
+  }
   function removerChefe() {
     const o = boss;
     targets = targets.filter((t) => t !== o && t.dono !== o);
     boss = null;
+    vento = 0;
+    ventoAviso = 0;
+  }
+  // vento: a coruja e a noite de ventania sopram as luzes de lado
+  function passoVento(dt, forca, pausa, duracao, rapidez = 1) {
+    if (vento !== 0) {
+      if ((ventoT -= dt) <= 0) {
+        vento = 0;
+        ventoT = pausa;
+      }
+      return;
+    }
+    if (ventoAviso > 0) {
+      if ((ventoAviso -= dt) <= 0) {
+        ventoAviso = 0;
+        vento = ventoDir * forca;
+        ventoT = duracao;
+        tone(260);
+      }
+      return;
+    }
+    if ((ventoT -= dt * rapidez) <= 0) {
+      ventoDir = Math.random() < 0.5 ? -1 : 1;
+      ventoAviso = 1;
+      tone(620);
+    }
+  }
+  function jogarBola(o) {
+    const x = o.x + 34,
+      y = o.y - 48,
+      tx = base.x + (Math.random() - 0.5) * 30,
+      ty = base.y - 20,
+      d = Math.hypot(tx - x, ty - y) || 1,
+      v = 140 + o.ordem * 14;
+    targets.push({ kind: 'bola', dono: o, x, y, vx: ((tx - x) / d) * v, vy: ((ty - y) / d) * v, hp: 1, hurt: 0 });
+    tone(340);
+  }
+  function congelar(o) {
+    burst(o, '#ffffff', 12, 90);
+    gelado = Math.max(gelado, 1.6);
+    popup(base.x, base.y - 74, 'Canhão congelado!', '#3d6f8a', true);
+    $('#gameStatus').textContent = 'A bola de neve congelou o canhão! Acerte as próximas ainda no ar.';
+    tone(200);
+  }
+  function estourarSaco(o) {
+    burst(o, '#9b7a4e', 12, 80);
+    for (const vx of [-110, 0, 110]) targets.push(nuvenzinha(o.x, o.y, vx, 55 + nivel() * 4));
+    tone(300);
   }
   function moverChefe(o, dt, lento) {
     o.hurt = Math.max(0, o.hurt - dt);
-    const bravo = o.hp < o.maxHp / 2 ? 1.4 : 1;
+    const bravo = boss && boss.hp < boss.maxHp / 2 ? 1.4 : 1;
     // entrada rápida: o chefão desce logo até ficar inteiro na tela
-    if (o.tipo !== 'dragao' && o.y < 86) o.y += 55 * dt;
+    const entra = !['dragao', 'coruja', 'krampus'].includes(o.tipo) && !(o.peca && o.geracao > 0);
+    if (entra && o.y < 86) o.y += 55 * dt;
     if (o.tipo === 'tempestade') {
       o.y += o.speed * dt * lento;
       o.x = W / 2 + Math.sin(clock * 0.55) * 150;
@@ -1115,6 +2105,74 @@
           tone(1250);
         }
       } else o.regen = espera;
+    } else if (o.tipo === 'boneco') {
+      o.y += o.speed * dt * lento;
+      o.x = W / 2 + Math.sin(clock * 0.6) * 150;
+      // com menos da metade da vida, a cartola cai e ele fica bravo
+      if (!o.semChapeu && boss.hp < boss.maxHp / 2) {
+        o.semChapeu = true;
+        o.chapeu = { x: o.x, y: o.y - 58, vx: 50, vy: -90, giro: 0 };
+        popup(o.x, o.y - 80, 'Ele ficou bravo!', '#3d6f8a', true);
+      }
+      if (o.chapeu) {
+        const c = o.chapeu;
+        c.vy += 420 * dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        c.giro += 5 * dt;
+        if (c.y > H + 30) o.chapeu = null;
+      }
+      if (o.carrega > 0) {
+        if ((o.carrega -= dt) <= 0) {
+          o.carrega = 0;
+          jogarBola(o);
+        }
+      } else if ((o.tBola -= dt * bravo) <= 0 && o.y > 60) {
+        o.carrega = 0.6;
+        o.tBola = Math.max(1.4, 2.8 - o.ordem * 0.2);
+      }
+    } else if (o.tipo === 'coruja') {
+      if (o.y0 < 92) o.y0 += 55 * dt;
+      o.y0 += o.speed * dt * lento;
+      o.x = W / 2 + Math.sin(clock * 0.7) * 150;
+      o.y = o.y0 + Math.sin(clock * 1.4) * 20;
+      // rajadas de vento (mais fortes e mais seguidas quando ela fica brava)
+      passoVento(dt, (230 + o.ordem * 20) * bravo, Math.max(2.6, 4.6 - o.ordem * 0.3), 2.6 + o.ordem * 0.15, bravo);
+    } else if (o.tipo === 'krampus') {
+      if (o.baseY < 80) o.baseY += 50 * dt;
+      o.x += o.vx * dt * lento * bravo;
+      if ((o.x < 60 && o.vx < 0) || (o.x > W - 60 && o.vx > 0)) {
+        o.vx = -o.vx;
+        o.baseY += 14;
+      }
+      o.baseY += o.speed * dt * lento;
+      o.y = o.baseY + Math.sin(clock * 2.4) * 10;
+      // correntes: piscam, depois brilham e seguram a luz
+      if (o.corrente > 0) {
+        if ((o.corrente -= dt) <= 0) o.tCorrente = Math.max(3.5, 6.5 - o.ordem * 0.4);
+      } else if (o.avisoCorrente > 0) {
+        if ((o.avisoCorrente -= dt) <= 0) {
+          o.corrente = 2 + o.ordem * 0.15;
+          tone(200);
+        }
+      } else if ((o.tCorrente -= dt * bravo) <= 0) o.avisoCorrente = 0.8;
+      // sacos de presentes roubados: se ninguém acertar, viram nuvenzinhas
+      o.tSaco -= dt * bravo;
+      if (o.tSaco <= 0 && o.y > 20) {
+        o.tSaco = Math.max(1.8, 3.4 - o.ordem * 0.25);
+        targets.push({
+          kind: 'saco', dono: o, x: o.x - Math.sign(o.vx) * 26, y: o.y - 4, vx: -o.vx * 0.2, speed: 70,
+          hp: 1, drift: Math.random() * 6.28, sway: 0.5
+        });
+        tone(330);
+      }
+    } else if (o.tipo === 'mae') {
+      // pedaços: se afastam um pouco ao nascer e depois descem balançando
+      o.cx = clamp(o.cx + o.vx * dt, 40, W - 40);
+      o.vx *= Math.exp(-2.5 * dt);
+      o.y += (o.speed * lento * bravo + o.vy) * dt;
+      o.vy *= Math.exp(-3 * dt);
+      o.x = clamp(o.cx + Math.sin(clock * (1 + 0.35 * o.geracao) + o.fase) * (24 + o.geracao * 14), 30, W - 30);
     } else {
       o.x += o.vx * dt * lento * bravo;
       if ((o.x < 50 && o.vx < 0) || (o.x > W - 50 && o.vx > 0)) {
@@ -1147,8 +2205,19 @@
     const perto = (x, y, r) => (s.x - x) ** 2 + (s.y - y) ** 2 <= r * r;
     if (o.kind === 'power') return perto(o.x, o.y, 20) ? 1 : 0;
     if (o.kind === 'gelo') return perto(o.x, o.y, 13) ? 1 : 0;
+    if (o.kind === 'bola') return perto(o.x, o.y, 12) ? 1 : 0;
+    if (o.kind === 'saco') return perto(o.x, o.y, 15) ? 1 : 0;
+    if (fantasmaSumiu(o)) return 0;
     if (o.boss && o.tipo === 'redemoinho') return ((s.x - o.x) / 30) ** 2 + ((s.y - o.y) / 42) ** 2 <= 1 ? 1 : 0;
     if (o.boss && o.tipo === 'cristal') return perto(o.x, o.y, 26) ? 1 : 0;
+    if (o.boss && o.tipo === 'boneco')
+      return perto(o.x, o.y + 22, 28) || perto(o.x, o.y - 8, 21) || perto(o.x, o.y - 34, 16) ? 1 : 0;
+    if (o.boss && o.tipo === 'coruja') return ((s.x - o.x) / 28) ** 2 + ((s.y - o.y - 1) / 31) ** 2 <= 1 ? 1 : 0;
+    if (o.boss && o.tipo === 'krampus') {
+      // com as correntes brilhando, a luz bate no círculo delas
+      const [rx, ry, dy] = o.corrente > 0 ? [52, 42, 6] : [42, 32, 12];
+      return ((s.x - o.x) / rx) ** 2 + ((s.y - o.y + dy) / ry) ** 2 <= 1 ? 1 : 0;
+    }
     if (o.boss && o.tipo === 'dragao') {
       if (perto(o.x, o.y, 21)) return 2;
       return o.corpo.some((c) => perto(c.x, c.y, c.r + 2)) ? 1 : 0;
@@ -1156,8 +2225,8 @@
     const k = o.scale || 1;
     return ((s.x - o.x) / (25 * k)) ** 2 + ((s.y - o.y + 4 * k) / (18 * k)) ** 2 <= 1 ? 1 : 0;
   }
-  function quebrarGelo(o) {
-    o.hp--;
+  function quebrarGelo(o, dano = 1) {
+    o.hp -= dano;
     o.hurt = 0.12;
     if (o.hp > 0) {
       burst(o, '#d8f1fa', 5, 40);
@@ -1167,6 +2236,7 @@
     targets.splice(targets.indexOf(o), 1);
     burst(o, '#bfe6f5', 10, 80);
     score += 5 * mult();
+    ganharMoedas(1);
     popup(o.x, o.y - 8, '+' + 5 * mult(), '#3d6f8a');
     tone(1300);
   }
@@ -1176,37 +2246,108 @@
       sparks.push({ x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.42, color });
     }
   }
+  // dano num alvo qualquer. opts: semFaisca, forca (passa pelas correntes), tiro (luz do canhão: soma a pólvora)
+  function atingir(o, dano = 1, opts = {}) {
+    const i = targets.indexOf(o);
+    if (i < 0) return;
+    if (o.kind === 'power') {
+      targets.splice(i, 1);
+      return ativar(o);
+    }
+    if (o.kind === 'gelo') return quebrarGelo(o, dano);
+    if (o.kind === 'bola') {
+      targets.splice(i, 1);
+      burst(o, '#ffffff', 8, 60);
+      score += 5 * mult();
+      ganharMoedas(1);
+      tone(1250);
+      return;
+    }
+    if (o.kind === 'saco') {
+      targets.splice(i, 1);
+      burst(o, '#f4c542', 12, 80);
+      score += 20 * mult();
+      popup(o.x, o.y - 12, 'Presentes salvos! +' + ganharMoedas(3), '#a8781c');
+      tone(1050);
+      return;
+    }
+    if (o.boss) return ferirChefe(dano, o, opts);
+    if (o.hp > dano) {
+      o.hp -= dano;
+      o.kind = 'cracked';
+      o.speed *= 1.15;
+      burst(o, '#7d8996');
+      tone(420);
+      return;
+    }
+    targets.splice(i, 1);
+    abater(o, opts.semFaisca);
+  }
   function abater(o, semFaisca = false) {
     if (!isBoss()) hits++;
     streak++;
-    const pts = (o.kind === 'gold' ? 30 : o.kind === 'cracked' ? 25 : 10) * mult();
+    const pts = (PONTOS[o.kind] || 10) * mult();
     score += pts;
-    popup(o.x, o.y - 6, '+' + pts, o.kind === 'gold' ? '#a8781c' : '#8e1f16');
+    popup(o.x, o.y - 6, '+' + pts, o.kind === 'gold' || o.kind === 'moedas' ? '#a8781c' : '#8e1f16');
+    const m = ganharMoedas(MOEDAS[o.kind] || 1);
+    if (o.kind === 'moedas') popup(o.x, o.y - 28, '+' + m + ' moedas!', '#a8781c', true);
     if (o.kind === 'green') {
       lives = Math.min(maxVidas(), lives + 1);
       popup(o.x, o.y - 26, '+1 vida', '#1f6b45');
     }
-    if (streak > 0 && streak % 6 === 0 && mult() <= 5) popup(W / 2, 90, 'Combo x' + mult() + '!', '#c0392b', true);
-    burst(o, '#aa7428');
+    // a gêmea se divide em duas nuvenzinhas
+    if (o.kind === 'gemea')
+      for (const vx of [-90, 90]) targets.push(nuvenzinha(o.x + Math.sign(vx) * 10, o.y, vx, o.speed * (wave < STORY ? 1 : 1.2)));
+    carregar(CARGA_POR_NUVEM);
+    const degrau = streak / passoCombo();
+    if (streak > 0 && Number.isInteger(degrau) && degrau <= (up.coral ? 5 : 4)) popup(W / 2, 90, 'Combo x' + mult() + '!', '#c0392b', true);
+    burst(o, o.kind === 'moedas' ? '#f4c542' : '#aa7428');
     tone(580 + (hits % 10) * 46);
     if (up.faisca && !semFaisca) faiscas(o);
   }
-  function ferirChefe(dano) {
-    boss.hp -= dano;
-    boss.hurt = 0.12;
+  function ferirChefe(dano, alvo = boss, opts = {}) {
+    if (!boss) return false;
+    // correntes do Krampus: a luz bate e volta
+    if (alvo.corrente > 0 && !opts.forca) {
+      burst({ x: alvo.x, y: alvo.y - 6 }, '#e8664f', 6, 70);
+      tone(200);
+      if (Math.random() < 0.3) popup(alvo.x, alvo.y - 56, 'As correntes seguraram!', '#8e1f16');
+      return false;
+    }
+    if (opts.tiro) dano += compras.polvora;
+    if (alvo.peca) {
+      boss.hp -= Math.min(dano, alvo.hpPeca);
+      alvo.hpPeca -= dano;
+      alvo.hurt = 0.12;
+      if (alvo.hpPeca <= 0) dividir(alvo);
+    } else {
+      boss.hp -= dano;
+      boss.hurt = 0.12;
+    }
     score += 5 * dano * mult();
+    carregar(dano / 70);
     if (boss.hp > 0) return false;
-    const o = boss;
+    const o = boss,
+      ox = clamp(alvo.x, 140, W - 140),
+      oy = clamp(alvo.y, 90, 260);
     removerChefe();
     const pts = 300 * mult();
     score += pts;
-    burst(o, '#f4c542', 24, 140);
+    const m = ganharMoedas(25 + Math.round(o.ordem * 10));
+    burst(alvo, '#f4c542', 24, 140);
     if (o.tipo === 'dragao') for (const c of o.corpo) burst(c, '#b3a8dc', 6, 70);
-    popup(clamp(o.x, 140, W - 140), clamp(o.y, 90, 260), CHEFES[o.tipo].vitoria + ' +' + pts, '#8e1f16', true);
+    popup(ox, oy, CHEFES[o.tipo].vitoria + ' +' + pts, '#8e1f16', true);
+    popup(ox, oy + 26, '+' + m + ' moedas', '#a8781c', true);
     flash = 0.5;
     tone(990);
     hits = goal();
     return true;
+  }
+  // dano em todos os pedaços do chefão (cometa e Estrela de Belém passam pelas correntes)
+  function danoNoChefe(dano) {
+    if (!boss) return;
+    const alvos = boss.tipo === 'mae' ? targets.filter((t) => t.peca && t.geracao === Math.min(...targets.filter((p) => p.peca).map((p) => p.geracao))) : [boss];
+    for (const t of alvos) if (boss) ferirChefe(Math.max(1, Math.round(dano / alvos.length)), t, { forca: true });
   }
   function ativar(o) {
     const p = POWERS[o.power];
@@ -1215,16 +2356,110 @@
     tone(990);
     $('#gameStatus').textContent = p.nome + '!';
     if (o.power === 'anjo') shield = Math.min(2, shield + 1);
+    else if (o.power === 'bolsa') popup(o.x, o.y + 14, '+' + ganharMoedas(15) + ' moedas', '#a8781c', true);
     else if (o.power === 'cometa') {
       flash = 0.6;
       for (const t of [...targets]) {
         if (t.kind === 'power' || t.boss || !targets.includes(t)) continue;
-        targets.splice(targets.indexOf(t), 1);
-        if (t.preso) burst(t, '#bfe6f5', 10, 80);
-        else abater(t, true);
+        if (t.preso) {
+          targets.splice(targets.indexOf(t), 1);
+          burst(t, '#bfe6f5', 10, 80);
+        } else atingir(t, 9, { semFaisca: true });
       }
-      if (boss) ferirChefe(4);
-    } else power[o.power] = p.tempo * (1 + 0.4 * up.presentes);
+      danoNoChefe(4);
+    } else {
+      power[o.power] = p.tempo * (1 + 0.4 * up.presentes);
+      if (o.power === 'raio') {
+        raioTick = 0;
+        $('#gameStatus').textContent = 'Raio de luz! Segure para varrer o céu.';
+      }
+    }
+  }
+  // Estrela de Belém: raios da estrela do céu limpam as nuvens e o tempo para um pouquinho
+  function usarEstrela() {
+    if (phase !== 'playing' || carga < 1 || banner) return;
+    carga = 0;
+    flash = 0.8;
+    parado = 2.5;
+    tone(1320);
+    popup(W / 2, 128, 'Estrela de Belém!', '#a8781c', true);
+    for (const t of [...targets]) {
+      if (t.boss || t.preso || !targets.includes(t)) continue;
+      raios.push({ x1: 375, y1: 53, x2: t.x, y2: t.y, life: 0.8 });
+      atingir(t, 9, { semFaisca: true });
+    }
+    if (boss) {
+      const alvo = boss.tipo === 'mae' ? targets.find((t) => t.peca) : boss;
+      if (alvo) raios.push({ x1: 375, y1: 53, x2: alvo.x, y2: alvo.y, life: 0.8 });
+      danoNoChefe(8 + Math.round(boss.ordem * 2));
+    }
+    hud();
+    if (phase === 'playing' && hits >= goal()) etapaCompleta();
+  }
+  // raio de luz: enquanto segura, um feixe varre tudo o que estiver na linha
+  function passoRaio(dt, atirando) {
+    feixe = null;
+    if (power.raio <= 0 || gelado > 0 || !atirando) return false;
+    const dx = Math.sin(angle),
+      dy = -Math.cos(angle),
+      x1 = base.x + dx * 34,
+      y1 = base.y + dy * 34;
+    const len = Math.min(dx > 0 ? (W - x1) / dx : dx < 0 ? -x1 / dx : 1e9, -y1 / dy, 700);
+    feixe = { x1, y1, x2: x1 + dx * len, y2: y1 + dy * len };
+    if ((raioTick -= dt) > 0) return false;
+    raioTick = 0.12;
+    tone(1500);
+    for (const o of [...targets]) {
+      if (!targets.includes(o)) continue;
+      const ox = o.x - x1,
+        oy = o.y - y1;
+      if (Math.abs(ox * dy - oy * dx) > 75) continue;
+      let toca = false;
+      for (let t = 0; t <= len && !toca; t += 8) toca = colide(o, { x: x1 + dx * t, y: y1 + dy * t }) > 0;
+      if (!toca) continue;
+      // nos chefões o raio pesa menos
+      if (o.boss && (o.tickRaio = (o.tickRaio || 0) + 1) % 3) continue;
+      atingir(o, 1);
+    }
+    hud();
+    if (hits >= goal()) {
+      etapaCompleta();
+      return true;
+    }
+    return false;
+  }
+  // sino de Belém: empurra as nuvens para cima e derrete as bolas de neve
+  function tocarSino() {
+    ondas.push({ r: 24, life: 1 });
+    popup(base.x, base.y - 96, 'Dlim-dlom!', '#a8781c', true);
+    tone(660);
+    for (const o of [...targets]) {
+      if (!targets.includes(o)) continue;
+      if (o.kind === 'bola') atingir(o);
+      else if (!o.boss && !o.preso && o.kind !== 'power') o.y = Math.max(-12, o.y - 55);
+    }
+  }
+  // pomba da paz: cruza o céu e espanta as nuvens do caminho
+  function soltarPomba() {
+    const daEsquerda = Math.random() < 0.5;
+    pombas.push({ x: daEsquerda ? -30 : W + 30, y: 110 + Math.random() * 140, vx: daEsquerda ? 230 : -230, feitos: [] });
+    tone(1400);
+  }
+  function passoPombas(dt) {
+    for (const p of pombas) {
+      p.x += p.vx * dt;
+      p.y += Math.sin(clock * 3 + p.x * 0.01) * 20 * dt;
+      for (const o of [...targets]) {
+        if (!targets.includes(o) || p.feitos.includes(o) || o.kind === 'power') continue;
+        if (!colide(o, p) && (o.x - p.x) ** 2 + (o.y - p.y) ** 2 > 26 * 26) continue;
+        p.feitos.push(o);
+        atingir(o, o.boss ? 2 : 1, { semFaisca: true });
+        if (!boss && hits >= goal()) return true;
+        if (phase !== 'playing') return true;
+      }
+    }
+    pombas = pombas.filter((p) => p.x > -60 && p.x < W + 60);
+    return false;
   }
   function perder(n) {
     for (let k = 0; k < n; k++) {
@@ -1236,15 +2471,39 @@
     streak = 0;
     hud();
   }
+  // sem vidas: o terço da vovó dá mais uma chance; senão, acaba a partida
+  function semVidas() {
+    if (lives > 0) return false;
+    if (!terco) {
+      finish();
+      return true;
+    }
+    terco = false;
+    lives = 2;
+    flash = 0.9;
+    for (const t of targets) if (!t.boss && !t.preso && t.kind !== 'power' && t.y > 150) t.y = 30 + Math.random() * 60;
+    popup(W / 2, 140, 'O terço da vovó: mais uma chance!', '#6b4a8a', true);
+    $('#gameStatus').textContent = 'O terço da vovó deu mais uma chance: você voltou com 2 vidas!';
+    tone(880);
+    hud();
+    return false;
+  }
   function step(dt) {
     clock += dt;
     cooldown = Math.max(0, cooldown - dt);
     flash = Math.max(0, flash - dt * 1.5);
+    parado = Math.max(0, parado - dt);
     for (const k in power) power[k] = Math.max(0, power[k] - dt);
     if (banner && (banner.t -= dt) <= 0) banner = null;
+    if (gelado > 0 && (gelado -= dt) <= 0) {
+      gelado = 0;
+      $('#gameStatus').textContent = statusEtapa();
+    }
     aim = clamp(aim + (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * 2 * dt, -1.37, 1.37);
     angle += (aim - angle) * (1 - Math.exp(-22 * dt));
-    if (pointer !== null || keys.has(' ')) shoot();
+    const atirando = pointer !== null || keys.has(' ');
+    if (atirando) shoot();
+    if (passoRaio(dt, atirando)) return;
     if (up.estrela) passoAjudante(dt);
     if (up.anjos) {
       const periodo = up.anjos === 1 ? 30 : 20;
@@ -1256,13 +2515,28 @@
         tone(990);
       }
     }
+    if (up.sino && !banner && (sinoT += dt) >= (up.sino === 1 ? 18 : 12)) {
+      sinoT = 0;
+      tocarSino();
+    }
+    if (up.pomba && !banner && (pombaT += dt) >= (up.pomba === 1 ? 10 : 6)) {
+      pombaT = 0;
+      soltarPomba();
+    }
     if (lives === 1 && !avisouEsperanca) {
       avisouEsperanca = true;
       popup(W / 2, 112, 'Esperança! As nuvens ficam mais lentas', '#1f6b45', true);
     } else if (lives > 1) avisouEsperanca = false;
     for (const r of raios) r.life -= dt;
     raios = raios.filter((r) => r.life > 0);
-    if (!banner) {
+    for (const w of ondas) {
+      w.r += 380 * dt;
+      w.life -= dt * 1.3;
+    }
+    ondas = ondas.filter((w) => w.life > 0);
+    // na noite de ventania o vento vem sozinho (com chefão, quem manda é a coruja)
+    if (noite === 'ventania' && !boss && !banner) passoVento(dt, 200, 4, 2.6);
+    if (!banner && parado <= 0) {
       spawn -= dt;
       if (spawn <= 0) {
         newCloud();
@@ -1270,14 +2544,27 @@
       }
     }
     const lento = fatorQueda();
-    for (const o of targets) {
-      if (o.preso) continue;
-      if (o.boss) {
-        moverChefe(o, dt, lento);
-        continue;
+    if (parado <= 0) {
+      for (const o of targets) {
+        if (o.preso) continue;
+        if (o.boss) {
+          moverChefe(o, dt, lento);
+          continue;
+        }
+        if (o.kind === 'bola') {
+          o.x += o.vx * dt * lento;
+          o.y += o.vy * dt * lento;
+          continue;
+        }
+        if (o.kind === 'moedas' && !o.foge && (o.vida -= dt) <= 0) o.foge = true;
+        o.y += o.foge ? -110 * dt : o.speed * dt * (o.kind === 'power' ? 1 : lento);
+        if (o.vx) {
+          o.x += o.vx * dt;
+          o.vx *= Math.exp(-2.2 * dt);
+        }
+        const balanco = Math.sin(clock * 1.7 * o.sway + o.drift) * dt * (14 + nivel() * 6) * (o.zig || 1) * lento;
+        o.x = clamp(o.x + balanco + vento * 0.05 * dt, 28, W - 28);
       }
-      o.y += o.speed * dt * (o.kind === 'power' ? 1 : lento);
-      o.x = clamp(o.x + Math.sin(clock * 1.7 * o.sway + o.drift) * dt * (14 + nivel() * 6) * lento, 28, W - 28);
     }
     // gelos do cristal giram em volta dele
     for (const o of targets) {
@@ -1287,10 +2574,38 @@
       o.y = o.dono.y + Math.sin(a) * 48;
       o.hurt = Math.max(0, o.hurt - dt);
     }
+    // bola de neve no canhão, saco que estoura e nuvem de moedas que foge
+    for (let i = targets.length - 1; i >= 0; i--) {
+      const o = targets[i];
+      if (o.kind === 'bola' && o.y > base.y - 42 && Math.abs(o.x - base.x) < 30) {
+        targets.splice(i, 1);
+        congelar(o);
+      } else if (o.kind === 'saco' && o.y > 212) {
+        targets.splice(i, 1);
+        estourarSaco(o);
+      } else if (o.foge && o.y < -30) {
+        targets.splice(i, 1);
+        popup(clamp(o.x, 100, W - 100), 30, 'A nuvem de moedas fugiu!', '#7a5520');
+      }
+    }
+    if (pombas.length && passoPombas(dt)) return phase === 'playing' && hits >= goal() ? etapaCompleta() : undefined;
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];
+      if (up.procura && !s.ajuda) curvar(s, dt);
+      if (vento) s.vx += vento * dt;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
+      // luz que quica: bate nas bordas do céu e volta
+      if (s.quica > 0) {
+        const lado = (s.x < 0 && s.vx < 0) || (s.x > W && s.vx > 0);
+        if (lado || (s.y < 0 && s.vy < 0)) {
+          if (lado) s.vx = -s.vx;
+          else s.vy = -s.vy;
+          s.quica--;
+          burst(s, '#9fd3ea', 5, 40);
+          tone(900);
+        }
+      }
       let dano = 0;
       const index = targets.findIndex((o) => {
         if (s.feitos && s.feitos.includes(o)) return false;
@@ -1307,27 +2622,18 @@
         s.fura--;
         (s.feitos ||= []).push(o);
       } else shots.splice(i, 1);
-      if (o.kind === 'power') {
-        targets.splice(index, 1);
-        ativar(o);
-      } else if (o.kind === 'gelo') {
-        quebrarGelo(o);
-      } else if (o.boss) {
-        burst({ x: s.x, y: s.y }, dano > 1 ? '#f4c542' : '#c9d1da', dano > 1 ? 10 : 6, dano > 1 ? 80 : 50);
-        tone(dano > 1 ? 520 : 360);
-        if (dano > 1 && Math.random() < 0.35) popup(s.x, s.y - 12, 'Na cabeça!', '#a8781c');
-        ferirChefe(dano);
-      } else if (o.hp > 1) {
-        o.hp--;
-        o.kind = 'cracked';
-        o.speed *= 1.15;
-        burst(o, '#7d8996');
-        tone(420);
-      } else {
-        targets.splice(index, 1);
-        abater(o);
-      }
+      const cabeca = dano > 1;
+      if (s.forte) dano *= 2;
+      if (o.boss) {
+        const preso = o.corrente > 0;
+        burst({ x: s.x, y: s.y }, preso ? '#e8664f' : dano > 1 ? '#f4c542' : '#c9d1da', dano > 1 ? 10 : 6, dano > 1 ? 80 : 50);
+        if (!preso) tone(dano > 1 ? 520 : 360);
+        if (!preso && cabeca && Math.random() < 0.35) popup(s.x, s.y - 12, 'Na cabeça!', '#a8781c');
+        else if (!preso && s.forte && Math.random() < 0.3) popup(s.x, s.y - 12, 'Luz abençoada!', '#a8781c');
+        atingir(o, dano, { tiro: !s.ajuda });
+      } else atingir(o, dano);
       hud();
+      if (phase !== 'playing') return;
       if (hits >= goal()) return etapaCompleta();
     }
     for (let i = targets.length - 1; i >= 0; i--) {
@@ -1335,11 +2641,26 @@
       if (o.preso || o.y < skyline - (o.boss ? 18 : 0)) continue;
       targets.splice(i, 1);
       if (o.kind === 'power') continue;
-      burst(o, '#8f4438');
+      burst(o, o.kind === 'bola' ? '#ffffff' : '#8f4438');
+      if (o.kind === 'bola' || o.kind === 'saco') continue;
+      // pedaço da nuvem-mãe nos telhados: perde uma vida
+      if (o.peca) {
+        boss.hp -= restoPeca(o);
+        perder(1);
+        if (semVidas()) return;
+        popup(clamp(o.x, 100, W - 100), 280, 'Um pedaço passou!', '#2c3540');
+        if (!targets.some((t) => t.peca)) {
+          removerChefe();
+          popup(W / 2, 120, CHEFES.mae.passou, '#2c3540', true);
+          hits = goal();
+          return etapaCompleta();
+        }
+        continue;
+      }
       if (o.boss) {
         removerChefe();
         perder(2);
-        if (!lives) return finish();
+        if (semVidas()) return;
         popup(W / 2, 120, CHEFES[o.tipo].passou, '#2c3540', true);
         hits = goal();
         return etapaCompleta();
@@ -1355,7 +2676,7 @@
         continue;
       }
       perder(1);
-      if (!lives) return finish();
+      if (semVidas()) return;
     }
     for (const p of sparks) {
       p.x += p.vx * dt;
@@ -1384,9 +2705,13 @@
   function statusEtapa() {
     if (isBoss()) return CHEFES[chefeDaEtapa()].status;
     if (wave === MIRA_DESDE) return 'Nova ajuda: a mira dos magos mostra para onde a luz vai. Ilumine ' + goal() + ' nuvens.';
+    if (wave === 1) return 'Cada nuvem dá moedas para a carroça do Seu Bartô. Ilumine ' + goal() + ' nuvens.';
+    if (wave === 4) return 'A nuvem gêmea (lilás) se divide em duas: ilumine as duas! São ' + goal() + ' nuvens.';
+    if (wave === FANTASMA_DESDE) return 'A nuvem fantasma some e aparece: acerte quando ela estiver visível. Ilumine ' + goal() + ' nuvens.';
     if (wave < STORY) return 'Ilumine ' + goal() + ' nuvens para abrir a pergunta ' + (wave + 1) + '.';
     if (wave === STORY) return 'Noite sem fim: a lanterna dos pastores segura uma nuvem por etapa. Ilumine ' + goal() + ' nuvens!';
     if (wave === 14) return 'Mais uma lanterna acesa: agora são duas por etapa. Ilumine ' + goal() + ' nuvens!';
+    if (noite) return NOITES[noite].nome + ': ' + NOITES[noite].sub.toLowerCase() + ' Ilumine ' + goal() + ' nuvens.';
     return 'Noite sem fim: ilumine ' + goal() + ' nuvens. Até onde você chega?';
   }
   function play() {
@@ -1407,6 +2732,12 @@
     $('#gameStatus').textContent = 'Partida pausada.';
     paint();
   }
+  const NOVIDADES = {
+    1: ['Moedas!', 'Junte moedas: a carroça do Seu Bartô vem aí'],
+    [MIRA_DESDE]: ['Nova ajuda!', 'Mira dos magos: veja para onde a luz vai'],
+    4: ['Nuvem nova!', 'A gêmea se divide em duas: ilumine as duas'],
+    [FANTASMA_DESDE]: ['Nuvem fantasma!', 'Ela some e aparece: acerte quando aparecer']
+  };
   function nextWave() {
     targets = [];
     shots = [];
@@ -1414,16 +2745,30 @@
     popups = [];
     boss = null;
     raios = [];
+    pombas = [];
+    ondas = [];
+    feixe = null;
     hits = 0;
     spawn = 1.1;
     cooldown = 0;
+    parado = 0;
+    gelado = 0;
+    vento = 0;
+    ventoAviso = 0;
+    ventoT = 3;
     lanternas = lanternasMax();
-    if (wave === MIRA_DESDE) {
-      banner = { text: 'Nova ajuda!', sub: 'Mira dos magos: veja para onde a luz vai', t: 2.2, total: 2.2 };
+    // o que foi comprado na carroça para esta etapa
+    luaEtapa = !!naProxima.lua;
+    if (naProxima.tripla) power.tripla = Math.max(power.tripla, 12);
+    if (naProxima.combo) streak = Math.max(streak, passoCombo() * 2);
+    naProxima = {};
+    noite = wave > STORY && !isBoss() && wave !== 14 && !NOVIDADES[wave] && Math.random() < 0.45 ? sorteia(Object.keys(NOITES)) : null;
+    if (NOVIDADES[wave]) {
+      banner = { text: NOVIDADES[wave][0], sub: NOVIDADES[wave][1], t: 2.2, total: 2.2 };
       spawn = 2.3;
-    }
-    if (wave >= STORY) {
-      const titulo = wave === STORY ? 'Noite sem fim!' : isBoss() ? CHEFES[chefeDaEtapa()].nome + '!' : 'Etapa ' + (wave + 1);
+    } else if (wave >= STORY) {
+      const titulo =
+        wave === STORY ? 'Noite sem fim!' : isBoss() ? CHEFES[chefeDaEtapa()].nome + '!' : noite ? NOITES[noite].nome + '!' : 'Etapa ' + (wave + 1);
       const sub =
         wave === STORY
           ? 'Uma lanterna dos pastores guarda a vila'
@@ -1431,8 +2776,10 @@
             ? 'Mais uma lanterna acesa!'
             : isBoss()
               ? CHEFES[chefeDaEtapa()].dica
-              : '';
-      const t = isBoss() ? 2.5 : 1.8;
+              : noite
+                ? NOITES[noite].sub
+                : '';
+      const t = isBoss() || noite ? 2.5 : 1.8;
       banner = { text: titulo, sub, t, total: t };
       spawn = 1.9;
     }
@@ -1451,23 +2798,110 @@
   }
   function etapaCompleta() {
     if (wave < STORY) return showQuiz(questions[wave], 'story');
-    if ((wave - STORY) % 3 === 2) return showQuiz(proximoBonus(), 'bonus');
+    if (temBonus()) return showQuiz(proximoBonus(), 'bonus');
     avancar();
   }
+  // o que vem depois da etapa: bênção, carroça do Seu Bartô ou a próxima etapa
+  const vaiTerLoja = () => temLoja(wave) && podeComprarAlgo();
   function avancar() {
     $('#quiz').hidden = true;
     if (ganhaBencao(wave)) return showBencao();
+    if (vaiTerLoja()) return showLoja();
+    proxima();
+  }
+  function proxima() {
+    $('#loja').hidden = true;
+    $('#bencao').hidden = true;
     canvas.hidden = false;
     wave++;
     nextWave();
   }
 
+  // ------------------------------------------------ carroça do Seu Bartô
+  const CONSUMIVEIS = ['chocolate', 'aureola', 'estrelinhas', 'lua', 'biscoito', 'fogos'];
+  // os consumíveis ficam um pouco mais caros com o passar das etapas
+  const precoDe = (k) => LOJA[k].preco(compras.vezes[k] || 0) + (CONSUMIVEIS.includes(k) ? Math.floor(wave / 4) * 2 : 0);
+  const podeComprarAlgo = () => Object.keys(LOJA).some((k) => LOJA[k].pode() && moedas >= precoDe(k));
+  function showLoja(manter = false) {
+    setPhase('loja');
+    canvas.hidden = true;
+    $('#begin').hidden = true;
+    $('#quiz').hidden = true;
+    $('#bencao').hidden = true;
+    $('#loja').hidden = false;
+    if (!manter) {
+      const disp = Object.keys(LOJA)
+        .filter((k) => LOJA[k].pode())
+        .sort(() => Math.random() - 0.5);
+      // chocolate quente sempre aparece quando falta vida
+      if (lives <= 2 && disp.includes('chocolate')) disp.unshift(...disp.splice(disp.indexOf('chocolate'), 1));
+      ofertas = disp.slice(0, OFERTAS_POR_VISITA).map((k) => ({ k, comprado: false }));
+    }
+    hud();
+    desenharLoja();
+    $('#gameStatus').textContent = 'Toque no que quiser comprar. Depois é só seguir viagem.';
+    $('#lojaTitulo').focus({ preventScroll: true });
+    tone(740);
+  }
+  function desenharLoja(foco = -1) {
+    $('#lojaMoedas').textContent = fmt(moedas);
+    $('#lojaItens').replaceChildren(
+      ...ofertas.map((of, idx) => {
+        const it = LOJA[of.k],
+          preco = precoDe(of.k),
+          serve = it.pode();
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'loja-card' + (of.comprado ? ' comprado' : '');
+        btn.style.setProperty('--c', it.cor);
+        btn.disabled = of.comprado || !serve || moedas < preco;
+        const icone = document.createElement('i');
+        icone.setAttribute('aria-hidden', 'true');
+        icone.textContent = it.icone;
+        const nome = document.createElement('b');
+        nome.textContent = it.nome;
+        const desc = document.createElement('span');
+        desc.textContent = it.desc();
+        const etiqueta = document.createElement('em');
+        etiqueta.textContent = of.comprado ? 'Comprado ✓' : !serve ? 'Não precisa' : preco + ' moedas';
+        if (!of.comprado && serve && moedas < preco) etiqueta.className = 'falta';
+        btn.append(icone, nome, desc, etiqueta);
+        btn.onclick = () => comprar(of, idx);
+        return btn;
+      })
+    );
+    const botoes = [...$('#lojaItens').children];
+    if (foco >= 0) (botoes.slice(foco).find((b) => !b.disabled) || $('#lojaSair')).focus({ preventScroll: true });
+  }
+  function comprar(of, idx) {
+    if (phase !== 'loja' || of.comprado) return;
+    const it = LOJA[of.k],
+      preco = precoDe(of.k);
+    if (!it.pode() || moedas < preco) return;
+    moedas -= preco;
+    compras.vezes[of.k] = (compras.vezes[of.k] || 0) + 1;
+    of.comprado = true;
+    it.comprar();
+    tone(990);
+    hud();
+    if (of.k === 'pergaminho') return showBencao('loja');
+    desenharLoja(idx);
+    $('#gameStatus').textContent = it.nome + ': comprado! Ainda tem ' + fmt(moedas) + ' moedas.';
+  }
+  $('#lojaSair').onclick = () => {
+    if (phase !== 'loja') return;
+    proxima();
+  };
+
   // ------------------------------------------------------------ bênçãos
-  function showBencao() {
+  function showBencao(volta = null) {
+    voltaDaBencao = volta;
     setPhase('bencao');
     canvas.hidden = true;
     $('#begin').hidden = true;
+    $('#loja').hidden = true;
     $('#bencao').hidden = false;
+    $('#bencaoTitulo').textContent = volta === 'loja' ? 'Pergaminho: escolha uma bênção' : 'Escolha uma bênção';
     $('#gameStatus').textContent = 'Toque numa bênção. Ela vale até o fim da partida.';
     const livres = Object.keys(BENCAOS)
       .filter((k) => up[k] < BENCAOS[k].max)
@@ -1476,6 +2910,7 @@
     if (!up.estrela && Object.values(up).every((n) => !n)) livres.unshift(...livres.splice(livres.indexOf('estrela'), 1));
     const opcoes = livres.slice(0, 3);
     if (opcoes.length < 3) opcoes.push('nicolau');
+    hud();
     $('#bencaoOpcoes').replaceChildren(
       ...opcoes.map((k) => {
         const b = BENCAOS[k] || NICOLAU,
@@ -1510,6 +2945,7 @@
     if (k === 'nicolau') {
       lives = Math.min(maxVidas(), lives + 1);
       score += 150;
+      moedas += 20;
     } else up[k]++;
     if (k === 'coracao') lives = Math.min(maxVidas(), lives + 1);
     if (k === 'anjos') {
@@ -1517,10 +2953,18 @@
       anjoT = 0;
     }
     if (k === 'estrela') ajudante.t = 1.2;
+    if (k === 'sino') sinoT = 0;
+    // a primeira pomba vem logo
+    if (k === 'pomba') pombaT = (up.pomba === 1 ? 10 : 6) - 2;
     $('#bencao').hidden = true;
-    canvas.hidden = false;
-    wave++;
-    nextWave();
+    hud();
+    if (voltaDaBencao === 'loja') {
+      voltaDaBencao = null;
+      showLoja(true);
+      $('#gameStatus').textContent = b.nome + '! Quer mais alguma coisa da carroça?';
+      return;
+    }
+    proxima();
     popup(W / 2, 262, b.nome + '!', '#1f6b45', true);
     tone(990);
   }
@@ -1534,7 +2978,7 @@
     $('#answerFeedback').textContent = '';
     $('#continueWave').hidden = true;
     $('#questionNumber').textContent =
-      tipo === 'bonus' ? 'Pergunta bônus · vale +100 e uma vida' : 'Pergunta ' + (wave + 1) + ' de ' + STORY;
+      tipo === 'bonus' ? 'Pergunta bônus · vale +100, uma vida e moedas' : 'Pergunta ' + (wave + 1) + ' de ' + STORY;
     const [q, opts, correct] = pergunta;
     $('#question').textContent = q;
     $('#answers').replaceChildren();
@@ -1555,9 +2999,10 @@
         } else {
           if (right) {
             score += 100;
-            lives = Math.min(MAX_VIDAS, lives + 1);
+            lives = Math.min(maxVidas(), lives + 1);
+            moedas += 10;
           }
-          texto = right ? 'Acertou! +100 pontos e +1 vida.' : 'Quase! A resposta é ' + opts[correct] + '.';
+          texto = right ? 'Acertou! +100 pontos, +1 vida e +10 moedas.' : 'Quase! A resposta é ' + opts[correct] + '.';
         }
         tone(right ? 880 : 330);
         hud();
@@ -1570,9 +3015,11 @@
         $('#continueWave').hidden = false;
         $('#continueWave').textContent = ganhaBencao(wave)
           ? 'Escolher uma bênção →'
-          : tipo === 'story' && wave === STORY - 1
-            ? 'Continuar: a noite não acaba! →'
-            : 'Próxima etapa →';
+          : vaiTerLoja()
+            ? 'Ir à carroça do Seu Bartô →'
+            : tipo === 'story' && wave === STORY - 1
+              ? 'Continuar: a noite não acaba! →'
+              : 'Próxima etapa →';
         $('#continueWave').focus({ preventScroll: true });
       };
       $('#answers').append(button);
@@ -1629,6 +3076,7 @@
     canvas.hidden = true;
     $('#quiz').hidden = true;
     $('#bencao').hidden = true;
+    $('#loja').hidden = true;
     $('#waveProgress').hidden = true;
     $('#begin').hidden = true;
     $('#encerrar').hidden = true;
@@ -1647,9 +3095,21 @@
     lives = 3;
     streak = 0;
     shield = 0;
-    power = { tripla: 0, rapida: 0, calma: 0 };
+    power = semPoderes();
     up = semBencaos();
     anjoT = 0;
+    moedas = 0;
+    compras = semCompras();
+    naProxima = {};
+    terco = false;
+    carga = 0;
+    avisouEstrela = false;
+    ofertas = [];
+    voltaDaBencao = null;
+    sinoT = 0;
+    pombaT = 0;
+    noite = null;
+    luaEtapa = false;
     ajudante.t = 1;
     avisouEsperanca = false;
     answers = [];
@@ -1658,6 +3118,7 @@
     $('#fimJogo').hidden = true;
     $('#quiz').hidden = true;
     $('#bencao').hidden = true;
+    $('#loja').hidden = true;
     $('#waveProgress').hidden = false;
     canvas.hidden = false;
     $('#backToScore').hidden = true;
@@ -1695,15 +3156,23 @@
     );
 
   // ---------------------------------------------------------------- controles
-  function point(e) {
+  function noCeu(e) {
     const r = canvas.getBoundingClientRect();
-    const x = ((e.clientX - r.left) * W) / r.width,
-      y = ((e.clientY - r.top) * H) / r.height;
+    return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height];
+  }
+  function point(e) {
+    const [x, y] = noCeu(e);
     aim = clamp(Math.atan2(x - base.x, Math.max(12, base.y - y)), -1.37, 1.37);
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (phase !== 'playing' || !e.isPrimary || e.button !== 0) return;
     e.preventDefault();
+    // toque na Estrela de Belém (quando está cheia) solta o especial
+    const [x, y] = noCeu(e);
+    if (carga >= 1 && (x - ESTRELA.x) ** 2 + (y - ESTRELA.y) ** 2 <= (ESTRELA.r + 10) ** 2) {
+      canvas.focus({ preventScroll: true });
+      return usarEstrela();
+    }
     canvas.focus({ preventScroll: true });
     canvas.setPointerCapture(e.pointerId);
     point(e);
@@ -1720,6 +3189,10 @@
     });
   }
   canvas.addEventListener('keydown', (e) => {
+    if (phase === 'playing' && ['e', 'E', 'Enter'].includes(e.key)) {
+      e.preventDefault();
+      return usarEstrela();
+    }
     if (phase !== 'playing' || !['ArrowLeft', 'ArrowRight', ' '].includes(e.key)) return;
     e.preventDefault();
     keys.add(e.key);
