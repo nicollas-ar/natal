@@ -30,6 +30,8 @@ Cada confirmação gera um código e um **vale-foto em PDF** (`/vale-foto/<códi
 Não tem link no site: acesse digitando `/admin` no endereço. Pede a senha de `ADMIN_SENHA`.
 Mostra indicadores (total, nossa paróquia × outras, crianças, idade média, faixas etárias, paróquias, confirmações por dia),
 a lista com busca e opção de remover, e gera PDF (`/admin/pdf?ordem=nome|paroquia|idade|data`) com uma coluna para marcar quem chegou.
+Também mostra o ranking do Canhão de Natal (50 primeiros), com um formulário para incluir à mão uma partida que o jogo
+não conseguiu salvar e opção de remover pontuações. Pontuações do jogo vão até 100 milhões (`PONTOS_MAX` em `app.py`).
 
 ## Jogo (Canhão de Belém)
 8 etapas com as perguntas do livro e, depois, modo infinito: power-ups (luz tripla, luz rápida, noite calma, anjo da guarda, cometa,

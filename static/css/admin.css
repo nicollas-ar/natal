@@ -80,7 +80,24 @@ body.adm{margin:0;min-height:100dvh;background:#f4ead4;color:#3b2a20;font:16px/1
 .pessoas form{grid-area:form;margin:0;justify-self:end}
 .excluir{border:0;background:none;color:#a52d22;font-weight:700;font-size:13px;padding:8px 4px;min-height:36px;cursor:pointer;text-decoration:underline}
 
+/* ranking do Canhão de Natal */
+.rk{margin-bottom:12px}
+.rk-msg{margin:0 0 10px;padding:10px 12px;border-radius:10px;font-weight:700;font-size:15px}
+.rk-msg.ok{background:#e3f4e8;border:1px solid #8fd19e;color:#145233}
+.rk-msg.erro{background:#fbe4e1;border:1px solid #e6a59d;color:#a52d22}
+.rk-form{display:grid;gap:10px;margin:12px 0 14px}
+.rk-form label{display:grid;gap:4px;font-weight:700;font-size:14px}
+.rk-form input{min-height:44px;padding:9px 12px;border:1.5px solid #c9b88b;border-radius:10px;background:#fff;font-size:16px;min-width:0;font-weight:400}
+.rk-form button{border:0;cursor:pointer}
+.rk-lista{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.rk-lista li{display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #efe3c6}
+.rk-lista .pos{font-weight:800;color:#8e1f16;font-variant-numeric:tabular-nums}
+.rk-lista .nome{font-weight:700;overflow-wrap:anywhere}
+.rk-lista .pts{font-weight:800;color:#1f6b45;font-variant-numeric:tabular-nums}
+.rk-lista form{margin:0}
+
 @media(min-width:720px){
+  .rk-form{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end}
   .adm-main{padding:20px 20px 48px}
   .kpis{grid-template-columns:repeat(4,1fr)}
   .kpi.destaque{grid-column:auto;grid-row:span 2;display:flex;flex-direction:column;justify-content:center}

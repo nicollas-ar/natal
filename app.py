@@ -41,7 +41,7 @@ USA_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 
 # Regras simples contra pontuação forjada
 NOME_MAX = 30
-PONTOS_MAX = 1_000_000
+PONTOS_MAX = 100_000_000       # com a loja e os chefões novos, partidas longas passam de 1 milhão
 PONTOS_POR_SEGUNDO_MAX = 700   # bem acima do que dá para fazer jogando de verdade (combos e chefões)
 PONTOS_BASE_MAX = 5_000         # folga para partidas muito curtas
 PARTIDA_MAX_SEGUNDOS = 6 * 60 * 60
@@ -770,8 +770,60 @@ def admin():
     except Exception:
         app.logger.exception("Erro ao carregar presenças")
         pessoas, falha = [], True
+    try:
+        ranking_canhao = _buscar_top(50)
+    except Exception:
+        app.logger.exception("Erro ao carregar o ranking no painel")
+        ranking_canhao, falha = [], True
     return render_template("admin.html", pessoas=pessoas, ind=indicadores(pessoas), falha=falha,
-                           csrf=token_csrf(), nossa=NOSSA_PAROQUIA, agora=datetime.now(FUSO))
+                           csrf=token_csrf(), nossa=NOSSA_PAROQUIA, agora=datetime.now(FUSO),
+                           ranking=ranking_canhao, rk_msg=_RK_MSGS.get(request.args.get("rk", "")),
+                           pontos_max=PONTOS_MAX)
+
+
+_RK_MSGS = {
+    "ok": ("ok", "Pontuação incluída no ranking."),
+    "removido": ("ok", "Pontuação removida do ranking."),
+    "nome": ("erro", "Digite um apelido com 2 a 30 letras."),
+    "pontos": ("erro", f"Pontuação inválida: use só números, de 0 a {PONTOS_MAX:,}.".replace(",", ".")),
+    "falha": ("erro", "Não foi possível falar com o banco agora. Tente de novo em alguns segundos."),
+}
+
+
+@app.post("/admin/ranking/adicionar")
+@exige_admin
+def admin_ranking_adicionar():
+    """Inclui à mão uma pontuação no ranking do Canhão de Natal (ex.: quando o jogo recusou ao salvar)."""
+    confere_csrf()
+    nome = limpar_texto(request.form.get("nome", ""), NOME_MAX)
+    if len(nome) < 2:
+        return redirect(url_for("admin", rk="nome") + "#ranking")
+    texto = re.sub(r"[\s.,_]", "", request.form.get("pontos", ""))  # aceita "1.000.110" ou "1 000 110"
+    if not texto.isdigit() or not 0 <= int(texto) <= PONTOS_MAX:
+        return redirect(url_for("admin", rk="pontos") + "#ranking")
+    try:
+        with conexao() as con:
+            con.cursor().execute(sql("INSERT INTO ranking (nome, pontos, partida) VALUES (%s, %s, %s)"),
+                                 (nome, int(texto), "adm-" + uuid.uuid4().hex))
+        limpar_cache_top()
+    except Exception:
+        app.logger.exception("Erro ao incluir pontuação pelo painel")
+        return redirect(url_for("admin", rk="falha") + "#ranking")
+    return redirect(url_for("admin", rk="ok") + "#ranking")
+
+
+@app.post("/admin/ranking/excluir/<int:linha_id>")
+@exige_admin
+def admin_ranking_excluir(linha_id):
+    confere_csrf()
+    try:
+        with conexao() as con:
+            con.cursor().execute(sql("DELETE FROM ranking WHERE id = %s"), (linha_id,))
+        limpar_cache_top()
+    except Exception:
+        app.logger.exception("Erro ao remover pontuação pelo painel")
+        return redirect(url_for("admin", rk="falha") + "#ranking")
+    return redirect(url_for("admin", rk="removido") + "#ranking")
 
 
 @app.post("/admin/excluir/<int:pessoa_id>")
