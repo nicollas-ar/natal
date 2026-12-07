@@ -9,6 +9,7 @@ A forma do corpo é feita com metaballs: elipsoides que se fundem numa superfíc
 em vez de peças coladas. Medidas em metros, pés em z=0, Z para cima (o exportador
 converte para Y para cima, que é o que o Three.js usa).
 """
+import os
 import sys
 import bpy
 
@@ -148,4 +149,6 @@ bpy.ops.export_scene.gltf(
     export_yup=True,
     export_apply=True,
 )
-print("Modelo do Danilo exportado para", OUT)
+print("Modelo do Danilo exportado para", OUT, flush=True)
+# O bpy pode dar segmentation fault ao encerrar o interpretador; a exportação já terminou.
+os._exit(0)

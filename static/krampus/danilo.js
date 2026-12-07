@@ -235,7 +235,73 @@ export function criarDanilo(escala = .58) {
   }
 
   root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  // Troca pelo modelo feito no Blender (modelos/danilo.glb) assim que carregar; se falhar, fica o modelo de formas.
+  carregarVisualGLB(root, model, escala).catch(() => {});
   return {root, head, arms, animar, altura: 3.2 * escala};
+}
+
+// Lê um .glb direto (sem depender de GLTFLoader): cabeçalho, JSON, buffer binário, malhas, materiais e hierarquia.
+async function lerGLB(url) {
+  const buf = await (await fetch(url)).arrayBuffer();
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('não é um GLB');
+  let off = 12, json = null, bin = null;
+  while (off < buf.byteLength) {
+    const len = dv.getUint32(off, true), tipo = dv.getUint32(off + 4, true);
+    const dados = buf.slice(off + 8, off + 8 + len);
+    if (tipo === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(dados));
+    else if (tipo === 0x004E4942) bin = dados;
+    off += 8 + len;
+  }
+  const tamanhos = {SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4};
+  const acessor = i => {
+    const a = json.accessors[i], v = json.bufferViews[a.bufferView];
+    const n = tamanhos[a.type], inicio = (v.byteOffset || 0) + (a.byteOffset || 0);
+    const TA = a.componentType === 5126 ? Float32Array : a.componentType === 5125 ? Uint32Array : Uint16Array;
+    return new TA(bin.slice(inicio, inicio + a.count * n * TA.BYTES_PER_ELEMENT));
+  };
+  const materiais = (json.materials || []).map(m => {
+    const pbr = m.pbrMetallicRoughness || {};
+    return new T.MeshStandardMaterial({
+      color: new T.Color().fromArray(pbr.baseColorFactor || [1, 1, 1, 1]),
+      roughness: pbr.roughnessFactor ?? .8, metalness: 0,
+    });
+  });
+  const malhas = json.meshes.map(m => m.primitives.map(p => {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(acessor(p.attributes.POSITION), 3));
+    if (p.attributes.NORMAL !== undefined) g.setAttribute('normal', new T.BufferAttribute(acessor(p.attributes.NORMAL), 3));
+    if (p.indices !== undefined) g.setIndex(new T.BufferAttribute(acessor(p.indices), 1));
+    if (p.attributes.NORMAL === undefined) g.computeVertexNormals();
+    return {geometria: g, material: materiais[p.material] || new T.MeshStandardMaterial({color: 0x888888})};
+  }));
+  const nos = json.nodes.map(n => {
+    const o = new T.Group();
+    if (n.matrix) o.matrix.fromArray(n.matrix).decompose(o.position, o.quaternion, o.scale);
+    else {
+      if (n.translation) o.position.fromArray(n.translation);
+      if (n.rotation) o.quaternion.fromArray(n.rotation);
+      if (n.scale) o.scale.fromArray(n.scale);
+    }
+    if (n.mesh !== undefined) for (const {geometria, material} of malhas[n.mesh]) {
+      const m = new T.Mesh(geometria, material);
+      m.castShadow = m.receiveShadow = true;
+      o.add(m);
+    }
+    return o;
+  });
+  json.nodes.forEach((n, i) => (n.children || []).forEach(c => nos[i].add(nos[c])));
+  const cena = new T.Group();
+  for (const i of json.scenes[json.scene || 0].nodes) cena.add(nos[i]);
+  return cena;
+}
+
+async function carregarVisualGLB(root, model, escala) {
+  const cena = await lerGLB(new URL('./modelos/danilo.glb', import.meta.url));
+  // O modelo do Blender tem ~1,75 m de altura; o de formas tinha 3,2 unidades x escala.
+  cena.scale.setScalar(3.2 * escala / 1.75);
+  model.visible = false;
+  root.add(cena);
 }
 
 // Jovem do grupo: roupa de inverno (casaco com barra de pelo, gorro com pompom e cachecol), no estilo dos moradores.
