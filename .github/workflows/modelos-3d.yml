@@ -1,0 +1,42 @@
+name: Gerar modelos 3D
+
+# Roda sozinho quando os scripts do Blender mudam na main.
+# Gera os .glb na nuvem (sem precisar de computador ligado) e salva no repositório.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "blender/**"
+      - ".github/workflows/modelos-3d.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar Blender como módulo Python
+        run: pip install bpy==4.2.0
+
+      - name: Modelar o Danilo
+        run: python blender/gerar_danilo.py -- static/krampus/modelos/danilo.glb
+
+      - name: Salvar o modelo no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add static/krampus/modelos
+          if git diff --cached --quiet; then
+            echo "Modelo não mudou."
+          else
+            git commit -m "Gera modelo 3D do Danilo"
+            git push
+          fi
